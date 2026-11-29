@@ -547,7 +547,31 @@ function deleteLiveResponse_(e) {
   }
 }
 
+function updateLiveTarget_(e) {
+  try {
+    const data = parsePostPayload_(e);
+    const staff = assertEditorCredential_(data.sessionToken);
+    if (!staff || staff.username === 'admin-legacy') throw new Error('Login staf diperlukan.');
+    if (!Number.isSafeInteger(data.targetParticipants) || data.targetParticipants < 0) throw new Error('Target harus bilangan bulat positif atau nol.');
+    const id = clean_(data.sessionId);
+    if (!id) throw new Error('Pilih sesi terlebih dahulu.');
+    const lock = LockService.getScriptLock();
+    lock.waitLock(15000);
+    try {
+      const sheet = getPrepostSessionSheet_();
+      const count = sheet.getLastRow() - 1;
+      const ids = count > 0 ? sheet.getRange(2,1,count,1).getDisplayValues() : [];
+      const index = ids.findIndex(row => row[0] === id);
+      if (index < 0) throw new Error('Sesi tidak ditemukan.');
+      sheet.getRange(index + 2, 8).setValue(data.targetParticipants);
+      SpreadsheetApp.flush();
+    } finally { lock.releaseLock(); }
+    return prepostResponse_({ok:true});
+  } catch(error) { return prepostErrorResponse_(error.message); }
+}
+
 function doPost(e) {
+  if (e && e.parameter && e.parameter.action === 'prepost-update-target') return updateLiveTarget_(e);
   if (e && e.parameter && e.parameter.action === 'prepost-delete-response') {
     return deleteLiveResponse_(e);
   }
