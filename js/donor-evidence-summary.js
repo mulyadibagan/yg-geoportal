@@ -334,7 +334,7 @@
     var content = modal && modal.querySelector('.funding-content');
     var programme = programmeForDonor(donorName);
     var donor = donorForName(donorName);
-    if (!content || !donor) return;
+    if (!content || !donor || content.hasAttribute('data-hide-milestones')) return;
     if(donorName==='Aramco Asia Singapore'&&programme)rows=rows.filter(row=>row.programmeId===programme.id||(!row.programmeId&&(programme.outputs||[]).some(o=>(o.activities||[]).some(a=>a.id===row.indicatorId))));
     var section = content.querySelector('.funding-milestone-status');
     if (!section) {
