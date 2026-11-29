@@ -798,7 +798,7 @@
   }
 
   async function createSessionFromForm() {
-    var email = text(document.getElementById('prepost-staff-email') && document.getElementById('prepost-staff-email').value);
+    var email = window.YG_AUTH && window.YG_AUTH.capacityStaffEmail ? window.YG_AUTH.capacityStaffEmail() : text(document.getElementById('prepost-staff-email') && document.getElementById('prepost-staff-email').value);
     var title = text(document.getElementById('prepost-session-title') && document.getElementById('prepost-session-title').value);
     var activityDate = text(document.getElementById('prepost-session-date') && document.getElementById('prepost-session-date').value);
     var target = num(document.getElementById('prepost-session-target') && document.getElementById('prepost-session-target').value);
@@ -808,7 +808,7 @@
     var statusNode = document.getElementById('prepost-create-status');
 
     if (!email || !/@yayasangambut\.org$/i.test(email)) {
-      if (statusNode) statusNode.textContent = 'Gunakan email official Yayasan Gambut.';
+      if (statusNode) statusNode.textContent = 'Masuk melalui Login Google staf agar identitas pembuat sesi tersedia.';
       return;
     }
     if (!title || !activityDate) {
@@ -835,8 +835,12 @@
         facilitator: facilitator,
         status: 'active'
       });
-      if (statusNode) statusNode.textContent = 'Sesi berhasil dibuat. Menyiapkan halaman builder...';
       var createdSessionId = await findCreatedSessionId(fingerprint);
+      if (!createdSessionId) {
+        if (statusNode) statusNode.textContent = 'Sesi belum terkonfirmasi. Periksa Live Session sebelum mencoba kembali.';
+        return;
+      }
+      if (statusNode) statusNode.textContent = 'Sesi berhasil dibuat. Menyiapkan halaman builder...';
       loadPrepost();
       openPosttestBuilder(createdSessionId, builderPhase);
     } catch (error) {
@@ -1083,7 +1087,7 @@
   document.addEventListener('DOMContentLoaded', function () {
     if (document.body.hasAttribute('data-live-staff-login')) {
       if (!window.YG_AUTH || !window.YG_AUTH.readStoredSession()) {
-        location.replace('staff-login.html?return=' + encodeURIComponent('capacity-sessions.html' + location.search));
+        location.replace('staff-login.html?return=' + encodeURIComponent(location.pathname.split('/').pop() + location.search));
         return;
       }
       document.querySelector('[data-staff-protected]').hidden = false;
