@@ -16,6 +16,8 @@
       <span class="badge">Capacity Building</span>
       <h1 id="session-title">Memuat sesi...</h1>
       <p id="session-meta">Silakan tunggu, data sesi sedang dimuat.</p>
+      <a id="question-jump" href="#question-list" hidden></a>
+      <button id="retry-questions" type="button" hidden>Muat ulang soal</button>
     </header>
 
     <section class="test-card">
@@ -69,11 +71,11 @@
     </section>
 
     <section class="test-card test-actions">
-      <button id="submit-test" type="button">Kirim Jawaban</button>
+      <button id="submit-test" disabled type="button">Kirim Jawaban</button>
       <p id="submit-status">Pastikan semua jawaban terisi sebelum mengirim.</p>
     </section>
   </main>
 
-  <script src="js/prepost-test.js?v=20260821-safe-questionnaire1"></script>
+  <script src="js/prepost-test.js?v=20261129-qr-load"></script>
 </body>
 </html>
