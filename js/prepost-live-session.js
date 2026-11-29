@@ -208,7 +208,7 @@
     });
   }
 
-  function responseTableMarkup(rows, phase){
+  function responseTableMarkup(rows, phase, canDelete){
     if(!rows.length){
       return '<p class="question-empty">Belum ada peserta ' + phase + '-test yang mengisi.</p>';
     }
@@ -218,7 +218,7 @@
         '<th>Peserta</th>' +
         '<th>Email</th>' +
         '<th>Gender</th>' +
-        '<th>Nilai</th>' +
+        '<th>Nilai</th>' + (canDelete ? '<th>Tindakan</th>' : '') +
       '</tr></thead>' +
       '<tbody>' + rows.map(function(item,index){
         return '<tr>' +
@@ -227,6 +227,7 @@
           '<td>' + esc(item.participantEmail || '-') + '</td>' +
           '<td>' + esc(item.participantGender || '-') + '</td>' +
           '<td>' + (item.hasScore ? num(item.totalScore).toLocaleString('id-ID') + ' (' + pct(item.scorePercent) + ')' : '-') + '</td>' +
+        (canDelete ? '<td><button class="response-remove" type="button" data-response-id="' + esc(item.responseId) + '">Hapus respons</button></td>' : '') +
         '</tr>';
       }).join('') + '</tbody>' +
     '</table>';
@@ -242,6 +243,8 @@
       if(!result || result.ok !== true || !Array.isArray(result.responses)) throw new Error('unavailable');
       var rows = result.responses.map(function(item,index){
         return {
+          responseId: text(item.responseId),
+          submittedAt: item.submittedAt,
           participantCode: text(item.participantName || item.participantCode) || 'Peserta ' + (index + 1),
           participantEmail: text(item.participantEmail),
           participantGender: result.authorized ? text(item.participantGender) : '',
@@ -251,9 +254,50 @@
         };
       });
       count.textContent = ' (' + rows.length + ')';
-      table.innerHTML = responseTableMarkup(rows,phase);
+      var canDelete = result.authorized === true && staffSession &&
+        (staffSession.username === 'mulyadi' || (staffSession.scope === 'webgis-staff' &&
+        text(staffSession.email).toLowerCase() === 'mulyadi@yayasangambut.org'));
+      table.innerHTML = responseTableMarkup(rows,phase,canDelete);
+      if (canDelete) table.onclick = function(event){
+        var button = event.target.closest('[data-response-id]');
+        if (!button) return;
+        var row = rows.find(function(item){return item.responseId === button.dataset.responseId;});
+        if (!row) return;
+        var dialog = document.getElementById('response-confirm');
+        document.getElementById('response-identity').textContent = row.participantCode;
+        document.getElementById('response-context').textContent = [phase === 'pre' ? 'Pre-test' : 'Post-test',
+          result.session.title || sessionId, row.submittedAt ? formatDateTime(row.submittedAt) : ''].filter(Boolean).join(' · ');
+        dialog.returnValue = 'cancel';
+        dialog.onclose = function(){
+          if (dialog.returnValue === 'delete') removeResponse(row, phase, button);
+        };
+        dialog.showModal();
+      };
     } catch(error){
       table.textContent = 'Daftar peserta gagal dimuat. Muat ulang halaman untuk mencoba kembali.';
+    }
+  }
+
+  async function removeResponse(row,phase,button){
+    var status = document.getElementById('response-action-status');
+    button.disabled = true;
+    status.textContent = 'Menghapus respons…';
+    try {
+      var staff = window.YG_AUTH.readStoredSession();
+      if (!staff) throw new Error('login');
+      var body = new URLSearchParams();
+      body.set('action','prepost-delete-response');
+      body.set('payload',JSON.stringify({sessionToken:staff.token,sessionId:sessionId,phase:phase,
+        responseId:row.responseId,confirmedName:row.participantCode}));
+      await fetch(API,{method:'POST',mode:'no-cors',body:body});
+      var check = await jsonp(API + '?page=prepost-session-responses&sessionId=' + encodeURIComponent(sessionId) +
+        '&phase=' + phase + '&sessionToken=' + encodeURIComponent(staff.token),'ygVerifyResponse_');
+      if (!check || check.ok !== true || check.authorized !== true || !Array.isArray(check.responses) ||
+          check.responses.some(function(item){return item.responseId === row.responseId;})) throw new Error('unconfirmed');
+      location.reload();
+    } catch(error){
+      status.textContent = 'Penghapusan belum terkonfirmasi. Muat ulang halaman untuk memeriksa daftar.';
+      button.disabled = false;
     }
   }
 
