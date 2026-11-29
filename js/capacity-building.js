@@ -466,6 +466,9 @@
     }
 
     // Generated session IDs start with the creation date and time (YYYYMMDD-HHmmss).
+    var viewer = window.YG_AUTH && window.YG_AUTH.readStoredSession();
+    var canDelete = document.getElementById('delete-session-dialog') && viewer &&
+      (viewer.username === 'mulyadi' || (viewer.scope === 'webgis-staff' && text(viewer.email).toLowerCase() === 'mulyadi@yayasangambut.org'));
     var visibleSessions = sessions.slice().sort(function (a, b) {
       var first = a.session || a;
       var second = b.session || b;
@@ -512,6 +515,7 @@
               return '<a class="prepost-session-card__detail-link" href="prepost-test.html?session=' + encodeURIComponent(session.sessionId) + '&amp;phase=' + phase + '">' + (phase === 'pre' ? 'Pre-test' : 'Post-test') + '</a>';
             }).join(' ') + ' ' : '') +
             (session.sessionId ? '<a class="prepost-session-card__detail-link" href="' + esc(detailUrl) + '">Buka detail sesi</a>' : '') +
+            (canDelete && session.sessionId ? '<button type="button" data-delete-session="' + esc(session.sessionId) + '" data-title="' + esc(session.title) + '">Hapus sesi</button>' : '') +
           '</div>' +
         '</article>';
     }).join('') +
@@ -533,7 +537,39 @@
       window.location.href = buildLiveSessionDetailUrl(id);
     }
 
+    var dialog = document.getElementById('delete-session-dialog');
+    var selected = null;
+    if (dialog) dialog.addEventListener('close', async function () {
+      var target = selected;
+      selected = null;
+      if (dialog.returnValue !== 'delete' || !target) return;
+      var status = document.getElementById('delete-session-status');
+      var staff = window.YG_AUTH.readStoredSession();
+      if (!staff) { status.textContent = 'Login staf telah berakhir.'; return; }
+      target.button.disabled = true;
+      status.textContent = 'Menghapus ' + target.title + '…';
+      try {
+        await postAction('prepost-delete-session', {sessionId:target.id, confirmedTitle:target.title, sessionToken:staff.token});
+        var data = await jsonp(API + '?page=prepost-live-summary&scope=all');
+        if (!data || data.ok !== true || !Array.isArray(data.sessions) || data.sessions.some(function(item){ return (item.session || item).sessionId === target.id; })) {
+          throw new Error('unconfirmed');
+        }
+        await loadPrepost();
+        status.textContent = 'Sesi dihapus: ' + target.title;
+      } catch (error) {
+        status.textContent = 'Penghapusan belum terkonfirmasi. Muat ulang daftar sesi dan periksa akun staf.';
+        target.button.disabled = false;
+      }
+    });
     list.addEventListener('click', function (event) {
+      var remove = event.target.closest('[data-delete-session]');
+      if (remove && dialog) {
+        selected = {id:remove.dataset.deleteSession, title:remove.dataset.title, button:remove};
+        document.getElementById('delete-session-name').textContent = selected.title;
+        dialog.returnValue = 'cancel';
+        dialog.showModal();
+        return;
+      }
       var loadMore = event.target && event.target.closest ? event.target.closest('[data-prepost-load-more]') : null;
       if (loadMore) {
         prepostVisibleCount += 6;
@@ -548,7 +584,7 @@
 
     list.addEventListener('keydown', function (event) {
       if (event.key !== 'Enter' && event.key !== ' ') return;
-      if (event.target.closest('a')) return;
+      if (event.target.closest('a,button')) return;
       var card = event.target && event.target.closest ? event.target.closest('.prepost-session-card--clickable') : null;
       if (!card) return;
       event.preventDefault();
@@ -751,7 +787,9 @@
       try {
         var data;
         try {
-          data = await cloudflarePrepost('/api/prepost/sessions');
+          data = document.getElementById('delete-session-dialog')
+          ? await jsonp(API + '?page=prepost-live-summary&scope=active')
+          : await cloudflarePrepost('/api/prepost/sessions');
         } catch (cloudflareError) {
           data = await jsonp(API + '?page=prepost-sessions&status=active&t=' + Date.now());
         }
