@@ -480,7 +480,42 @@ if (page === 'report-submission-status') {
     .setMimeType(ContentService.MimeType.JSON);
 }
 
+function deleteLiveSession_(e) {
+  let lock;
+  try {
+    const data = parsePostPayload_(e);
+    const staff = assertEditorCredential_(data.sessionToken);
+    if (staff.username === 'admin-legacy' ||
+        clean_(staff.email).toLowerCase() !== 'mulyadi@yayasangambut.org' ||
+        (!clean_(data.sessionToken).startsWith('yg-google-') && clean_(staff.username).toLowerCase() !== 'mulyadi')) {
+      throw new Error('Hanya Mulyadi yang dapat menghapus sesi.');
+    }
+    const id = clean_(data.sessionId);
+    const title = clean_(data.confirmedTitle);
+    if (!id || !title) throw new Error('Konfirmasi sesi belum lengkap.');
+    lock = LockService.getScriptLock();
+    lock.waitLock(15000);
+    const sheet = getPrepostSessionSheet_();
+    const count = sheet.getLastRow() - 1;
+    const rows = count > 0 ? sheet.getRange(2, 1, count, 2).getDisplayValues() : [];
+    const index = rows.findIndex(row => clean_(row[0]) === id);
+    if (index >= 0) {
+      if (clean_(rows[index][1]) !== title) throw new Error('Nama sesi berubah. Muat ulang daftar sesi.');
+      sheet.getRange(index + 2, 1, 1, 16).clearContent();
+      SpreadsheetApp.flush();
+    }
+    return prepostResponse_({ok:true, sessionId:id});
+  } catch (error) {
+    return prepostErrorResponse_(error.message);
+  } finally {
+    if (lock && lock.hasLock()) lock.releaseLock();
+  }
+}
+
 function doPost(e) {
+  if (e && e.parameter && e.parameter.action === 'prepost-delete-session') {
+    return deleteLiveSession_(e);
+  }
   let clientSubmissionId = '';
   try {
     const action = clean_(
