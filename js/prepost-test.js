@@ -104,10 +104,23 @@
       renderQuestions();
       return;
     }
-    sessionDetail = await jsonp(
+    var live = jsonp(
       API + '?page=prepost-questionnaire&sessionId=' + encodeURIComponent(sessionId),
       'ygPrepostSession_'
     );
+    var embedded = document.getElementById('published-questionnaire');
+    if(embedded && embedded.dataset.session === sessionId && (phase === 'pre' || phase === 'post')){
+      var published = JSON.parse(embedded.textContent);
+      var timer;
+      try {
+        sessionDetail = await Promise.race([
+          live.catch(function(){ return published; }),
+          new Promise(function(resolve){ timer = setTimeout(function(){ resolve(published); }, 2000); })
+        ]);
+      } finally { clearTimeout(timer); }
+    }else{
+      sessionDetail = await live;
+    }
     renderMeta();
     renderQuestions();
   }
