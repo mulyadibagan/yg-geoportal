@@ -239,7 +239,6 @@
   }
 
   function bindExistingEditActions() {
-    var email = text(document.getElementById('staff-email') && document.getElementById('staff-email').value);
     var sessionId = text(document.getElementById('session-id') && document.getElementById('session-id').value);
     var rows = document.querySelectorAll('.existing-item');
 
@@ -267,10 +266,10 @@
 
       if (saveBtn && editBox) {
         saveBtn.addEventListener('click', async function () {
-          var latestEmail = text(document.getElementById('staff-email') && document.getElementById('staff-email').value);
+          var latestEmail = window.YG_AUTH.capacityStaffEmail();
           var latestSessionId = text(document.getElementById('session-id') && document.getElementById('session-id').value) || sessionId;
           if (!latestEmail || !/@yayasangambut\.org$/i.test(latestEmail)) {
-            if (statusNode) statusNode.textContent = 'Gunakan email official Yayasan Gambut.';
+            if (statusNode) statusNode.textContent = 'Masuk melalui Login Google staf agar identitas penyusun soal tersedia.';
             return;
           }
 
@@ -498,7 +497,7 @@
 
     var staffSession = window.YG_AUTH && window.YG_AUTH.readStoredSession();
     if (!staffSession || !staffSession.token) {
-      window.location.href = 'staff-login.html?return=' + encodeURIComponent('posttest-builder.html?session=' + sessionId);
+      window.location.href = 'staff-login.html?return=' + encodeURIComponent('posttest-builder.html?session=' + sessionId + '&phase=' + builderPhase);
       return;
     }
 
@@ -518,11 +517,11 @@
   async function saveAllQuestions() {
     var status = document.getElementById('save-status');
     var button = document.getElementById('save-all');
-    var email = text(document.getElementById('staff-email') && document.getElementById('staff-email').value);
+    var email = window.YG_AUTH.capacityStaffEmail();
     var sessionId = text(document.getElementById('session-id') && document.getElementById('session-id').value);
 
     if (!email || !/@yayasangambut\.org$/i.test(email)) {
-      if (status) status.textContent = 'Gunakan email official Yayasan Gambut.';
+      if (status) status.textContent = 'Masuk melalui Login Google staf agar identitas penyusun soal tersedia.';
       return;
     }
     if (!sessionId) {
