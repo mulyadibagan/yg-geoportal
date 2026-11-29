@@ -512,7 +512,45 @@ function deleteLiveSession_(e) {
   }
 }
 
+function deleteLiveResponse_(e) {
+  let lock;
+  try {
+    const data = parsePostPayload_(e);
+    const staff = assertEditorCredential_(data.sessionToken);
+    if (staff.username === 'admin-legacy' ||
+        clean_(staff.email).toLowerCase() !== 'mulyadi@yayasangambut.org' ||
+        (!clean_(data.sessionToken).startsWith('yg-google-') && clean_(staff.username).toLowerCase() !== 'mulyadi')) {
+      throw new Error('Hanya Mulyadi yang dapat menghapus respons.');
+    }
+    const id = clean_(data.responseId);
+    const sessionId = clean_(data.sessionId);
+    const name = clean_(data.confirmedName);
+    if (!id || !sessionId || !name || !['pre','post'].includes(data.phase)) throw new Error('Konfirmasi tidak lengkap.');
+    lock = LockService.getScriptLock();
+    lock.waitLock(15000);
+    const sheet = getPrepostResponseSheet_();
+    const count = sheet.getLastRow() - 1;
+    const rows = count > 0 ? sheet.getRange(2, 1, count, 5).getValues() : [];
+    const index = rows.findIndex(row => clean_(row[0]) === id);
+    if (index >= 0) {
+      const row = rows[index];
+      if (clean_(row[1]) !== sessionId || clean_(row[2]).toLowerCase() !== data.phase ||
+          (clean_(row[4]) || clean_(row[3])) !== name) throw new Error('Respons tidak sesuai konfirmasi.');
+      sheet.getRange(index + 2, 1, 1, 13).clearContent();
+      SpreadsheetApp.flush();
+    }
+    return prepostResponse_({ok:true, responseId:id});
+  } catch (error) {
+    return prepostErrorResponse_(error.message);
+  } finally {
+    if (lock && lock.hasLock()) lock.releaseLock();
+  }
+}
+
 function doPost(e) {
+  if (e && e.parameter && e.parameter.action === 'prepost-delete-response') {
+    return deleteLiveResponse_(e);
+  }
   if (e && e.parameter && e.parameter.action === 'prepost-delete-session') {
     return deleteLiveSession_(e);
   }
