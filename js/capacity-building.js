@@ -465,7 +465,12 @@
       return;
     }
 
-    var visibleSessions = sessions.slice(0, prepostVisibleCount);
+    // Generated session IDs start with the creation date and time (YYYYMMDD-HHmmss).
+    var visibleSessions = sessions.slice().sort(function (a, b) {
+      var first = a.session || a;
+      var second = b.session || b;
+      return String(second.sessionId || '').localeCompare(String(first.sessionId || ''));
+    }).slice(0, prepostVisibleCount);
     listNode.innerHTML = visibleSessions.map(function (item) {
       var session = item.session || item;
       var summary = item.summary || {};
