@@ -420,29 +420,32 @@
       min-height: 0;
     }
     #penabulu-dashboard .penabulu-target-card > strong { color: #135188; }
-    #penabulu-dashboard .penabulu-activity-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-      margin-bottom: 12px;
-    }
-    #penabulu-dashboard .penabulu-activity-grid article {
-      padding: 16px;
+    #penabulu-dashboard .penabulu-activity-list { display: grid; gap: 10px; margin-bottom: 14px; }
+    #penabulu-dashboard .penabulu-activity {
+      overflow: hidden;
       border: 1px solid #d9e3e8;
       border-radius: 14px;
       background: #fff;
     }
-    #penabulu-dashboard .penabulu-activity-grid h4 { margin: 0 0 7px; }
-    #penabulu-dashboard .penabulu-activity-grid p { margin: 0; }
-    #penabulu-dashboard .penabulu-activity-grid a {
-      display: inline-block;
-      margin-top: 8px;
+    #penabulu-dashboard .penabulu-activity > summary {
+      padding: 15px 18px;
       color: #135188;
-      font-weight: 700;
+      cursor: pointer;
     }
-    @media (max-width: 600px) {
-      #penabulu-dashboard .penabulu-activity-grid { grid-template-columns: 1fr; }
+    #penabulu-dashboard .penabulu-activity > summary span { display: inline-grid; gap: 3px; vertical-align: middle; }
+    #penabulu-dashboard .penabulu-activity > summary small { color: #435863; }
+    #penabulu-dashboard .penabulu-activity-body { padding: 0 18px 18px; }
+    #penabulu-dashboard .penabulu-activity-body h4 { margin: 16px 0 8px; }
+    #penabulu-dashboard .penabulu-activity-body a { color: #135188; }
+    #penabulu-dashboard .penabulu-activity-photos {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+      gap: 10px;
     }
+    #penabulu-dashboard .penabulu-activity-photos figure { margin: 0; min-width: 0; }
+    #penabulu-dashboard .penabulu-activity-photos img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+    #penabulu-dashboard .penabulu-activity-photos img[hidden] { display: none; }
+    #penabulu-dashboard .penabulu-activity-photos figcaption { font-size: .82rem; padding: 6px 0; }
     @media (max-width: 760px) {
       #penabulu-dashboard .penabulu-target-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -992,25 +995,69 @@
       </section>
       <section class="penabulu-section" aria-labelledby="penabulu-activities-title">
         <h3 class="penabulu-public-heading" id="penabulu-activities-title">Kegiatan lapangan</h3>
-        <div class="penabulu-activity-grid">
-          <article>
-            <h4>Pembibitan kopi Liberika</h4>
-            <p>Penyerahan benih, media tanam, dan alat pembibitan kepada kelompok perempuan KTWMJ pada 21–23 September 2026. Sarana air persemaian dibangun pada periode Juni–Agustus 2026.</p>
-          </article>
-          <article>
-            <h4>Penyiapan pengolahan kopi</h4>
-            <p>Pembangunan rumah jemur, pemasangan mesin pengupas kopi kering, dan penerapan panduan operasional pada periode Juni–Agustus 2026.</p>
-          </article>
-          <article>
-            <h4>Perbaikan sekat kanal</h4>
-            <p>Penguatan dan uji fungsi dua sekat kanal lama pada 3–11 Agustus 2026.</p>
-            <a href="https://drive.google.com/drive/folders/1WWpJQEJBbo6caaiAMi7WyyMyhGKZUudv?usp=sharing" target="_blank" rel="noopener">Dokumentasi perbaikan</a>
-          </article>
-          <article>
-            <h4>Pemasangan alat pemantauan gambut</h4>
-            <p>Pemasangan alat pemantau tinggi muka air dan risiko kebakaran pada 23–26 Agustus 2026. Peralatan diserahterimakan kepada KTWMJ pada 26 Agustus.</p>
-            <a href="https://drive.google.com/file/d/1pzP0zAApGZww04mp1j2EPGG9T2rtKiIt/view?usp=drivesdk" target="_blank" rel="noopener">Ringkasan pemasangan</a>
-          </article>
+        <div class="penabulu-activity-list">
+          <details class="penabulu-activity">
+            <summary><span><strong>Pembibitan kopi Liberika</strong><small>20–24 Juni dan 21–23 September 2026</small></span></summary>
+            <div class="penabulu-activity-body">
+              <p>Sarana air persemaian dibangun pada Juni. Pada September, kelompok perempuan KTWMJ menerima 10.000 benih Liberika, 10.000 paket media tanam, dan alat pembibitan.</p>
+              <h4>Foto kegiatan</h4>
+              <div class="penabulu-activity-photos">
+<figure class="penabulu-gallery-item"><a class="penabulu-gallery-photo" href="assets/penabulu/activity-1-3-2-20260921-1.jpeg" target="_blank" rel="noopener"><img src="assets/penabulu/activity-1-3-2-20260921-1.jpeg" alt="Penyerahan benih kopi Liberika di nursery KTWMJ" loading="lazy"/></a><figcaption>Penyerahan benih kopi Liberika di nursery KTWMJ</figcaption></figure>
+<figure class="penabulu-gallery-item"><a class="penabulu-gallery-photo" href="assets/penabulu/activity-1-3-2-20260921-2.jpeg" target="_blank" rel="noopener"><img src="assets/penabulu/activity-1-3-2-20260921-2.jpeg" alt="Anggota KTWMJ menerima benih kopi Liberika" loading="lazy"/></a><figcaption>Anggota KTWMJ menerima benih kopi Liberika</figcaption></figure>
+<figure class="penabulu-gallery-item"><a class="penabulu-gallery-photo" href="assets/penabulu/activity-1-3-2-20260921-3.jpeg" target="_blank" rel="noopener"><img src="assets/penabulu/activity-1-3-2-20260921-3.jpeg" alt="Penyerahan peralatan operasional pembibitan" loading="lazy"/></a><figcaption>Penyerahan peralatan operasional pembibitan</figcaption></figure>
+<figure class="penabulu-gallery-item"><a class="penabulu-gallery-photo" href="assets/penabulu/activity-1-3-2-20260921-4.jpeg" target="_blank" rel="noopener"><img src="assets/penabulu/activity-1-3-2-20260921-4.jpeg" alt="Benih kopi Liberika untuk pembibitan" loading="lazy"/></a><figcaption>Benih kopi Liberika untuk pembibitan</figcaption></figure>
+<figure class="penabulu-gallery-item"><a class="penabulu-gallery-photo" href="assets/penabulu/activity-1-3-2-20260921-5.jpeg" target="_blank" rel="noopener"><img src="assets/penabulu/activity-1-3-2-20260921-5.jpeg" alt="Pengisian media tanam ke dalam polybag bersama anggota KTWMJ" loading="lazy"/></a><figcaption>Pengisian media tanam ke dalam polybag bersama anggota KTWMJ</figcaption></figure>
+<figure class="penabulu-gallery-item"><a class="penabulu-gallery-photo" href="assets/penabulu/activity-1-3-2-20260921-6.jpeg" target="_blank" rel="noopener"><img src="assets/penabulu/activity-1-3-2-20260921-6.jpeg" alt="Pendampingan penataan polybag di nursery KTWMJ" loading="lazy"/></a><figcaption>Pendampingan penataan polybag di nursery KTWMJ</figcaption></figure>
+<figure class="penabulu-gallery-item"><div class="penabulu-gallery-photo"><img data-penabulu-photo-slot="gallery-water-tower" alt="Menara air" loading="lazy"/></div><figcaption>Menara air dan sistem distribusi</figcaption></figure>
+</div>
+              <h4>Laporan dan dokumen</h4>
+              <ul><li><a href="https://drive.google.com/drive/folders/1YeY1a8PnITauylqz_WrvtUoWDaNxNHYK?usp=sharing" target="_blank" rel="noopener">Dokumentasi pembangunan sarana air persemaian</a></li><li><a href="https://drive.google.com/file/d/10TEaYi4fq6qYXRqAA30Uo-tOcrs9V9mY/view?usp=drivesdk" target="_blank" rel="noopener">Laporan interim · Juni–Agustus 2026</a></li></ul><p>Penyerahan benih dan media tanam berlangsung pada 21–23 September 2026. Foto penyerahan tersedia di atas.</p>
+            </div>
+          </details>
+          <details class="penabulu-activity">
+            <summary><span><strong>Penyiapan pengolahan kopi</strong><small>Juni–Juli 2026</small></span></summary>
+            <div class="penabulu-activity-body">
+              <p>Kelompok membangun rumah jemur, memasang mesin pengupas kopi kering, dan menyusun serta menerapkan panduan operasional.</p>
+              <h4>Foto kegiatan</h4>
+              <div class="penabulu-activity-photos">
+<figure class="penabulu-gallery-item"><div class="penabulu-gallery-photo"><img src="assets/penabulu/drying-house.jpg" data-penabulu-photo-slot="gallery-drying-house" alt="Rumah jemur" loading="lazy"/></div><figcaption>Rumah jemur</figcaption></figure>
+<figure class="penabulu-gallery-item"><div class="penabulu-gallery-photo"><img data-penabulu-photo-slot="gallery-micro-mill" alt="Mesin pengupas kopi" loading="lazy"/></div><figcaption>Mesin pengupas kopi</figcaption></figure>
+<figure class="penabulu-gallery-item"><div class="penabulu-gallery-photo"><img data-penabulu-photo-slot="gallery-sop" alt="Penyusunan SOP" loading="lazy"/></div><figcaption>Penyusunan SOP</figcaption></figure>
+</div>
+              <h4>Laporan dan dokumen</h4>
+              <ul><li><a href="https://drive.google.com/drive/folders/1JC10F4bMHHzeQO1q39O_LCsDoJsowYjM?usp=drive_link" target="_blank" rel="noopener">Dokumen rumah jemur</a></li><li><a href="https://drive.google.com/drive/folders/1tJjXIJ4pavHqMa3kwN4gAANyfp9XsaBa?usp=sharing" target="_blank" rel="noopener">Dokumen pemasangan mesin pengupas</a></li><li><a href="https://drive.google.com/drive/folders/1pf-6HWaniR__P9jFSks-5Gvbh86iw8Mn?usp=sharing" target="_blank" rel="noopener">Dokumen panduan operasional</a></li><li><a href="https://drive.google.com/file/d/10TEaYi4fq6qYXRqAA30Uo-tOcrs9V9mY/view?usp=drivesdk" target="_blank" rel="noopener">Laporan interim · Juni–Agustus 2026</a></li></ul>
+            </div>
+          </details>
+          <details class="penabulu-activity">
+            <summary><span><strong>Perbaikan sekat kanal</strong><small>3–11 Agustus 2026</small></span></summary>
+            <div class="penabulu-activity-body">
+              <p>Dua sekat kanal lama diperkuat dan diuji fungsinya.</p>
+              <h4>Foto kegiatan</h4>
+              <div class="penabulu-activity-photos">
+<figure><a href="https://drive.google.com/file/d/1rAq5XTADwc4PpERI_K6LVAMDKIAr0m55/view?usp=drivesdk" target="_blank" rel="noopener"><img src="https://drive.google.com/thumbnail?id=1rAq5XTADwc4PpERI_K6LVAMDKIAr0m55&amp;sz=w480" alt="" loading="lazy" onerror="this.hidden=true"/><figcaption>Sekat kanal 2022 · Foto 1</figcaption></a></figure>
+<figure><a href="https://drive.google.com/file/d/1CfEkpc4lGHNLQndo6Cn73rRkv1_fP8BC/view?usp=drivesdk" target="_blank" rel="noopener"><img src="https://drive.google.com/thumbnail?id=1CfEkpc4lGHNLQndo6Cn73rRkv1_fP8BC&amp;sz=w480" alt="" loading="lazy" onerror="this.hidden=true"/><figcaption>Sekat kanal 2022 · Foto 2</figcaption></a></figure>
+<figure><a href="https://drive.google.com/file/d/1KHsl79Fo_Xg1GBM-HO8ZQo6Q1Ze0irsR/view?usp=drivesdk" target="_blank" rel="noopener"><img src="https://drive.google.com/thumbnail?id=1KHsl79Fo_Xg1GBM-HO8ZQo6Q1Ze0irsR&amp;sz=w480" alt="" loading="lazy" onerror="this.hidden=true"/><figcaption>Sekat kanal 2023 · Foto 1</figcaption></a></figure>
+<figure><a href="https://drive.google.com/file/d/1S4VJAY-iL4cuq-H5xQ8MXCojPR4Wq50r/view?usp=drivesdk" target="_blank" rel="noopener"><img src="https://drive.google.com/thumbnail?id=1S4VJAY-iL4cuq-H5xQ8MXCojPR4Wq50r&amp;sz=w480" alt="" loading="lazy" onerror="this.hidden=true"/><figcaption>Sekat kanal 2023 · Foto 2</figcaption></a></figure>
+</div>
+              <h4>Laporan dan dokumen</h4>
+              <ul><li><a href="https://drive.google.com/drive/folders/1WWpJQEJBbo6caaiAMi7WyyMyhGKZUudv?usp=sharing" target="_blank" rel="noopener">Laporan dan foto perbaikan sekat kanal</a></li><li><a href="https://drive.google.com/file/d/10TEaYi4fq6qYXRqAA30Uo-tOcrs9V9mY/view?usp=drivesdk" target="_blank" rel="noopener">Laporan interim · Juni–Agustus 2026</a></li></ul>
+            </div>
+          </details>
+          <details class="penabulu-activity">
+            <summary><span><strong>Pemasangan alat pemantauan gambut</strong><small>23–26 Agustus 2026</small></span></summary>
+            <div class="penabulu-activity-body">
+              <p>Dua titik pemantauan tinggi muka air dan risiko kebakaran dipasang. Peralatan diserahterimakan kepada KTWMJ pada 26 Agustus.</p>
+              <h4>Foto kegiatan</h4>
+              <div class="penabulu-activity-photos">
+<figure><a href="https://drive.google.com/file/d/1InjigiwfWqolM6r0YrtuWr7k3JFCMAf7/view?usp=drivesdk" target="_blank" rel="noopener"><img src="https://drive.google.com/thumbnail?id=1InjigiwfWqolM6r0YrtuWr7k3JFCMAf7&amp;sz=w480" alt="" loading="lazy" onerror="this.hidden=true"/><figcaption>Lokasi pemantauan 1 · Foto 1</figcaption></a></figure>
+<figure><a href="https://drive.google.com/file/d/1d9rgju278OGBzUqJ4UGXjfCyZEWlY8_4/view?usp=drivesdk" target="_blank" rel="noopener"><img src="https://drive.google.com/thumbnail?id=1d9rgju278OGBzUqJ4UGXjfCyZEWlY8_4&amp;sz=w480" alt="" loading="lazy" onerror="this.hidden=true"/><figcaption>Lokasi pemantauan 1 · Foto 2</figcaption></a></figure>
+<figure><a href="https://drive.google.com/file/d/1Wf-i_nFsuLyFN2znlJ-Rs9Tj2MuzCf-h/view?usp=drivesdk" target="_blank" rel="noopener"><img src="https://drive.google.com/thumbnail?id=1Wf-i_nFsuLyFN2znlJ-Rs9Tj2MuzCf-h&amp;sz=w480" alt="" loading="lazy" onerror="this.hidden=true"/><figcaption>Lokasi pemantauan 2 · Foto 1</figcaption></a></figure>
+<figure><a href="https://drive.google.com/file/d/1XLRyQ1WyN6HBTm6OBYWXRlnm1a_PnwYN/view?usp=drivesdk" target="_blank" rel="noopener"><img src="https://drive.google.com/thumbnail?id=1XLRyQ1WyN6HBTm6OBYWXRlnm1a_PnwYN&amp;sz=w480" alt="" loading="lazy" onerror="this.hidden=true"/><figcaption>Lokasi pemantauan 2 · Foto 2</figcaption></a></figure>
+</div>
+              <h4>Laporan dan dokumen</h4>
+              <ul><li><a href="https://drive.google.com/file/d/1pzP0zAApGZww04mp1j2EPGG9T2rtKiIt/view?usp=drivesdk" target="_blank" rel="noopener">Ringkasan pemasangan alat pemantauan</a></li><li><a href="https://drive.google.com/file/d/10TEaYi4fq6qYXRqAA30Uo-tOcrs9V9mY/view?usp=drivesdk" target="_blank" rel="noopener">Laporan interim · Juni–Agustus 2026</a></li></ul>
+            </div>
+          </details>
         </div>
         <details class="penabulu-detail">
           <summary>Rincian kegiatan terdokumentasi</summary>
@@ -1021,25 +1068,7 @@
         </details>
       </section>
       <section class="penabulu-section" aria-labelledby="penabulu-docs-title">
-        <h3 class="penabulu-public-heading" id="penabulu-docs-title">Dokumentasi</h3>
-      <details class="penabulu-detail"><summary>Foto kegiatan</summary>
-      <section class="penabulu-section" aria-labelledby="penabulu-gallery-title">
-        <div class="funding-heading"><div><h3 id="penabulu-gallery-title">Galeri Foto</h3></div></div>
-        <div class="penabulu-gallery-grid">
-          <figure class="penabulu-gallery-item"><a class="penabulu-gallery-photo" style="display:block" href="assets/penabulu/activity-1-3-2-20260921-1.jpeg" target="_blank" rel="noopener"><img src="assets/penabulu/activity-1-3-2-20260921-1.jpeg" alt="Penyerahan benih kopi Liberika di nursery KTWMJ" loading="lazy"/></a><figcaption>Penyerahan benih kopi Liberika di nursery KTWMJ · Desa Temiang, 21–23 September 2026 · Aktivitas 1.3.2</figcaption></figure>
-          <figure class="penabulu-gallery-item"><a class="penabulu-gallery-photo" style="display:block" href="assets/penabulu/activity-1-3-2-20260921-2.jpeg" target="_blank" rel="noopener"><img src="assets/penabulu/activity-1-3-2-20260921-2.jpeg" alt="Anggota KTWMJ menerima benih kopi Liberika" loading="lazy"/></a><figcaption>Anggota KTWMJ menerima benih kopi Liberika · Desa Temiang, 21–23 September 2026 · Aktivitas 1.3.2</figcaption></figure>
-          <figure class="penabulu-gallery-item"><a class="penabulu-gallery-photo" style="display:block" href="assets/penabulu/activity-1-3-2-20260921-3.jpeg" target="_blank" rel="noopener"><img src="assets/penabulu/activity-1-3-2-20260921-3.jpeg" alt="Penyerahan peralatan operasional pembibitan" loading="lazy"/></a><figcaption>Penyerahan peralatan operasional pembibitan · Desa Temiang, 21–23 September 2026 · Aktivitas 1.3.2</figcaption></figure>
-          <figure class="penabulu-gallery-item"><a class="penabulu-gallery-photo" style="display:block" href="assets/penabulu/activity-1-3-2-20260921-4.jpeg" target="_blank" rel="noopener"><img src="assets/penabulu/activity-1-3-2-20260921-4.jpeg" alt="Benih kopi Liberika untuk pembibitan" loading="lazy"/></a><figcaption>Benih kopi Liberika untuk pembibitan · Desa Temiang, 21–23 September 2026 · Aktivitas 1.3.2</figcaption></figure>
-          <figure class="penabulu-gallery-item"><a class="penabulu-gallery-photo" style="display:block" href="assets/penabulu/activity-1-3-2-20260921-5.jpeg" target="_blank" rel="noopener"><img src="assets/penabulu/activity-1-3-2-20260921-5.jpeg" alt="Pengisian media tanam ke dalam polybag bersama anggota KTWMJ" loading="lazy"/></a><figcaption>Pengisian media tanam ke dalam polybag bersama anggota KTWMJ · Desa Temiang, 21–23 September 2026 · Aktivitas 1.3.2</figcaption></figure>
-          <figure class="penabulu-gallery-item"><a class="penabulu-gallery-photo" style="display:block" href="assets/penabulu/activity-1-3-2-20260921-6.jpeg" target="_blank" rel="noopener"><img src="assets/penabulu/activity-1-3-2-20260921-6.jpeg" alt="Pendampingan penataan polybag di nursery KTWMJ" loading="lazy"/></a><figcaption>Pendampingan penataan polybag di nursery KTWMJ · Desa Temiang, 21–23 September 2026 · Aktivitas 1.3.2</figcaption></figure>
-          <figure class="penabulu-gallery-item"><div class="penabulu-gallery-photo"><img src="assets/penabulu/drying-house.jpg" data-penabulu-photo-slot="gallery-drying-house" alt="Rumah jemur" loading="lazy"/></div><figcaption>Rumah jemur</figcaption></figure>
-          <figure class="penabulu-gallery-item"><div class="penabulu-gallery-photo"><img data-penabulu-photo-slot="gallery-micro-mill" alt="Mesin pengupas kopi" loading="lazy"/></div><figcaption>Mesin pengupas kopi</figcaption></figure>
-          <figure class="penabulu-gallery-item"><div class="penabulu-gallery-photo"><img data-penabulu-photo-slot="gallery-sop" alt="Penyusunan SOP" loading="lazy"/></div><figcaption>Penyusunan SOP</figcaption></figure>
-          <figure class="penabulu-gallery-item"><div class="penabulu-gallery-photo"><img data-penabulu-photo-slot="gallery-water-tower" alt="Menara air" loading="lazy"/></div><figcaption>Menara air dan sistem distribusi</figcaption></figure>
-          <figure class="penabulu-gallery-item"><div class="penabulu-gallery-photo"><img data-penabulu-photo-slot="gallery-women-group" alt="Kegiatan kelompok perempuan" loading="lazy"/></div><figcaption>Kegiatan kelompok perempuan</figcaption></figure>
-        </div>
-      </section>
-      </details>
+        <h3 class="penabulu-public-heading" id="penabulu-docs-title">Dokumentasi program</h3>
       <details class="penabulu-detail"><summary>Laporan Interim Q1 · Juni–Agustus 2026</summary>
       <section class="penabulu-section" id="penabulu-interim-q1" aria-labelledby="penabulu-interim-title">
         <div class="funding-heading"><div><h3 id="penabulu-interim-title">Laporan Interim Q1 · Juni–Agustus 2026</h3></div><p>Periode laporan Juni–Agustus 2026 · tanggal pengiriman pada laporan: 7 September 2026.</p></div>
