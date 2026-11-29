@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Live Session Pre/Post Test | YG GeoPortal</title>
-  <link rel="stylesheet" href="css/prepost-live-session.css?v=20261129-remove-response">
+  <link rel="stylesheet" href="css/prepost-live-session.css?v=20261129-target-list">
   <link rel="stylesheet" href="css/navigation-v2.css?v=20260807-mobile-submenu-links1">
 </head>
 <body>
@@ -22,6 +22,11 @@
 
     <section class="live-card">
       <h2>Ringkasan Evaluasi</h2>
+      <div class="session-target"><span>Target peserta <strong id="target-value">…</strong></span> <button type="button" id="edit-target" hidden>Edit target</button></div>
+      <dialog id="target-dialog" aria-labelledby="target-heading"><form id="target-form">
+        <h2 id="target-heading">Edit target peserta</h2><label>Jumlah peserta <input id="target-input" type="number" min="0" step="1" required></label>
+        <p id="target-status" role="status"></p><div><button id="target-cancel" type="button">Batal</button> <button id="target-save" type="submit">Simpan target</button></div>
+      </form></dialog>
       <div class="live-stats">
         <article><span>Pre responden</span><strong id="live-pre">0</strong></article>
         <article><span>Post responden</span><strong id="live-post">0</strong></article>
@@ -43,10 +48,10 @@
         <p>Jawaban dan nilai untuk pengisian ini akan dihapus dari hasil pelatihan.</p>
         <form method="dialog"><button value="cancel" autofocus>Batal</button><button value="delete">Ya, hapus respons</button></form>
       </dialog>
-      <details open><summary>Pengisi pre-test<span id="live-pre-count"></span></summary>
+      <details class="participant-group" open><summary>Pengisi pre-test<span id="live-pre-count"></span></summary>
         <div id="live-pre-participants" class="live-table-wrap" aria-live="polite">Memuat pengisi pre-test…</div>
       </details>
-      <details><summary>Pengisi post-test<span id="live-post-count"></span></summary>
+      <details class="participant-group"><summary>Pengisi post-test<span id="live-post-count"></span></summary>
         <div id="live-post-participants" class="live-table-wrap" aria-live="polite">Memuat pengisi post-test…</div>
       </details>
     </section>
@@ -82,6 +87,6 @@
   </main>
 
   <script src="js/auth.js?v=20260915-logout3"></script>
-  <script src="js/prepost-live-session.js?v=20261129-remove-response"></script>
+  <script src="js/prepost-live-session.js?v=20261129-target-list"></script>
 </body>
 </html>
