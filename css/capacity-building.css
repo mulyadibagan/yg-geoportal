@@ -92,3 +92,19 @@
 }
 .capacity-card.is-requested-report{outline:3px solid #19a875;outline-offset:3px;box-shadow:0 16px 38px rgba(8,118,83,.2);scroll-margin-top:110px}
 .capacity-posttest-summary{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-top:16px;padding:14px 16px;border:1px solid #bfe2d4;border-radius:12px;background:#eef8f4}.capacity-posttest-summary>div{display:grid;gap:3px}.capacity-posttest-summary span{color:#087653;font-size:.7rem;font-weight:850;letter-spacing:.08em}.capacity-posttest-summary strong{color:#183f33}.capacity-posttest-summary small{color:#62766e}.capacity-posttest-summary a{flex:0 0 auto;padding:9px 12px;border-radius:9px;background:#087653;color:#fff;font-weight:800;text-decoration:none}.capacity-posttest-summary a:hover,.capacity-posttest-summary a:focus-visible{background:#075f44}@media(max-width:640px){.capacity-posttest-summary{align-items:flex-start;flex-direction:column}.capacity-posttest-summary a{width:100%;text-align:center}}
+
+.prepost-session-card__links{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.prepost-session-card__links [data-delete-session],#delete-session-dialog button{
+  font:inherit;font-size:.85rem;font-weight:650;line-height:1.25;
+  min-height:40px;padding:8px 14px;border:1px solid #ccd9d3;border-radius:8px;cursor:pointer;
+}
+.prepost-session-card__links [data-delete-session]{margin-inline-start:auto;color:#902c31;background:#fff;border-color:#dfbec0}
+.prepost-session-card__links [data-delete-session]:hover{background:#fff0ef;border-color:#ad474d}
+#delete-session-dialog{width:min(26rem,90vw);box-sizing:border-box;border:1px solid #dce3de;border-radius:14px;padding:24px;color:#213a30;box-shadow:0 12px 48px #172d3326}
+#delete-session-dialog::backdrop{background:#10241d73}
+#delete-session-dialog h2{margin:0;font-size:1.3rem}
+#delete-session-name{font-weight:700;overflow-wrap:anywhere}
+#delete-session-dialog form{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
+#delete-session-dialog button[value=cancel]{background:#fff;color:#213a30}
+#delete-session-dialog button[value=delete]{background:#962e34;color:white;border-color:#962e34}
+.prepost-session-card__links [data-delete-session]:focus-visible,#delete-session-dialog button:focus-visible{outline:3px solid #275e50;outline-offset:3px}
