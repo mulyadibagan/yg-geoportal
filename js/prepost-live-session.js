@@ -128,6 +128,15 @@
     var pre = num(summary.preRespondents);
     var post = num(summary.postRespondents);
     var target = num(session.targetParticipants);
+    document.getElementById('target-value').textContent = target + ' orang';
+    if (detail.authorized === true) {
+      var edit = document.getElementById('edit-target');
+      edit.hidden = false;
+      edit.onclick = function(){
+        document.getElementById('target-input').value = target;
+        document.getElementById('target-dialog').showModal();
+      };
+    }
 
     var links = document.getElementById('live-links');
     if(links) links.innerHTML = ['pre','post'].map(function(phase){
@@ -216,17 +225,17 @@
       '<thead><tr>' +
         '<th>No</th>' +
         '<th>Peserta</th>' +
-        '<th>Email</th>' +
+        '' +
         '<th>Gender</th>' +
         '<th>Nilai</th>' + (canDelete ? '<th>Tindakan</th>' : '') +
       '</tr></thead>' +
       '<tbody>' + rows.map(function(item,index){
         return '<tr>' +
           '<td>' + (index + 1) + '</td>' +
-          '<td>' + esc(item.participantCode || ('Peserta ' + (index + 1))) + '</td>' +
-          '<td>' + esc(item.participantEmail || '-') + '</td>' +
-          '<td>' + esc(item.participantGender || '-') + '</td>' +
-          '<td>' + (item.hasScore ? num(item.totalScore).toLocaleString('id-ID') + ' (' + pct(item.scorePercent) + ')' : '-') + '</td>' +
+          '<td data-label="Peserta"><strong>' + esc(item.participantCode || ('Peserta ' + (index + 1))) + '</strong>' +
+          (item.participantEmail ? '<small class="participant-email">' + esc(item.participantEmail) + '</small>' : '') + '</td>' +
+          '<td data-label="Gender">' + esc(item.participantGender || '-') + '</td>' +
+          '<td data-label="Nilai">' + (item.hasScore ? num(item.totalScore).toLocaleString('id-ID') + ' (' + pct(item.scorePercent) + ')' : '-') + '</td>' +
         (canDelete ? '<td><button class="response-remove" type="button" data-response-id="' + esc(item.responseId) + '">Hapus respons</button></td>' : '') +
         '</tr>';
       }).join('') + '</tbody>' +
@@ -253,7 +262,7 @@
           hasScore: result.authorized === true && item.totalScore != null
         };
       });
-      count.textContent = ' (' + rows.length + ')';
+      count.textContent = rows.length + ' pengisi';
       var canDelete = result.authorized === true && staffSession &&
         (staffSession.username === 'mulyadi' || (staffSession.scope === 'webgis-staff' &&
         text(staffSession.email).toLowerCase() === 'mulyadi@yayasangambut.org'));
@@ -301,7 +310,32 @@
     }
   }
 
+  async function saveTarget(event){
+    event.preventDefault();
+    var input = document.getElementById('target-input');
+    var value = input.valueAsNumber;
+    if (!input.reportValidity() || !Number.isSafeInteger(value)) return;
+    var save = document.getElementById('target-save');
+    var status = document.getElementById('target-status');
+    save.disabled = true;
+    status.textContent = 'Menyimpan…';
+    try{
+      var body = new URLSearchParams({action:'prepost-update-target',payload:JSON.stringify({
+        sessionId:sessionId, sessionToken:staffSession.token,targetParticipants:value
+      })});
+      await fetch(API,{method:'POST',mode:'no-cors',body:body});
+      var detail = await jsonp(API + '?page=prepost-session-detail&sessionId=' + encodeURIComponent(sessionId) + '&sessionToken=' + encodeURIComponent(staffSession.token),'ygTarget_');
+      if (!detail.authorized || !detail.session || Number(detail.session.targetParticipants) !== value) throw new Error('unconfirmed');
+      applySummary(detail);
+      status.textContent = '';
+      document.getElementById('target-dialog').close();
+    }catch(error){status.textContent = 'Target belum terkonfirmasi. Periksa koneksi dan coba lagi.';}
+    finally{save.disabled = false;}
+  }
+
   async function init(){
+    document.getElementById('target-form').onsubmit = saveTarget;
+    document.getElementById('target-cancel').onclick = function(){document.getElementById('target-dialog').close();};
     if(!sessionId){
       applyError('Session ID tidak ditemukan di URL.');
       return;
