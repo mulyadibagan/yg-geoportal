@@ -131,10 +131,12 @@
     var target = num(session.targetParticipants);
 
     var links = document.getElementById('live-links');
-    var linkHtml = '' +
-      (session.postFormUrl ? '<a href="' + esc(session.postFormUrl) + '" target="_blank" rel="noopener noreferrer">Link post-test</a>' : '') +
-      (session.postQrUrl ? '<a href="' + esc(session.postQrUrl) + '" target="_blank" rel="noopener noreferrer">QR post-test</a>' : '');
-    if(links) links.innerHTML = linkHtml;
+    if(links) links.innerHTML = ['pre','post'].map(function(phase){
+      var url = 'prepost-test.html?session=' + encodeURIComponent(sessionId) + '&phase=' + phase;
+      var qr = session[phase + 'QrUrl'];
+      return '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">Link ' + phase + '-test</a>' +
+        (qr ? '<a href="' + esc(qr) + '" target="_blank" rel="noopener noreferrer">QR ' + phase + '-test</a>' : '');
+    }).join('');
 
     var preNode = document.getElementById('live-pre');
     var postNode = document.getElementById('live-post');
@@ -167,17 +169,21 @@
 
   function applyQuestions(detail){
     var questions = Array.isArray(detail && detail.questions) ? detail.questions : [];
-    var postRows = questions.filter(function(item){ return text(item.phase).toLowerCase() === 'post'; });
-    var postCount = num(detail && detail.questionCount && detail.questionCount.post) ||
-      num(detail && detail.summary && detail.summary.questionCount);
-
-    var postTitle = document.getElementById('live-post-title');
-    var postList = document.getElementById('live-post-questions');
-
-    if(postTitle) postTitle.textContent = 'Post-test (' + (postRows.length || postCount) + ' soal)';
-    if(postList) postList.innerHTML = staffSession
-      ? questionMarkup(postRows)
-      : '<div class="participant-access-box"><strong>Detail soal khusus staf</strong><p>Jumlah soal dapat dilihat publik. Isi soal dan kunci jawaban hanya tersedia setelah login staf.</p><a class="participant-access-login" href="' + esc(loginUrl()) + '">Login staf untuk melihat detail</a></div>';
+    ['pre','post'].forEach(function(phase){
+      var rows = questions.filter(function(q){ return text(q.phase).toLowerCase() === phase; });
+      var count = rows.length || num(detail.questionCount && detail.questionCount[phase]) ||
+        num(detail.summary && detail.summary[phase + 'QuestionCount']);
+      var title = document.getElementById('live-' + phase + '-title');
+      var list = document.getElementById('live-' + phase + '-questions');
+      title.textContent = (phase === 'pre' ? 'Pre-test' : 'Post-test') + ' (' + count + ' soal)';
+      if(!staffSession){
+        list.innerHTML = '<a class="participant-access-login" href="' + esc(loginUrl()) + '">Login staf untuk melihat soal</a>';
+      } else if(detail.source === 'snapshot' || (!rows.length && count)){
+        list.innerHTML = '<a href="posttest-builder.html?session=' + encodeURIComponent(sessionId) + '&amp;phase=' + phase + '">Lihat soal di halaman penyusunan</a>';
+      } else {
+        list.innerHTML = questionMarkup(rows);
+      }
+    });
   }
 
   async function loadSnapshotDetail(){
