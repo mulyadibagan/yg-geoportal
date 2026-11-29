@@ -31,25 +31,17 @@
         <article><span>Cakupan target</span><strong id="live-completion">0%</strong></article>
       </div>
       <div id="live-links" class="live-links"></div>
-      <div class="live-participant-toggle">
-        <button id="live-toggle-participants" type="button">Daftar peserta tersamarkan</button>
-        <span id="live-participant-note">Ringkasan peserta belum dimuat.</span>
-      </div>
       <p id="live-generated" class="live-generated">-</p>
     </section>
 
-    <section id="live-participant-card" class="live-card live-card--hidden">
-      <div class="live-card-head">
-        <h2 id="live-participant-title">Daftar Peserta Pengisi Post-Test (Tersamarkan)</h2>
-      </div>
-      <div class="participant-access-box" id="participant-access-box">
-        <strong>Detail peserta khusus staf</strong>
-        <p>Login dengan akun staf terverifikasi untuk melihat identitas lengkap dan nilai peserta.</p>
-        <a class="participant-access-login" id="participant-access-login" href="staff-login.html">Login staf</a>
-      </div>
-      <div id="live-participant-table" class="live-table-wrap">
-        <p class="question-empty">Daftar anonim dibuat dari jumlah responden.</p>
-      </div>
+    <section class="live-card">
+      <h2>Daftar pengisi tes</h2>
+      <details open><summary>Pengisi pre-test<span id="live-pre-count"></span></summary>
+        <div id="live-pre-participants" class="live-table-wrap" aria-live="polite">Memuat pengisi pre-test…</div>
+      </details>
+      <details><summary>Pengisi post-test<span id="live-post-count"></span></summary>
+        <div id="live-post-participants" class="live-table-wrap" aria-live="polite">Memuat pengisi post-test…</div>
+      </details>
     </section>
 
     <section class="live-card">
@@ -83,6 +75,6 @@
   </main>
 
   <script src="js/auth.js?v=20260915-logout3"></script>
-  <script src="js/prepost-live-session.js?v=20261129-tests"></script>
+  <script src="js/prepost-live-session.js?v=20261129-respondents"></script>
 </body>
 </html>
