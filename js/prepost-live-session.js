@@ -6,7 +6,6 @@
   var params = new URLSearchParams(window.location.search);
   var sessionId = params.get('session') || '';
   var staffSession = window.YG_AUTH && window.YG_AUTH.readStoredSession();
-  var participantResponses = [];
 
   function loginUrl(){
     return 'staff-login.html?return=' + encodeURIComponent(window.location.pathname.split('/').pop() + window.location.search);
@@ -159,12 +158,6 @@
     if(ageNode) ageNode.innerHTML = breakdownHtml(summary.postDemographics && summary.postDemographics.ageCategory);
     if(delegateNode) delegateNode.innerHTML = breakdownHtml(summary.postDemographics && summary.postDemographics.delegate);
 
-    if(participantResponses.length < post){
-      participantResponses = Array.from({length:post},function(_,index){
-        return participantResponses[index] || {participantCode:'Peserta ' + (index + 1)};
-      });
-    }
-    renderParticipantResponses(participantResponses);
   }
 
   function applyQuestions(detail){
@@ -215,9 +208,9 @@
     });
   }
 
-  function responseTableMarkup(rows){
+  function responseTableMarkup(rows, phase){
     if(!rows.length){
-      return '<p class="question-empty">Belum ada peserta post-test yang mengisi.</p>';
+      return '<p class="question-empty">Belum ada peserta ' + phase + '-test yang mengisi.</p>';
     }
     return '<table class="live-table">' +
       '<thead><tr>' +
@@ -239,79 +232,29 @@
     '</table>';
   }
 
-  function renderParticipantResponses(rows){
-    var tableNode = document.getElementById('live-participant-table');
-    var noteNode = document.getElementById('live-participant-note');
-    var toggleBtn = document.getElementById('live-toggle-participants');
-    if(tableNode) tableNode.innerHTML = responseTableMarkup(rows || []);
-    if(noteNode) noteNode.textContent = (rows || []).length
-      ? 'Total responden post-test: ' + (rows || []).length.toLocaleString('id-ID') + ' · identitas tidak ditampilkan.'
-      : 'Belum ada peserta post-test yang mengisi.';
-    if(toggleBtn) toggleBtn.textContent = staffSession
-      ? ((rows || []).length ? 'Daftar detail peserta (' + (rows || []).length.toLocaleString('id-ID') + ')' : 'Daftar detail peserta')
-      : ((rows || []).length ? 'Lihat peserta tersamarkan (' + (rows || []).length.toLocaleString('id-ID') + ')' : 'Lihat peserta tersamarkan');
-  }
-
-  async function loadParticipantNames(){
-    try{
-      var url=API + '?page=prepost-session-responses&sessionId=' + encodeURIComponent(sessionId) + '&phase=post';
-      if(staffSession && staffSession.token) url+='&sessionToken='+encodeURIComponent(staffSession.token);
-      var response = await jsonp(url,'ygLiveResponses_');
-      var rows = response && Array.isArray(response.responses) ? response.responses : [];
-      var authorized=response.authorized===true;
-      var total=rows.length || participantResponses.length;
-      participantResponses=Array.from({length:total},function(_,index){
-        var source=rows[index]||{};
-        return{
-          participantCode:text(source.participantName)||text(source.participantCode)||('Peserta '+(index+1)),
-          participantEmail:text(source.participantEmail)||'-',
-          participantGender:text(source.participantGender)||'-',
-          totalScore:num(source.totalScore),
-          scorePercent:num(source.scorePercent),
-          hasScore:source.totalScore!==null&&source.totalScore!==undefined&&text(source.totalScore)!==''
+  async function loadParticipantNames(phase){
+    var table = document.getElementById('live-' + phase + '-participants');
+    var count = document.getElementById('live-' + phase + '-count');
+    try {
+      var url = API + '?page=prepost-session-responses&sessionId=' + encodeURIComponent(sessionId) + '&phase=' + phase;
+      if(staffSession && staffSession.token) url += '&sessionToken=' + encodeURIComponent(staffSession.token);
+      var result = await jsonp(url, 'ygLiveResponses_' + phase);
+      if(!result || result.ok !== true || !Array.isArray(result.responses)) throw new Error('unavailable');
+      var rows = result.responses.map(function(item,index){
+        return {
+          participantCode: text(item.participantName || item.participantCode) || 'Peserta ' + (index + 1),
+          participantEmail: text(item.participantEmail),
+          participantGender: result.authorized ? text(item.participantGender) : '',
+          totalScore: num(item.totalScore),
+          scorePercent: num(item.scorePercent),
+          hasScore: result.authorized === true && item.totalScore != null
         };
       });
-      renderParticipantResponses(participantResponses);
-      var noteNode=document.getElementById('live-participant-note');
-      var titleNode=document.getElementById('live-participant-title');
-      var accessBox=document.getElementById('participant-access-box');
-      if(authorized){
-        if(noteNode)noteNode.textContent='Total responden post-test: '+participantResponses.length.toLocaleString('id-ID')+' · login staf aktif.';
-        if(titleNode)titleNode.textContent='Daftar Peserta Pengisi Post-Test';
-        if(accessBox){
-          accessBox.classList.add('is-authorized');
-          accessBox.innerHTML='<strong>Akses staf aktif</strong><p>Identitas lengkap dan nilai peserta hanya ditampilkan dalam sesi login staf ini.</p>';
-        }
-      }else{
-        if(noteNode)noteNode.textContent='Total responden post-test: '+participantResponses.length.toLocaleString('id-ID')+' · nama dan email disamarkan.';
-        if(accessBox){
-          accessBox.innerHTML='<strong>Daftar peserta tersamarkan</strong><p>Nama dan email ditampilkan secara terbatas. Login staf untuk melihat identitas lengkap, demografi, dan nilai peserta.</p><a class="participant-access-login" href="'+esc(loginUrl())+'">Login staf untuk detail lengkap</a>';
-        }
-      }
-    }catch(responseError){
-      // Daftar anonim dari ringkasan tetap digunakan jika sumber tidak tersedia.
+      count.textContent = ' (' + rows.length + ')';
+      table.innerHTML = responseTableMarkup(rows,phase);
+    } catch(error){
+      table.textContent = 'Daftar peserta gagal dimuat. Muat ulang halaman untuk mencoba kembali.';
     }
-  }
-
-  function initParticipantToggle(){
-    var btn = document.getElementById('live-toggle-participants');
-    var card = document.getElementById('live-participant-card');
-    if(!btn || !card) return;
-
-    btn.addEventListener('click',function(){
-      var isHidden = card.classList.contains('live-card--hidden');
-      if(isHidden){
-        card.classList.remove('live-card--hidden');
-        btn.textContent = participantResponses.length
-          ? 'Sembunyikan daftar peserta (' + participantResponses.length.toLocaleString('id-ID') + ')'
-          : 'Sembunyikan daftar peserta';
-      } else {
-        card.classList.add('live-card--hidden');
-        btn.textContent = participantResponses.length
-          ? (staffSession ? 'Daftar detail peserta (' : 'Lihat peserta tersamarkan (') + participantResponses.length.toLocaleString('id-ID') + ')'
-          : (staffSession ? 'Daftar detail peserta' : 'Lihat peserta tersamarkan');
-      }
-    });
   }
 
   async function init(){
@@ -319,11 +262,11 @@
       applyError('Session ID tidak ditemukan di URL.');
       return;
     }
-    initParticipantToggle();
+
     var detailUrl = API + '?page=prepost-session-detail&sessionId=' + encodeURIComponent(sessionId);
     if(staffSession && staffSession.token) detailUrl += '&sessionToken=' + encodeURIComponent(staffSession.token);
     var detailPromise = jsonp(detailUrl, 'ygLiveSession_');
-    var participantPromise = loadParticipantNames();
+    var participantPromise = Promise.all(['pre','post'].map(loadParticipantNames));
     var fallback = null;
     try{
       fallback = await loadSnapshotDetail();
