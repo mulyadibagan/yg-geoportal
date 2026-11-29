@@ -335,6 +335,39 @@
           0.833
         ]
       }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "Id": 0,
+        "Kabupaten": "Bengkalis",
+        "Kecamatan": "Bengkalis",
+        "Desa": "Pedekik",
+        "X": 102.09763611,
+        "Y": 1.52653889,
+        "Tahun": "2026",
+        "Object_ID": "KOPI-PEDEKIK-2026-001",
+        "Nama_Objek": "Penanaman Kopi Liberika – Pedekik",
+        "Kategori": "Agroforestri/Kopi",
+        "Jenis_Pohon": "Kopi Liberika",
+        "Jumlah_Tanam": 200,
+        "Jarak_Tanam": "3 × 3 m",
+        "Riwayat_Penanaman": "2026: 200 bibit",
+        "Keterangan": "Penanaman 200 bibit kopi Liberika dengan jarak tanam 3 × 3 m melalui program SPM-CLS.",
+        "Source_Layer": "kopi",
+        "Sumber_Data": "Catatan penanaman lapangan Yayasan Gambut",
+        "Status_Objek": "Aktif",
+        "Donor": "Global Environment Centre",
+        "Donor_Cluster": "Global Environment Centre",
+        "Program": "SPM-CLS"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          102.09763611,
+          1.52653889
+        ]
+      }
     }
   ]
 }
