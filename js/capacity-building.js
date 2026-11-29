@@ -508,6 +508,9 @@
             '<span><small>Cakupan</small><strong>' + formatPct(completionRate, 1) + '</strong></span>' +
           '</div>' +
           '<div class="prepost-session-card__links">' +
+            (session.sessionId ? ['pre','post'].map(function(phase) {
+              return '<a class="prepost-session-card__detail-link" href="prepost-test.html?session=' + encodeURIComponent(session.sessionId) + '&amp;phase=' + phase + '">' + (phase === 'pre' ? 'Pre-test' : 'Post-test') + '</a>';
+            }).join(' ') + ' ' : '') +
             (session.sessionId ? '<a class="prepost-session-card__detail-link" href="' + esc(detailUrl) + '">Buka detail sesi</a>' : '') +
           '</div>' +
         '</article>';
@@ -545,6 +548,7 @@
 
     list.addEventListener('keydown', function (event) {
       if (event.key !== 'Enter' && event.key !== ' ') return;
+      if (event.target.closest('a')) return;
       var card = event.target && event.target.closest ? event.target.closest('.prepost-session-card--clickable') : null;
       if (!card) return;
       event.preventDefault();
@@ -1077,6 +1081,13 @@
   }
 
   document.addEventListener('DOMContentLoaded', function () {
+    if (document.body.hasAttribute('data-live-staff-login')) {
+      if (!window.YG_AUTH || !window.YG_AUTH.readStoredSession()) {
+        location.replace('staff-login.html?return=' + encodeURIComponent('capacity-sessions.html' + location.search));
+        return;
+      }
+      document.querySelector('[data-staff-protected]').hidden = false;
+    }
     initPrepostSessionCardNavigation();
 
     ['capacity-search', 'capacity-year', 'capacity-regency'].forEach(function (id) {
