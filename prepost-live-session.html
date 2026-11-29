@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Live Session Pre/Post Test | YG GeoPortal</title>
-  <link rel="stylesheet" href="css/prepost-live-session.css?v=20260829-realtime-participants1">
+  <link rel="stylesheet" href="css/prepost-live-session.css?v=20261129-remove-response">
   <link rel="stylesheet" href="css/navigation-v2.css?v=20260807-mobile-submenu-links1">
 </head>
 <body>
@@ -36,6 +36,13 @@
 
     <section class="live-card">
       <h2>Daftar pengisi tes</h2>
+      <p id="response-action-status" role="status"></p>
+      <dialog id="response-confirm" aria-labelledby="response-confirm-heading">
+        <h2 id="response-confirm-heading">Hapus respons ini?</h2>
+        <p id="response-identity"></p><p id="response-context"></p>
+        <p>Jawaban dan nilai untuk pengisian ini akan dihapus dari hasil pelatihan.</p>
+        <form method="dialog"><button value="cancel" autofocus>Batal</button><button value="delete">Ya, hapus respons</button></form>
+      </dialog>
       <details open><summary>Pengisi pre-test<span id="live-pre-count"></span></summary>
         <div id="live-pre-participants" class="live-table-wrap" aria-live="polite">Memuat pengisi pre-test…</div>
       </details>
@@ -75,6 +82,6 @@
   </main>
 
   <script src="js/auth.js?v=20260915-logout3"></script>
-  <script src="js/prepost-live-session.js?v=20261129-respondents"></script>
+  <script src="js/prepost-live-session.js?v=20261129-remove-response"></script>
 </body>
 </html>
