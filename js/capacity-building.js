@@ -506,7 +506,8 @@
           '<p>' + esc(session.location || session.village || '-') + '</p>' +
           '<span class="prepost-session-card__status">' + esc(evidenceStatus) + '</span>' +
           '<div class="prepost-session-card__metrics prepost-session-card__metrics--compact">' +
-            '<span><small>Responden</small><strong>' + postRespondents.toLocaleString('id-ID') + '</strong></span>' +
+            '<span><small>Pengisi pre-test</small><strong>' + preRespondents.toLocaleString('id-ID') + '</strong></span>' +
+            '<span><small>Pengisi post-test</small><strong>' + postRespondents.toLocaleString('id-ID') + '</strong></span>' +
             '<span><small>Nilai post</small><strong>' + formatPct(summary.postAvgPercent || 0, 1) + '</strong></span>' +
             '<span><small>Cakupan</small><strong>' + formatPct(completionRate, 1) + '</strong></span>' +
           '</div>' +
