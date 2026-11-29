@@ -15,7 +15,7 @@
     return new Promise(function(resolve,reject){
       var callbackName = (prefix || 'ygPrepost_') + Date.now() + Math.floor(Math.random() * 1000);
       var script = document.createElement('script');
-      var timer = setTimeout(function(){ cleanup(); reject(new Error('Timeout')); },15000);
+      var timer = setTimeout(function(){ cleanup(); reject(new Error('Timeout')); },30000);
 
       function cleanup(){
         clearTimeout(timer);
@@ -60,6 +60,10 @@
       return;
     }
 
+    var jump = document.getElementById('question-jump');
+    jump.textContent = 'Lihat ' + rows.length + ' soal ' + phase + '-test';
+    jump.hidden = false;
+    document.getElementById('submit-test').disabled = false;
     node.innerHTML = rows.map(function(question,index){
       var options = Array.isArray(question.options) ? question.options : [];
       var optionMarkup = options.map(function(option){
@@ -148,7 +152,7 @@
       return text(item.phase).toLowerCase() === phase;
     });
     var sentAnswers = collectAnswers();
-    if(sentAnswers.length < rows.length){
+    if(!rows.length || sentAnswers.length < rows.length){
       status.textContent = 'Lengkapi semua jawaban sebelum mengirim.';
       return;
     }
@@ -200,9 +204,22 @@
   var delegateSelect = document.getElementById('participant-delegate');
   if(delegateSelect) delegateSelect.addEventListener('change',syncDelegateCustomField);
   syncDelegateCustomField();
-  loadSession().catch(function(){
-    sessionDetail = {ok:false};
-    renderMeta();
-    renderQuestions();
-  });
+  async function loadWithRetry(){
+    var retry = document.getElementById('retry-questions');
+    retry.hidden = true;
+    for(var attempt = 0; attempt < 2; attempt++){
+      try{
+        await loadSession();
+        return;
+      }catch(error){
+        document.getElementById('session-meta').textContent = 'Koneksi lambat. Sedang mencoba memuat soal kembali…';
+      }
+    }
+    document.getElementById('session-title').textContent = 'Soal belum berhasil dimuat';
+    document.getElementById('session-meta').textContent = 'Periksa koneksi lalu tekan Muat ulang soal.';
+    document.getElementById('question-list').textContent = 'Menunggu koneksi ke server soal.';
+    retry.hidden = false;
+  }
+  document.getElementById('retry-questions').addEventListener('click',loadWithRetry);
+  loadWithRetry();
 })();
