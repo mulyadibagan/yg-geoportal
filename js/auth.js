@@ -189,6 +189,7 @@
       token: result.sessionToken,
       username: result.username,
       name: result.name || result.username,
+      email: result.email || '',
       expiresAt: Number(result.expiresAt)
     };
     localStorage.setItem(SESSION_KEY, JSON.stringify(session));
@@ -227,7 +228,20 @@
     return true;
   }
 
+  function capacityStaffEmail() {
+    const staff = readStoredSession();
+    if (!staff || staff.scope === 'kups-finance') return '';
+    // Older password sessions for the two built-in editor accounts omit their email.
+    const legacyEmails = new Map([
+      ['mulyadi', 'mulyadi@yayasangambut.org'],
+      ['zamharir', 'zamharier@yayasangambut.org']
+    ]);
+    return [staff.email, staff.username, legacyEmails.get(String(staff.username).toLowerCase())]
+      .find(value => typeof value === 'string' && /^[^\s@]+@yayasangambut\.org$/i.test(value)) || '';
+  }
+
   window.YG_AUTH = {
+    capacityStaffEmail,
     readStoredSession,
     login,
     registerStaff,
