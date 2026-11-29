@@ -21,3 +21,24 @@ body{margin:0;background:#f2f8f5;color:#183b31;font-family:"Segoe UI",Tahoma,Ari
 #response-confirm form{display:flex;justify-content:flex-end;gap:10px}
 #response-confirm button[value=cancel]{background:white;color:#213a30}
 #response-confirm button[value=delete]{background:#962e34;color:white}
+
+.participant-group{margin-top:12px;border:1px solid #d6e5de;border-radius:12px;overflow:hidden}
+.participant-group summary{padding:14px 16px;cursor:pointer;background:#f3f8f5;font-weight:650;color:#214b3c}
+.participant-group summary span{float:right;padding:2px 10px;border-radius:20px;background:#dcece3;font-size:.8rem}
+.participant-group .question-empty{margin:14px 16px}
+.participant-group .live-table{min-width:0}.participant-email{display:block;color:#50655c;overflow-wrap:anywhere;margin-top:4px}
+.session-target{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.session-target strong{margin-left:6px}
+.session-target button,#target-dialog button{padding:8px 14px;border-radius:8px;border:1px solid #a4c8b5;background:white;color:#215b43;cursor:pointer;font-weight:650}
+#target-dialog{border:1px solid #ccdfd4;border-radius:14px;padding:24px;max-width:85vw}
+#target-dialog::backdrop{background:#10241d73}#target-dialog input{display:block;font:inherit;padding:8px;margin:8px 0;width:10em}
+#target-dialog #target-save{background:#215b43;color:white}
+@media(max-width:600px){
+.participant-group thead,.participant-group tbody td:first-child{display:none}
+.participant-group tbody,.participant-group table{display:block}
+.participant-group tr{display:grid;grid-template-columns:1fr auto;gap:6px 12px;padding:12px;border-top:1px solid #dceae4}
+.participant-group tbody td{display:block;padding:0;border:0}
+.participant-group td[data-label=Peserta]{grid-column:1/-1;font-size:.95rem}
+.participant-group td[data-label=Gender]::before,.participant-group td[data-label=Nilai]::before{content:attr(data-label) ' ';color:#50655c}
+.participant-group td:has(.response-remove){grid-column:1/-1;margin-top:5px}
+}
