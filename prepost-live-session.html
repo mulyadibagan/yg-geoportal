@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Live Session Pre/Post Test | YG GeoPortal</title>
-  <link rel="stylesheet" href="css/prepost-live-session.css?v=20261129-target-list">
+  <link rel="stylesheet" href="css/prepost-live-session.css?v=20261130-demografi">
   <link rel="stylesheet" href="css/navigation-v2.css?v=20260807-mobile-submenu-links1">
 </head>
 <body>
@@ -32,7 +32,7 @@
         <article><span>Post responden</span><strong id="live-post">0</strong></article>
         <article><span>Rata-rata pre</span><strong id="live-pre-pct">0%</strong></article>
         <article><span>Rata-rata post</span><strong id="live-post-pct">0%</strong></article>
-        <article><span>Gain poin</span><strong id="live-gain-pct">0</strong></article>
+        <article><span>Perubahan rata-rata (poin)</span><strong id="live-gain-pct">—</strong><small id="gain-basis"></small></article>
         <article><span>Cakupan target</span><strong id="live-completion">0%</strong></article>
       </div>
       <div id="live-links" class="live-links"></div>
@@ -57,7 +57,8 @@
     </section>
 
     <section class="live-card">
-      <h2>Demografi Post-Test</h2>
+      <h2>Demografi peserta</h2>
+      <label for="demographic-phase">Tahap tes</label> <select id="demographic-phase"><option value="pre">Pre-test</option><option value="post">Post-test</option></select>
       <div class="live-breakdowns">
         <article>
           <h3>Gender</h3>
