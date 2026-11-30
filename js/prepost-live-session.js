@@ -74,12 +74,12 @@
     });
   }
 
-  function breakdownHtml(source){
+  function breakdownHtml(source,total){
     var obj = source && typeof source === 'object' ? source : {};
     var keys = Object.keys(obj).filter(function(key){ return text(key) && num(obj[key]) > 0; });
     if(!keys.length) return '<span>Belum ada data.</span>';
     return keys.sort(function(a,b){ return num(obj[b]) - num(obj[a]); }).map(function(key){
-      return '<span>' + esc(key) + ': ' + num(obj[key]).toLocaleString('id-ID') + '</span>';
+      return '<span>' + esc(key) + ': ' + num(obj[key]).toLocaleString('id-ID') + (total ? ' (' + pct(num(obj[key])*100/total) + ')' : '') + '</span>';
     }).join('');
   }
 
@@ -157,15 +157,68 @@
     if(postNode) postNode.textContent = post.toLocaleString('id-ID');
     if(prePctNode) prePctNode.textContent = pct(summary.preAvgPercent);
     if(postPctNode) postPctNode.textContent = pct(summary.postAvgPercent);
-    if(gainPctNode) gainPctNode.textContent = num(summary.gainPercentPoint).toLocaleString('id-ID');
+    if(gainPctNode) gainPctNode.textContent = '—';
     if(completionNode) completionNode.textContent = target > 0 ? pct((post / target) * 100) : '0%';
 
-    var genderNode = document.getElementById('live-gender');
-    var ageNode = document.getElementById('live-age');
-    var delegateNode = document.getElementById('live-delegate');
-    if(genderNode) genderNode.innerHTML = breakdownHtml(summary.postDemographics && summary.postDemographics.gender);
-    if(ageNode) ageNode.innerHTML = breakdownHtml(summary.postDemographics && summary.postDemographics.ageCategory);
-    if(delegateNode) delegateNode.innerHTML = breakdownHtml(summary.postDemographics && summary.postDemographics.delegate);
+    renderDemographics(detail);
+  }
+
+  var participants = {};
+  var currentDetail;
+  var selectedPhase;
+
+  function uniqueParticipants(rows){
+    var people = new Map();
+    rows.slice().sort(function(a,b){ return new Date(a.submittedAt) - new Date(b.submittedAt); }).forEach(function(row,index){
+      var identity = text(row.participantEmail || row.participantName || row.participantCode).toLowerCase().replace(/\s+/g,' ');
+      people.set(identity || Symbol(index),row);
+    });
+    return people;
+  }
+
+  function renderDemographics(detail){
+    currentDetail = detail;
+    var selector = document.getElementById('demographic-phase');
+    if(!selector) return;
+    var summary = detail.summary || {};
+    var session = detail.session || {};
+    var phase = selectedPhase || (/closed|completed|selesai|ditutup/i.test(session.status || session.sessionStatus) ? 'post' : 'pre');
+    selector.value = phase;
+    selector.onchange = function(){ selectedPhase = selector.value; renderDemographics(currentDetail); };
+    Array.from(selector.options).forEach(function(option){
+      var key = option.value;
+      var total = participants[key] ? participants[key].size : summary[key + 'Respondents'];
+      option.textContent = (key === 'pre' ? 'Pre-test' : 'Post-test') + (total == null ? '' : ' (' + total + ')');
+    });
+    var people = participants[phase];
+    var aggregate = summary[phase + 'Demographics'] || {};
+    [['gender','gender','participantGender'],['age','ageCategory','participantAgeCategory'],['delegate','delegate','participantDelegate']].forEach(function(fields){
+      var counts = Object.create(null);
+      var total = people ? people.size : num(summary[phase + 'Respondents']);
+      var hasField = people && Array.from(people.values()).some(function(row){ return text(row[fields[2]] || row[fields[1]]); });
+      if(hasField){
+        people.forEach(function(row){
+          var label = text(row[fields[2]] || row[fields[1]]) || 'Belum diisi';
+          counts[label] = (counts[label] || 0) + 1;
+        });
+      } else {
+        counts = aggregate[fields[1]] || {};
+        total = num(summary[phase + 'Respondents']);
+      }
+      document.getElementById('live-' + fields[0]).innerHTML = breakdownHtml(counts,total);
+    });
+    var differences = [];
+    if(participants.pre && participants.post){
+      participants.post.forEach(function(post,key){
+        var pre = participants.pre.get(key);
+        if(pre && [pre.scorePercent,post.scorePercent].every(function(value){return text(value) !== '' && Number.isFinite(Number(value));})){
+          differences.push(Number(post.scorePercent) - Number(pre.scorePercent));
+        }
+      });
+    }
+    document.getElementById('live-gain-pct').textContent = differences.length ? (differences.reduce(function(a,b){return a+b;},0)/differences.length).toLocaleString('id-ID',{maximumFractionDigits:2}) : '—';
+    var note = document.getElementById('gain-basis');
+    if(note) note.textContent = participants.pre && participants.post ? differences.length + ' peserta dengan nilai pada kedua tes' : 'Menunggu data pasangan nilai';
 
   }
 
@@ -250,6 +303,10 @@
       if(staffSession && staffSession.token) url += '&sessionToken=' + encodeURIComponent(staffSession.token);
       var result = await jsonp(url, 'ygLiveResponses_' + phase);
       if(!result || result.ok !== true || !Array.isArray(result.responses)) throw new Error('unavailable');
+      if(result.authorized === true){
+        participants[phase] = uniqueParticipants(result.responses);
+        if(currentDetail) renderDemographics(currentDetail);
+      }
       var rows = result.responses.map(function(item,index){
         return {
           responseId: text(item.responseId),
