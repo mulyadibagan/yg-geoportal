@@ -48,7 +48,7 @@ export function buildResponseList(sessionRows, questionRows, responseRows, sessi
   return { ok: true, authorized: true, session: { sessionId, title: text(session[1]) }, phase, responses };
 }
 
-export async function prepostResponses(request, env, validateStaff) {
+export async function prepostResponses(request, env, validateStaff, readSnapshot) {
   const headers = {
     'access-control-allow-origin': 'https://webgisyg.id', 'access-control-allow-methods': 'GET, OPTIONS',
     'access-control-allow-headers': 'authorization', 'cache-control': 'private, no-store',
@@ -63,8 +63,12 @@ export async function prepostResponses(request, env, validateStaff) {
   const sessionId = params.get('sessionId') || '';
   const phase = params.get('phase') || '';
   if (!/^SESS-[\w-]{1,90}$/.test(sessionId) || !['pre', 'post'].includes(phase)) return reply({ ok: false }, 400);
-  if (!env.PREPOST_SHEETS_SERVICE_ACCOUNT || !env.PREPOST_SHEETS_ID) return reply({ ok: false, error: 'sheets_not_configured' }, 503);
   if (!await validateStaff(token, env)) return reply({ ok: false, error: 'login_required' }, 401);
+  try {
+    const snapshot = await readSnapshot?.(sessionId, phase, env);
+    if (snapshot) return reply(snapshot);
+  } catch {}
+  if (!env.PREPOST_SHEETS_SERVICE_ACCOUNT || !env.PREPOST_SHEETS_ID) return reply({ ok: false, error: 'snapshot_unavailable' }, 503);
   try {
     const sheets = new URL('https://sheets.googleapis.com/v4/spreadsheets/' + encodeURIComponent(env.PREPOST_SHEETS_ID) + '/values:batchGet');
     for (const range of ['TEST_SESSIONS!A2:B', 'TEST_QUESTIONS!A2:I', 'TEST_RESPONSES!A2:M']) sheets.searchParams.append('ranges', range);
