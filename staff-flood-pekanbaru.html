@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="id" style="visibility:hidden">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <title>Analisis Banjir Pekanbaru | YG GeoPortal</title>
+  <link rel="icon" href="assets/logo-yayasan-gambut.png">
+  <link rel="stylesheet" href="css/site-brand.css?v=20260720-program-dashboard1">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <link rel="stylesheet" href="css/flood-bagansiapiapi.css?v=20260922-flood1">
+  <link rel="stylesheet" href="css/flood-bagansiapiapi-recommendation.css?v=20260922-recommendation1">
+  <script src="js/auth.js?v=20260920-session5"></script>
+  <script src="js/staff-data-access.js?v=20260920-rdtr-internal1"></script>
+  <script src="js/staff-rdtr-gate.js?v=20260920-internal1"></script>
+</head>
+<body>
+  <header class="site-header yg-page-header flood-header">
+    <div class="header-inner yg-page-header__inner">
+      <a class="brand yg-page-brand" href="admin-dashboard.html"><img src="assets/logo-yayasan-gambut.png" alt="Logo Yayasan Gambut"><span><strong>YG GeoPortal</strong><span>Analisis Internal Banjir</span></span></a>
+      <nav><a href="admin-dashboard.html">Dashboard staf</a></nav></div></header>
+<main class="flood-shell"><h1>Analisis banjir Pekanbaru</h1>
+<p>Kejadian 29–30 November 2026 · Pilih kawasan untuk melihat dampak, prioritas survei, dan opsi penanganan.</p>
+<label for="area">Kawasan</label> <select id="area"></select>
+<section aria-live="polite" id="findings"></section>
+<h2>Peta kawasan</h2><p>Peta berpusat pada kawasan pilihan. Lokasi dan batas genangan memerlukan verifikasi lapangan.</p>
+<div id="flood-map" style="height: min(52vh,480px);min-height:260px" aria-label="Peta kawasan Pekanbaru"></div>
+</main><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const areas = [
+ {name:'Panam · Cipta Karya',center:[0.45,101.38],impact:'SD 189 menghentikan kegiatan belajar pagi setelah pagar sekolah ambruk. Air juga masuk ke rumah di Perumahan Annajim, Cipta Karya Ujung.',survey:'Ukur bekas tinggi air dan elevasi saluran di sekolah dan Annajim secara terpisah. Telusuri arah pembuangan masing-masing hingga saluran penerima.',action:'Prioritaskan pemeriksaan pagar dan akses sekolah. Jika ditemukan penyempitan saluran, hitung kapasitas hilir sebelum menetapkan perbaikan. Jika air tertahan di cekungan, bandingkan opsi tampungan sementara dan perbaikan aliran keluar.', sources:[['SD 189 · detikSumut','https://www.detik.com/sumut/berita/d-8776000/hujan-deras-permukiman-warga-sekolah-di-pekanbaru-terendam'],['Annajim · RiauNews','https://www.riaunews.com/2026/11/30/banjir-rendam-perumahan-annajim-panam-pekanbaru-ketinggian-air-selutut-orang-dewasa/']]},
+ {name:'Tuah Madani · Jalan Budidaya',center:[0.46,101.37],impact:'Luapan drainase masuk ke rumah warga.',survey:'Periksa sambungan antarparit, gorong-gorong, dan beda tinggi muka air di kedua sisi hambatan saat hujan.',action:'Jika sumbatan terkonfirmasi, prioritaskan pembersihan di titik tersebut dan pantau waktu surut pada hujan berikutnya.',sources:[['Media Center Riau','https://mediacenter.riau.go.id/read/hujan-deras-rendam-kawasan-panam-pekanbaru-sejak-malam-hingga-subuh']]},
+ {name:'Panam · HR Soebrantas',center:[0.465,101.395],impact:'Genangan menghambat lalu lintas di ruas HR Soebrantas.',survey:'Catat awal dan akhir segmen tergenang, lama gangguan, kondisi inlet jalan, dan jalur keluar air.',action:'Tentukan titik pengaturan lalu lintas bersama petugas. Gunakan hasil inspeksi inlet dan saluran penerima untuk menentukan kebutuhan pemeliharaan.',sources:[['Media Center Riau','https://mediacenter.riau.go.id/read/plt-kadis-pupr-pkpp-riau-turun-atur-lalu-lintas-banjir-soebrantas-pekanbaru']]},
+ {name:'Rumbai · Simpang Hawaii dan sekitarnya',center:[0.58,101.43],impact:'Genangan dilaporkan di Simpang Hawaii dan beberapa ruas Rumbai. Peran luapan sungai pada titik-titik ini masih perlu diperiksa.',survey:'Bandingkan waktu genangan dengan hujan lokal dan tinggi muka air saluran penerima. Periksa kemungkinan aliran balik di outlet.',action:'Jika kenaikan muka air hilir berulang sebelum genangan, prioritaskan pemantauan muka air dan akses alternatif. Evaluasi pengendalian aliran balik setelah pengukuran elevasi dan debit.',sources:[['Laporan lokasi · BukaMata','https://bukamata.co/pro-lingkungan/501315881/banjir-rutin-di-rumbai-motor-mogok-macet-mengular-hingga-jembatan-perbaikan-diterobos-mana-solusi-drainase-pekanbaru']]}
+];
+function start(){
+ const select=document.getElementById('area');
+ areas.forEach((area,index)=>select.add(new Option(area.name,index)));
+ const container=document.getElementById('flood-map');
+ const map=window.L && L.map(container);
+ if(map) L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors',maxZoom:19}).addTo(map);
+ else container.textContent='Peta dasar gagal dimuat.';
+ function render(){
+  const area=areas[select.selectedIndex];
+  const panel=document.getElementById('findings');
+  panel.replaceChildren();
+  for(const [title,body] of [['Dampak terlapor',area.impact],['Prioritas survei',area.survey],['Rekomendasi penanganan',area.action]]){
+   const heading=document.createElement('h2'); heading.textContent=title;
+   const paragraph=document.createElement('p'); paragraph.textContent=body;
+   panel.append(heading,paragraph);
+  }
+  for(const [label,url] of area.sources){
+   const link=document.createElement('a');link.href=url;link.textContent=label;
+   panel.append(link,document.createTextNode('  '));
+  }
+  if(map) map.setView(area.center,13);
+ }
+ select.addEventListener('change',render); render();
+}
+if(window.YG_RDTR_BOOTSTRAP) start();
+else document.addEventListener('yg:rdtr-authorized',start,{once:true});
+</script></body></html>
