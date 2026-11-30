@@ -158,7 +158,9 @@
     if(prePctNode) prePctNode.textContent = pct(summary.preAvgPercent);
     if(postPctNode) postPctNode.textContent = pct(summary.postAvgPercent);
     if(gainPctNode) gainPctNode.textContent = '—';
-    if(completionNode) completionNode.textContent = target > 0 ? pct((post / target) * 100) : '0%';
+    if(completionNode) completionNode.textContent = target > 0 ? pct((pre / target) * 100) : '—';
+    var postCoverage = document.getElementById('post-coverage');
+    if(postCoverage) postCoverage.textContent = target > 0 ? 'Post-test: ' + pct((post / target) * 100) : 'Target belum ditetapkan';
 
     renderDemographics(detail);
   }
