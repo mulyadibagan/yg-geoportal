@@ -2,7 +2,6 @@
   'use strict';
 
   var API = 'https://script.google.com/macros/s/AKfycbxUe4QyBvSiL9UJsL-nsJ5XrohDabwqhYYR9q5CTgLYiW1ZCfVy429iMlpU-lCDUSvvRg/exec';
-  var SNAPSHOT_URL = 'https://yg-webgis-public-data-staging.yg-webgis-public-data-worker.workers.dev/snapshots/current/dashboard.json';
   var params = new URLSearchParams(window.location.search);
   var sessionId = params.get('session') || '';
   var staffSession = window.YG_AUTH && window.YG_AUTH.readStoredSession();
@@ -220,7 +219,7 @@
     }
     document.getElementById('live-gain-pct').textContent = differences.length ? (differences.reduce(function(a,b){return a+b;},0)/differences.length).toLocaleString('id-ID',{maximumFractionDigits:2}) : '—';
     var note = document.getElementById('gain-basis');
-    if(note) note.textContent = participants.pre && participants.post ? differences.length + ' peserta dengan nilai pada kedua tes' : 'Menunggu data pasangan nilai';
+    if(note) note.textContent = participants.pre && participants.post ? differences.length + ' peserta dengan nilai pada kedua tes' : 'Buka kedua daftar pengisi untuk menghitung perubahan nilai berpasangan.';
 
   }
 
@@ -245,27 +244,16 @@
 
   async function loadSnapshotDetail(){
     var controller = new AbortController();
-    var timeout = setTimeout(function(){ controller.abort(); },30000);
-    var snapshot;
+    var timeout = setTimeout(function(){ controller.abort(); },10000);
     try {
-      var response = await fetch(SNAPSHOT_URL,{cache:'no-store',signal:controller.signal});
-      if(!response.ok) throw new Error('snapshot HTTP ' + response.status);
-      snapshot = await response.json();
+      var url = 'data/prepost-sessions/' + encodeURIComponent(sessionId) + '.json';
+      var response = await fetch(url,{cache:'no-cache',signal:controller.signal});
+      if(!response.ok) return null;
+      var detail = await response.json();
+      return detail && detail.session && detail.session.sessionId === sessionId ? detail : null;
     } finally {
       clearTimeout(timeout);
     }
-    var prepost = snapshot && snapshot.capacitySources && snapshot.capacitySources.prepost;
-    var sessions = prepost && Array.isArray(prepost.sessions) ? prepost.sessions : [];
-    var session = sessions.find(function(item){ return text(item.sessionId) === sessionId; });
-    if(!session) return null;
-    return {
-      ok:true,
-      generatedAt:prepost.generatedAt || snapshot.snapshotGeneratedAt || snapshot.generatedAt,
-      session:session,
-      summary:session.summary || {},
-      questions:[],
-      source:'snapshot'
-    };
   }
 
   function applyError(message){
@@ -307,6 +295,7 @@
   async function loadParticipantNames(phase){
     var table = document.getElementById('live-' + phase + '-participants');
     var count = document.getElementById('live-' + phase + '-count');
+    table.textContent = 'Memuat daftar pengisi…';
     try {
       var url = API + '?page=prepost-session-responses&sessionId=' + encodeURIComponent(sessionId) + '&phase=' + phase;
       if(staffSession && staffSession.token) url += '&sessionToken=' + encodeURIComponent(staffSession.token);
@@ -348,8 +337,10 @@
         };
         dialog.showModal();
       };
+      return true;
     } catch(error){
-      table.textContent = 'Daftar peserta gagal dimuat. Muat ulang halaman untuk mencoba kembali.';
+      table.textContent = 'Daftar peserta gagal dimuat. Tutup lalu buka kembali panel untuk mencoba lagi.';
+      return false;
     }
   }
 
@@ -434,10 +425,19 @@
       return true;
     }).catch(function(){ return false; });
 
-    var participantPromise = Promise.all(['pre','post'].map(loadParticipantNames));
+    ['pre','post'].forEach(function(phase){
+      var panel = document.getElementById('live-' + phase + '-participants').closest('details');
+      var loaded = false;
+      var loading = false;
+      panel.addEventListener('toggle',async function(){
+        if(!panel.open || loaded || loading) return;
+        loading = true;
+        try { loaded = await loadParticipantNames(phase); }
+        finally { loading = false; }
+      });
+    });
     var rendered = await Promise.all([livePromise,snapshotPromise]);
     if(!rendered.some(Boolean)) applyError('Tidak dapat memuat data dari server maupun snapshot.');
-    await participantPromise;
   }
 
   init();
