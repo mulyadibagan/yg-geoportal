@@ -15,15 +15,16 @@
     <section class="staff-login-card" aria-labelledby="staff-login-title">
       <a class="staff-login-brand" href="index.html" aria-label="Kembali ke beranda YG GeoPortal">
         <img src="assets/logo-yayasan-gambut.png" alt="Logo Yayasan Gambut">
-        <span><strong>YG GeoPortal</strong><small>Dashboard Review Capaian Program</small></span>
+        <span><strong>YG GeoPortal</strong><small>Yayasan Gambut</small></span>
       </a>
 
       <div id="staff-request-panel">
-        <p class="staff-login-eyebrow">AKSES INTERNAL</p>
-        <h1 id="staff-login-title">Login Staf Yayasan Gambut</h1>
-        <p class="staff-login-intro">Masuk untuk meninjau dan memperbarui capaian seluruh program donor.</p>
+        <h1 id="staff-login-title">Masuk ke WebGIS YG</h1>
+        <p class="staff-login-intro">Gunakan akun Google @yayasangambut.org untuk membuka ruang kerja staf.</p>
         <div id="staff-existing-session" hidden><p>Sesi sebelumnya masih tersimpan. Lanjutkan sesi tersebut atau masuk kembali dengan Google YG.</p><a id="staff-continue-session" class="staff-secondary-link" href="admin-dashboard.html">Lanjutkan sesi tersimpan</a></div>
-        <button id="staff-google-login" type="button" style="width:100%;padding:14px;border:0;border-radius:10px;background:#087653;color:#fff;font-size:16px;font-weight:700;margin:12px 0">Masuk dengan Google YG</button><p>Gunakan akun Google Yayasan Gambut. Tidak perlu username atau password WebGIS tambahan.</p><details><summary>Login lama untuk masa transisi</summary><form id="staff-login-form">
+        <button id="staff-google-login" type="button" style="width:100%;padding:14px;border:0;border-radius:10px;background:#087653;color:#fff;font-size:16px;font-weight:700;margin:12px 0">Masuk dengan Google YG</button>
+        <details id="legacy-login"><summary class="staff-text-button">Gunakan login lama</summary>
+        <form id="staff-login-form">
           <label for="staff-username">Username</label>
           <input id="staff-username" name="username" autocomplete="username" required>
           <label for="staff-password">Password</label>
@@ -37,7 +38,6 @@
         <button id="show-registration" class="staff-text-button" type="button">Aktivasi akun staf pertama kali</button>
         </details>
         <p id="staff-login-status" class="staff-login-status" role="status" aria-live="polite"></p>
-        <p class="staff-login-note">Login Google menggunakan akun resmi @yayasangambut.org dengan sesi WebGIS selama 8 jam. Tidak perlu aktivasi akun WebGIS terpisah.</p>
       </div>
 
       <div id="staff-password-reset-request-panel" hidden>
@@ -107,6 +107,7 @@
       </div>
     </section>
   </main>
+  <script>window.addEventListener("pageshow", function () { document.getElementById("legacy-login").open = false; });</script>
   <script src="js/auth.js?v=20261006-api-domain1"></script>
   <script src="js/staff-login.js?v=20261005-login-network1"></script>
 <script src="js/google-staff-login.js?v=20261107-member-return1"></script></body>
