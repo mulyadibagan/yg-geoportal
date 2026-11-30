@@ -21,6 +21,8 @@
       <nav><a href="admin-dashboard.html">Dashboard staf</a></nav></div></header>
 <main class="flood-shell"><h1>Analisis banjir Pekanbaru</h1>
 <p>Kejadian 29–30 November 2026 · Pilih kawasan untuk melihat dampak, prioritas survei, dan opsi penanganan.</p>
+<section aria-labelledby="weather-heading"><h2 id="weather-heading">Peringatan cuaca BMKG · Riau</h2>
+<p id="weather-result" role="status">Memuat peringatan…</p><div id="weather-bulletins"></div><small id="weather-time"></small> <button type="button" id="weather-refresh">Perbarui</button> · <a href="https://nowcasting.bmkg.go.id/">Sumber BMKG</a></section>
 <label for="area">Kawasan</label> <select id="area"></select>
 <section aria-live="polite" id="findings"></section>
 <h2>Peta kawasan</h2><p>Peta berpusat pada kawasan pilihan. Lokasi dan batas genangan memerlukan verifikasi lapangan.</p>
@@ -36,7 +38,58 @@ const areas = [
  {name:'Panam · HR Soebrantas',center:[0.465,101.395],impact:'Genangan menghambat lalu lintas di ruas HR Soebrantas.',survey:'Catat awal dan akhir segmen tergenang, lama gangguan, kondisi inlet jalan, dan jalur keluar air.',action:'Tentukan titik pengaturan lalu lintas bersama petugas. Gunakan hasil inspeksi inlet dan saluran penerima untuk menentukan kebutuhan pemeliharaan.',sources:[['Media Center Riau','https://mediacenter.riau.go.id/read/plt-kadis-pupr-pkpp-riau-turun-atur-lalu-lintas-banjir-soebrantas-pekanbaru']]},
  {name:'Rumbai · Simpang Hawaii dan sekitarnya',center:[0.58,101.43],impact:'Genangan dilaporkan di Simpang Hawaii dan beberapa ruas Rumbai. Peran luapan sungai pada titik-titik ini masih perlu diperiksa.',survey:'Bandingkan waktu genangan dengan hujan lokal dan tinggi muka air saluran penerima. Periksa kemungkinan aliran balik di outlet.',action:'Jika kenaikan muka air hilir berulang sebelum genangan, prioritaskan pemantauan muka air dan akses alternatif. Evaluasi pengendalian aliran balik setelah pengukuran elevasi dan debit.',sources:[['Laporan lokasi · BukaMata','https://bukamata.co/pro-lingkungan/501315881/banjir-rutin-di-rumbai-motor-mogok-macet-mengular-hingga-jembatan-perbaikan-diterobos-mana-solusi-drainase-pekanbaru']]}
 ];
+async function refreshWeather(){
+ const feed='https://www.bmkg.go.id/alerts/nowcast/id/rss.xml';
+ const button=document.getElementById('weather-refresh');
+ if(button.disabled) return;
+ button.disabled=true;
+ const result=document.getElementById('weather-result');
+ const bulletins=document.getElementById('weather-bulletins');
+ const time=document.getElementById('weather-time');
+ const format=value=>new Date(value).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',dateStyle:'short',timeStyle:'short'})+' WIB';
+ async function readXml(url,root){
+  const response=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(15000)});
+  if(!response.ok) throw Error('fetch');
+  const doc=new DOMParser().parseFromString(await response.text(),'application/xml');
+  if(doc.documentElement.localName!==root) throw Error('format');
+  return doc;
+ }
+ const field=(el,key)=>el.querySelector(key)?.textContent.trim() || '';
+ try{
+  const rss=await readXml(feed,'rss');
+  const updated=Date.parse(field(rss,'lastBuildDate') || field(rss,'pubDate'));
+  if(!Number.isFinite(updated)) throw Error('date');
+  const items=Array.from(rss.querySelectorAll('item')).filter(item=>/\bdi\s+(provinsi\s+)?riau\b/i.test(field(item,'title')));
+  const messages=await Promise.all(items.map(async item=>{
+   const url=new URL(field(item,'link'));
+   if(url.origin!==new URL(feed).origin) throw Error('origin');
+   const cap=await readXml(url,'alert');
+   if(field(cap,'status')!=='Actual'||field(cap,'msgType')==='Cancel') return null;
+   const info=cap.querySelector('info');
+   const end=Date.parse(field(info,'expires'));
+   const begin=Date.parse(field(info,'effective'));
+   if(!Number.isFinite(end)||!Number.isFinite(begin)) throw Error('validity');
+   if(end<=Date.now()) return null;
+   return [field(info,'headline'),format(begin)+' – '+format(end),field(info,'description')];
+  }));
+  bulletins.replaceChildren();
+  for(const msg of messages.filter(Boolean)){
+   for(const [index,line] of msg.entries()){
+    const node=document.createElement(index===0?'h3':'p');node.textContent=line;bulletins.append(node);
+   }
+  }
+  result.textContent=messages.some(Boolean)?'Periksa kecamatan yang disebutkan dalam buletin Riau.':'Buletin yang diperiksa tidak memuat peringatan Riau yang masih berlaku.';
+  time.textContent='Pembaruan sumber '+format(updated)+' · Diperiksa '+format(Date.now());
+ }catch{
+  bulletins.replaceChildren();
+  result.textContent='Status cuaca belum dapat diverifikasi. Periksa sumber BMKG.';
+  time.textContent='Percobaan terakhir '+format(Date.now());
+ }finally{button.disabled=false;}
+}
 function start(){
+ document.getElementById('weather-refresh').addEventListener('click',refreshWeather);
+ refreshWeather();
+ setInterval(()=>{if(!document.hidden) refreshWeather();},300000);
  const select=document.getElementById('area');
  areas.forEach((area,index)=>select.add(new Option(area.name,index)));
  const container=document.getElementById('flood-map');
