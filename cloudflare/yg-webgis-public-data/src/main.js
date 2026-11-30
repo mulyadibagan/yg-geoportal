@@ -1,3 +1,4 @@
+import { uploadPrepostSnapshot, readPrepostSnapshot } from './prepost-sync.js';
 import { prepostResponses } from './prepost-responses.js';
 import {isRestorationRoute, handleRestoration} from './restoration-plans.mjs';
 import {runFruitLinkJob} from './dayun-fruit-link-job.js';
@@ -11,7 +12,8 @@ export default {
   async scheduled(controller, env, ctx) { ctx.waitUntil(runFruitLinkJob(env)); },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    if (url.pathname === "/api/prepost/session-responses") return prepostResponses(request, env, validStaffToken);
+    if (url.pathname === "/api/prepost/sync") return uploadPrepostSnapshot(request, env);
+    if (url.pathname === "/api/prepost/session-responses") return prepostResponses(request, env, validStaffToken, readPrepostSnapshot);
     if(['/dayun/live-work-counts.json','/dayun/new-planting.geojson'].includes(url.pathname)){
       const headers={'access-control-allow-origin':'*','access-control-allow-methods':'GET, HEAD, OPTIONS','cache-control':'no-store','content-type':'application/json','x-content-type-options':'nosniff'};
       if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
