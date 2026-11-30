@@ -244,9 +244,16 @@
   }
 
   async function loadSnapshotDetail(){
-    var response = await fetch(SNAPSHOT_URL,{cache:'no-store'});
-    if(!response.ok) throw new Error('snapshot HTTP ' + response.status);
-    var snapshot = await response.json();
+    var controller = new AbortController();
+    var timeout = setTimeout(function(){ controller.abort(); },30000);
+    var snapshot;
+    try {
+      var response = await fetch(SNAPSHOT_URL,{cache:'no-store',signal:controller.signal});
+      if(!response.ok) throw new Error('snapshot HTTP ' + response.status);
+      snapshot = await response.json();
+    } finally {
+      clearTimeout(timeout);
+    }
     var prepost = snapshot && snapshot.capacitySources && snapshot.capacitySources.prepost;
     var sessions = prepost && Array.isArray(prepost.sessions) ? prepost.sessions : [];
     var session = sessions.find(function(item){ return text(item.sessionId) === sessionId; });
@@ -402,35 +409,34 @@
 
     var detailUrl = API + '?page=prepost-session-detail&sessionId=' + encodeURIComponent(sessionId);
     if(staffSession && staffSession.token) detailUrl += '&sessionToken=' + encodeURIComponent(staffSession.token);
-    var detailPromise = jsonp(detailUrl, 'ygLiveSession_');
-    var participantPromise = Promise.all(['pre','post'].map(loadParticipantNames));
-    var fallback = null;
-    try{
-      fallback = await loadSnapshotDetail();
-      if(fallback){
-        applyMeta(fallback);
-        applySummary(fallback);
-        applyQuestions(fallback);
-        var generatedNode = document.getElementById('live-generated');
-        if(generatedNode) generatedNode.textContent += ' · ringkasan snapshot';
-      }
-    }catch(snapshotError){}
+    var loginLink = document.getElementById('participant-access-login');
+    if(loginLink) loginLink.href = loginUrl();
 
-    try{
-      var detail = await detailPromise;
-      if(!detail || detail.ok === false) throw new Error(detail && detail.error ? detail.error : 'Sesi tidak ditemukan.');
+    var liveRendered = false;
+    function render(detail){
       applyMeta(detail);
       applySummary(detail);
       applyQuestions(detail);
-    }catch(detailError){
-      if(!fallback){
-        applyError('Tidak dapat memuat data dari server maupun snapshot.');
-        return;
-      }
     }
 
-    var loginLink=document.getElementById('participant-access-login');
-    if(loginLink)loginLink.href=loginUrl();
+    var livePromise = jsonp(detailUrl, 'ygLiveSession_').then(function(detail){
+      if(!detail || detail.ok === false || !detail.session) return false;
+      render(detail);
+      liveRendered = true;
+      return true;
+    }).catch(function(){ return false; });
+
+    var snapshotPromise = loadSnapshotDetail().then(function(snapshot){
+      if(!snapshot || liveRendered) return false;
+      render(snapshot);
+      var generatedNode = document.getElementById('live-generated');
+      if(generatedNode) generatedNode.textContent += ' · ringkasan snapshot';
+      return true;
+    }).catch(function(){ return false; });
+
+    var participantPromise = Promise.all(['pre','post'].map(loadParticipantNames));
+    var rendered = await Promise.all([livePromise,snapshotPromise]);
+    if(!rendered.some(Boolean)) applyError('Tidak dapat memuat data dari server maupun snapshot.');
     await participantPromise;
   }
 
