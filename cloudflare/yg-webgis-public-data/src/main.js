@@ -1,3 +1,4 @@
+import { readD1PrepostResponses } from './prepost-d1.js';
 import { uploadPrepostSnapshot, readPrepostSnapshot } from './prepost-sync.js';
 import { prepostResponses } from './prepost-responses.js';
 import {isRestorationRoute, handleRestoration} from './restoration-plans.mjs';
@@ -13,7 +14,8 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname === "/api/prepost/sync") return uploadPrepostSnapshot(request, env);
-    if (url.pathname === "/api/prepost/session-responses") return prepostResponses(request, env, validStaffToken, readPrepostSnapshot);
+    if (url.pathname === "/api/prepost/session-responses") return prepostResponses(request, env, validStaffToken, async (id, phase, bindings) =>
+      await readD1PrepostResponses(bindings.PREPOST_DB, id, phase) || await readPrepostSnapshot(id, phase, bindings));
     if(['/dayun/live-work-counts.json','/dayun/new-planting.geojson'].includes(url.pathname)){
       const headers={'access-control-allow-origin':'*','access-control-allow-methods':'GET, HEAD, OPTIONS','cache-control':'no-store','content-type':'application/json','x-content-type-options':'nosniff'};
       if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
