@@ -24,6 +24,9 @@
 <label for="area">Kawasan</label> <select id="area"></select>
 <section aria-live="polite" id="findings"></section>
 <h2>Peta kawasan</h2><p>Peta berpusat pada kawasan pilihan. Lokasi dan batas genangan memerlukan verifikasi lapangan.</p>
+<label><input type="checkbox" id="hazard-toggle" checked> Bahaya banjir InaRISK · BNPB</label>
+<p>Indeks bahaya jangka panjang. Batas genangan kejadian 30 November belum dipetakan. <a href="https://gis.bnpb.go.id/server/rest/services/inarisk/layer_bahaya_banjir_30_sumatera/MapServer/legend" target="_blank" rel="noopener">Legenda BNPB</a></p>
+<p id="hazard-status" role="status"></p>
 <div id="flood-map" style="height: min(52vh,480px);min-height:260px" aria-label="Peta kawasan Pekanbaru"></div>
 </main><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
@@ -40,6 +43,30 @@ function start(){
  const map=window.L && L.map(container);
  if(map) L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors',maxZoom:19}).addTo(map);
  else container.textContent='Peta dasar gagal dimuat.';
+ const toggle=document.getElementById('hazard-toggle');
+ const status=document.getElementById('hazard-status');
+ let overlay;
+ function updateHazard(){
+  if(overlay){ overlay.remove(); overlay=null; }
+  status.textContent='';
+  if(!toggle.checked || !map) return;
+  const bounds=map.getBounds();
+  const size=map.getSize();
+  const crs=map.options.crs;
+  const sw=crs.project(bounds.getSouthWest());
+  const ne=crs.project(bounds.getNorthEast());
+  const params=new URLSearchParams({bbox:[sw.x,sw.y,ne.x,ne.y].join(','),bboxSR:'3857',imageSR:'3857',size:[size.x,size.y].join(','),format:'png32',transparent:'true',f:'image'});
+  const url='https://gis.bnpb.go.id/server/rest/services/inarisk/layer_bahaya_banjir_30_sumatera/MapServer/export?'+params;
+  status.textContent='Memuat indeks bahaya…';
+  const layer=L.imageOverlay(url,bounds,{opacity:0.62,attribution:'InaRISK BNPB'});
+  overlay=layer;
+  layer.on('load',()=>{if(overlay===layer) status.textContent='';});
+  layer.on('error',()=>{if(overlay===layer) status.textContent='Lapisan BNPB gagal dimuat. Matikan lalu aktifkan kembali untuk mencoba.';});
+  layer.addTo(map);
+ }
+ toggle.disabled=!map;
+ toggle.addEventListener('change',updateHazard);
+ if(map) map.on('moveend',updateHazard);
  function render(){
   const area=areas[select.selectedIndex];
   const panel=document.getElementById('findings');
