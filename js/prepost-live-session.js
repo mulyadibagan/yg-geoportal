@@ -299,7 +299,19 @@
     try {
       var url = API + '?page=prepost-session-responses&sessionId=' + encodeURIComponent(sessionId) + '&phase=' + phase;
       if(staffSession && staffSession.token) url += '&sessionToken=' + encodeURIComponent(staffSession.token);
-      var result = await jsonp(url, 'ygLiveResponses_' + phase);
+      var result;
+      if(staffSession && staffSession.token){
+        try {
+          var workerUrl = 'https://webgis-api.yayasangambut.org/api/prepost/session-responses?sessionId=' +
+            encodeURIComponent(sessionId) + '&phase=' + phase;
+          var response = await fetch(workerUrl,{
+            headers:{Authorization:'Bearer ' + staffSession.token},
+            signal:AbortSignal.timeout(12000)
+          });
+          if(response.ok) result = await response.json();
+        } catch(error){}
+      }
+      if(!result) result = await jsonp(url, 'ygLiveResponses_' + phase);
       if(!result || result.ok !== true || !Array.isArray(result.responses)) throw new Error('unavailable');
       if(result.authorized === true){
         participants[phase] = uniqueParticipants(result.responses);
