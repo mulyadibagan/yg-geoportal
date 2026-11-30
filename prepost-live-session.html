@@ -41,18 +41,18 @@
 
     <section class="live-card">
       <h2>Daftar pengisi tes</h2>
-      <p id="response-action-status" role="status"></p>
+      <p id="response-action-status" role="status" aria-live="polite"></p>
       <dialog id="response-confirm" aria-labelledby="response-confirm-heading">
         <h2 id="response-confirm-heading">Hapus respons ini?</h2>
         <p id="response-identity"></p><p id="response-context"></p>
         <p>Jawaban dan nilai untuk pengisian ini akan dihapus dari hasil pelatihan.</p>
         <form method="dialog"><button value="cancel" autofocus>Batal</button><button value="delete">Ya, hapus respons</button></form>
       </dialog>
-      <details class="participant-group" open><summary>Pengisi pre-test<span id="live-pre-count"></span></summary>
-        <div id="live-pre-participants" class="live-table-wrap" aria-live="polite">Memuat pengisi pre-test…</div>
+      <details class="participant-group"><summary>Pengisi pre-test<span id="live-pre-count"></span></summary>
+        <div id="live-pre-participants" class="live-table-wrap" aria-live="polite">Buka panel untuk memuat daftar pengisi.</div>
       </details>
       <details class="participant-group"><summary>Pengisi post-test<span id="live-post-count"></span></summary>
-        <div id="live-post-participants" class="live-table-wrap" aria-live="polite">Memuat pengisi post-test…</div>
+        <div id="live-post-participants" class="live-table-wrap" aria-live="polite">Buka panel untuk memuat daftar pengisi.</div>
       </details>
     </section>
 
@@ -88,6 +88,6 @@
   </main>
 
   <script src="js/auth.js?v=20260915-logout3"></script>
-  <script src="js/prepost-live-session.js?v=20261130-parallel"></script>
+  <script src="js/prepost-live-session.js?v=20261130-light-summary"></script>
 </body>
 </html>
