@@ -333,9 +333,9 @@
       });
       var isArchive = result.source === 'cloudflare-d1';
       count.textContent = rows.length + ' pengisi' + (isArchive ? ' · arsip D1' : '');
-      var canDelete = !isArchive && result.authorized === true && staffSession &&
-        (staffSession.username === 'mulyadi' || (staffSession.scope === 'webgis-staff' &&
-        text(staffSession.email).toLowerCase() === 'mulyadi@yayasangambut.org'));
+      var canDelete = result.authorized === true && staffSession &&
+        text(staffSession.email).toLowerCase() === 'mulyadi@yayasangambut.org' &&
+        (staffSession.username === 'mulyadi' || staffSession.scope === 'webgis-staff');
       table.innerHTML = responseTableMarkup(rows,phase,canDelete);
       if (canDelete) table.onclick = function(event){
         var button = event.target.closest('[data-response-id]');
@@ -348,7 +348,7 @@
           result.session.title || sessionId, row.submittedAt ? formatDateTime(row.submittedAt) : ''].filter(Boolean).join(' · ');
         dialog.returnValue = 'cancel';
         dialog.onclose = function(){
-          if (dialog.returnValue === 'delete') removeResponse(row, phase, button);
+          if (dialog.returnValue === 'delete') removeResponse(row, phase, button, isArchive);
         };
         dialog.showModal();
       };
@@ -359,13 +359,27 @@
     }
   }
 
-  async function removeResponse(row,phase,button){
+  async function removeResponse(row,phase,button,isArchive){
     var status = document.getElementById('response-action-status');
     button.disabled = true;
     status.textContent = 'Menghapus respons…';
     try {
       var staff = window.YG_AUTH.readStoredSession();
       if (!staff) throw new Error('login');
+      if (isArchive) {
+        var endpoint = 'https://webgis-api.yayasangambut.org/api/prepost/remove-response?sessionId=' +
+          encodeURIComponent(sessionId) + '&phase=' + encodeURIComponent(phase);
+        var response = await fetch(endpoint, {
+          method:'POST',
+          headers:{Authorization:'Bearer ' + staff.token, 'Content-Type':'application/json'},
+          body:JSON.stringify({responseId:row.responseId}),
+          signal:AbortSignal.timeout(12000)
+        });
+        var outcome = await response.json();
+        if (!response.ok || outcome.ok !== true || outcome.responseId !== row.responseId) throw new Error('unconfirmed');
+        location.reload();
+        return;
+      }
       var body = new URLSearchParams();
       body.set('action','prepost-delete-response');
       body.set('payload',JSON.stringify({sessionToken:staff.token,sessionId:sessionId,phase:phase,

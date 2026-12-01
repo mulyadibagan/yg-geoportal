@@ -14,7 +14,7 @@ export async function readD1PrepostResponses(db, sessionId, phase) {
   return { ok: true, authorized: true, session, phase, responses: result.results, source: 'cloudflare-d1' };
 }
 
-export async function handleD1Prepost(request, db, validateStaff) {
+export async function handleD1Prepost(request, db, validateStaff, verifyResponseAdmin) {
   const origin = 'https://webgisyg.id';
   const headers = {
     'access-control-allow-origin': origin,
@@ -36,6 +36,44 @@ export async function handleD1Prepost(request, db, validateStaff) {
   if (request.method === 'POST') {
     try { input = await request.json(); } catch { return reply({ ok: false, error: 'invalid_json' }, 400); }
     if (!input || typeof input !== 'object' || Array.isArray(input)) return reply({ ok: false, error: 'invalid_json' }, 400);
+  }
+
+  if (action === 'remove-response') {
+    if (request.method !== 'POST') return reply({ ok: false }, 405);
+    const token = /^Bearer (\S+)$/i.exec(request.headers.get('authorization') || '')?.[1];
+    if (!token || !await verifyResponseAdmin(token)) return reply({ ok: false, error: 'forbidden' }, 403);
+    const { responseId } = input;
+    if (!/^(SESS|D1)-[\w-]{1,90}$/.test(sessionId) || !['pre', 'post'].includes(phase) ||
+        typeof responseId !== 'string' || !/^[\w-]{1,100}$/.test(responseId)) {
+      return reply({ ok: false, error: 'invalid_response' }, 400);
+    }
+    await db.prepare(`
+      CREATE TABLE IF NOT EXISTS prepost_archived_responses (
+        id TEXT PRIMARY KEY, session_id TEXT NOT NULL, phase TEXT NOT NULL,
+        response_json TEXT NOT NULL, archived_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+      )
+    `).run();
+    const match = 'id = ? AND session_id = ? AND phase = ?';
+    const args = [responseId, sessionId, phase];
+    const [, removed, archived] = await db.batch([
+      db.prepare(`
+        INSERT INTO prepost_archived_responses (id, session_id, phase, response_json)
+        SELECT id, session_id, phase, json_object(
+          'participant_key', participant_key, 'participant_code', participant_code,
+          'participant_name', participant_name, 'participant_email', participant_email,
+          'participant_gender', participant_gender, 'participant_age_category', participant_age_category,
+          'participant_delegate', participant_delegate, 'total_score', total_score,
+          'score_percent', score_percent, 'submitted_at', submitted_at
+        ) FROM prepost_responses WHERE ${match} ON CONFLICT(id) DO NOTHING
+      `).bind(...args),
+      db.prepare(`DELETE FROM prepost_responses WHERE ${match} AND EXISTS (
+        SELECT 1 FROM prepost_archived_responses WHERE ${match}
+      )`).bind(...args, ...args),
+      db.prepare(`SELECT id FROM prepost_archived_responses WHERE ${match}`).bind(...args)
+    ]);
+    return removed.meta.changes || archived.results.length
+      ? reply({ ok: true, responseId })
+      : reply({ ok: false, error: 'response_not_found' }, 404);
   }
 
   if (action === 'create' && request.method === 'POST') {
@@ -111,8 +149,7 @@ export async function readDayunArchiveSummary(request, db, sessionId) {
     SELECT phase, COUNT(*) AS count, AVG(score_percent) AS average
     FROM prepost_responses WHERE session_id = ? GROUP BY phase
   `).bind(sessionId).all();
-  if (!results.length) return Response.json({ ok: false }, { status: 404, headers });
-  const summary = {};
+  const summary = { preRespondents: 0, postRespondents: 0, preAvgPercent: null, postAvgPercent: null };
   for (const { phase, count, average } of results) {
     summary[phase + 'Respondents'] = count;
     summary[phase + 'AvgPercent'] = average;
