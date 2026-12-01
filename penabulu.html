@@ -15,13 +15,19 @@
     .penabulu-page .aramco-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .penabulu-page .aramco-metrics span { max-width: none; color: #f0faf7; }
     .penabulu-page .penabulu-map-link { display: inline-block; margin-top: 18px; padding: 10px 15px; border-radius: 10px; background: white; color: #064f49; font-weight: 750; }
+    .penabulu-progress-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .penabulu-progress-grid article { padding: 16px; border: 1px solid #dce9e3; border-radius: 14px; }
+    .penabulu-progress-grid h3 { margin: 0 0 8px; color: #073b4c; font-size: 1.05rem; }
+    .penabulu-progress-grid dl, .penabulu-progress-grid dd { margin: 0; }
+    .penabulu-progress-grid dt { margin-top: 8px; font-weight: 700; color: #075c51; }
+    @media (max-width: 640px) { .penabulu-progress-grid { grid-template-columns: 1fr; } }
     .penabulu-activity-list { display: grid; gap: 20px; }
     .penabulu-activity { border: 1px solid #dce9e3; border-radius: 16px; background: #fff; overflow: clip; }
     .penabulu-activity-header { padding: 16px 20px; background: #edf7f2; color: #073b4c; }
     .penabulu-page .penabulu-activity-header h3 { margin: 0 0 5px; font-size: 1.15rem; }
     .penabulu-activity-header span { color: #4a645c; font-size: .85rem; }
-    .penabulu-activity-body { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; gap: 16px 24px; padding: 18px 20px 20px; border-top: 1px solid #dce9e3; }
-    .penabulu-activity-body > p { grid-column: 1 / -1; margin: 0; line-height: 1.55; }
+    .penabulu-activity-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 18px 20px 20px; border-top: 1px solid #dce9e3; }
+    .penabulu-activity-body > p { max-width: 78ch; margin: 0; line-height: 1.55; }
     .penabulu-activity-body h4 { margin: 0 0 8px; color: #073b4c; font-size: .95rem; }
     .penabulu-activity-body a { color: #075c51; }
     .penabulu-activity-photos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -85,6 +91,18 @@
           <article><strong>2 titik</strong><span>Pemantauan gambut dan risiko kebakaran terpasang</span></article>
     </div>
   </section>
+  <section class="aramco-section" aria-labelledby="penabulu-progress">
+    <div class="aramco-section-head"><h2 id="penabulu-progress">Rencana dan capaian</h2></div>
+    <p>Capaian terdokumentasi dalam laporan kegiatan Juni–Oktober 2026.</p>
+    <div class="penabulu-progress-grid">
+      <article><h3>Pengolahan kopi</h3><dl><dt>Rencana</dt><dd>Bangun rumah jemur, pasang mesin pengupas, dan terapkan panduan kerja.</dd><dt>Capaian terdokumentasi</dt><dd>Rumah jemur selesai, mesin siap digunakan, dan panduan operasional sudah dipraktikkan.</dd></dl></article>
+      <article><h3>Keterampilan dan mutu kopi</h3><dl><dt>Rencana</dt><dd>Latih kelompok dalam panen, pascapanen, pengemasan, dan pemasaran.</dd><dt>Capaian terdokumentasi</dt><dd>Dua pelatihan terlaksana. Pelatihan pengemasan diikuti 28 orang dan pelatihan panen diikuti 29 orang.</dd></dl></article>
+      <article><h3>Pembibitan Liberika</h3><dl><dt>Rencana</dt><dd>Perkuat sarana air persemaian dan dukung produksi serta perawatan bibit.</dd><dt>Capaian terdokumentasi</dt><dd>Sarana air berfungsi. Kelompok menerima 10.000 benih dan 10.000 paket media tanam. Sebanyak 27 anggota mengikuti praktik pembibitan.</dd></dl></article>
+      <article><h3>Pemasaran dan usaha kelompok</h3><dl><dt>Rencana</dt><dd>Susun rencana pemasaran, kembangkan kemitraan, dan perkuat pencatatan keuangan.</dd><dt>Capaian terdokumentasi</dt><dd>Pelatihan pemasaran sudah terlaksana. Hasil kemitraan dan penerapan pencatatan usaha belum terkonfirmasi dalam laporan yang ditinjau.</dd></dl></article>
+      <article><h3>Tata air gambut</h3><dl><dt>Rencana</dt><dd>Perbaiki sekat kanal dan sepakati pemeliharaan bersama.</dd><dt>Capaian terdokumentasi</dt><dd>Dua sekat kembali berfungsi. Pembagian peran pemeliharaan sudah disepakati.</dd></dl></article>
+      <article><h3>Pemantauan gambut dan karhutla</h3><dl><dt>Rencana</dt><dd>Pasang dua titik pemantauan dan latih kelompok mengisi catatan pemantauan.</dd><dt>Capaian terdokumentasi</dt><dd>Dua titik terpasang dan terkalibrasi. Pelatihan pengisian catatan pemantauan belum terkonfirmasi dalam laporan yang ditinjau.</dd></dl></article>
+    </div>
+  </section>
   <section class="aramco-section" aria-labelledby="penabulu-activities">
     <div class="aramco-section-head"><h2 id="penabulu-activities">Kegiatan lapangan</h2></div>
         <div class="penabulu-activity-list">
@@ -102,72 +120,42 @@
                   <figure class="penabulu-gallery-item"><a class="penabulu-gallery-photo" href="assets/penabulu/activity-1-3-2-20260921-4.jpeg" target="_blank" rel="noopener"><img src="assets/penabulu/activity-1-3-2-20260921-4.jpeg" alt="Benih kopi Liberika untuk pembibitan" loading="lazy"/></a><figcaption>Benih kopi Liberika untuk pembibitan</figcaption></figure>
                   <figure class="penabulu-gallery-item"><a class="penabulu-gallery-photo" href="assets/penabulu/activity-1-3-2-20260921-5.jpeg" target="_blank" rel="noopener"><img src="assets/penabulu/activity-1-3-2-20260921-5.jpeg" alt="Pengisian media tanam ke dalam polybag bersama anggota KTWMJ" loading="lazy"/></a><figcaption>Pengisian media tanam ke dalam polybag bersama anggota KTWMJ</figcaption></figure>
                   <figure class="penabulu-gallery-item"><a class="penabulu-gallery-photo" href="assets/penabulu/activity-1-3-2-20260921-6.jpeg" target="_blank" rel="noopener"><img src="assets/penabulu/activity-1-3-2-20260921-6.jpeg" alt="Pendampingan penataan polybag di nursery KTWMJ" loading="lazy"/></a><figcaption>Pendampingan penataan polybag di nursery KTWMJ</figcaption></figure>
-                  <figure><a href="https://drive.google.com/file/d/1QyL6V-1Nw0s1OjPbjBoav4dPYa8_Mb7a/view" target="_blank" rel="noopener"><img src="https://drive.google.com/thumbnail?id=1QyL6V-1Nw0s1OjPbjBoav4dPYa8_Mb7a&amp;sz=w480" loading="lazy" alt="" onerror="this.hidden=true"/><figcaption>Menara air dan sistem distribusi</figcaption></a></figure>
+                  
                 </div>
               </section>
-              <section>
-                <h4>Dokumen kegiatan</h4>
-              <ul class="penabulu-activity-docs"><li><a href="https://drive.google.com/drive/folders/1YeY1a8PnITauylqz_WrvtUoWDaNxNHYK?usp=sharing" target="_blank" rel="noopener">Dokumentasi pembangunan sarana air persemaian</a></li></ul>
-              </section>
+              
             </div>
           </article>
           <article class="penabulu-activity">
             <header class="penabulu-activity-header"><h3>Penyiapan pengolahan kopi</h3><span>Juni–Juli 2026</span></header>
             <div class="penabulu-activity-body">
-              <p>Kelompok membangun rumah jemur, memasang mesin pengupas kopi kering, dan menyusun serta menerapkan panduan operasional.</p>
+              <p>Kelompok membangun rumah jemur pada 13–16 Juni. Mesin pengupas kopi kering dipasang dan diuji pada 16–18 Juli. Pada 24–26 Juli, kelompok menyusun serta mempraktikkan panduan pengoperasian, keselamatan kerja, penjemuran, dan perawatan mesin.</p>
               <section>
                 <h4>Foto kegiatan</h4>
               <div class="penabulu-activity-photos">
                 <figure><a href="assets/penabulu/drying-house.jpg" target="_blank" rel="noopener"><img src="assets/penabulu/drying-house.jpg" loading="lazy" alt="" onerror="this.hidden=true"/><figcaption>Rumah jemur</figcaption></a></figure>
-                <figure><a href="https://drive.google.com/file/d/1txXo6MOZS-sMAsK4KB65FjMeGIuZyoAU/view" target="_blank" rel="noopener"><img src="https://drive.google.com/thumbnail?id=1txXo6MOZS-sMAsK4KB65FjMeGIuZyoAU&amp;sz=w480" loading="lazy" alt="" onerror="this.hidden=true"/><figcaption>Mesin pengupas kopi</figcaption></a></figure>
+                
               
-                  <figure><a href="https://drive.google.com/file/d/1h1S-K3MLPEHKNHazOUjzSRN5kEh_9o8E/view" target="_blank" rel="noopener"><img src="https://drive.google.com/thumbnail?id=1h1S-K3MLPEHKNHazOUjzSRN5kEh_9o8E&amp;sz=w480" loading="lazy" alt="" onerror="this.hidden=true"/><figcaption>Penyusunan SOP</figcaption></a></figure>
+                  
                 </div>
               </section>
-              <section>
-                <h4>Dokumen kegiatan</h4>
-              <ul class="penabulu-activity-docs"><li><a href="https://drive.google.com/drive/folders/1JC10F4bMHHzeQO1q39O_LCsDoJsowYjM?usp=drive_link" target="_blank" rel="noopener">Dokumen rumah jemur</a></li><li><a href="https://drive.google.com/drive/folders/1tJjXIJ4pavHqMa3kwN4gAANyfp9XsaBa?usp=sharing" target="_blank" rel="noopener">Dokumen pemasangan mesin pengupas</a></li><li><a href="https://drive.google.com/drive/folders/1pf-6HWaniR__P9jFSks-5Gvbh86iw8Mn?usp=sharing" target="_blank" rel="noopener">Dokumen panduan operasional</a></li></ul>
-              </section>
+              
             </div>
           </article>
           <article class="penabulu-activity">
             <header class="penabulu-activity-header"><h3>Perbaikan sekat kanal</h3><span>3–11 Agustus 2026</span></header>
             <div class="penabulu-activity-body">
-              <p>Dua sekat kanal lama diperkuat dan diuji fungsinya.</p>
-              <section>
-                <h4>Foto kegiatan</h4>
-              <div class="penabulu-activity-photos">
-                <figure><a href="https://drive.google.com/file/d/1rAq5XTADwc4PpERI_K6LVAMDKIAr0m55/view?usp=drivesdk" target="_blank" rel="noopener"><img src="https://drive.google.com/thumbnail?id=1rAq5XTADwc4PpERI_K6LVAMDKIAr0m55&amp;sz=w480" alt="" loading="lazy" onerror="this.hidden=true"/><figcaption>Sekat kanal 2022 · Foto 1</figcaption></a></figure>
-                <figure><a href="https://drive.google.com/file/d/1KHsl79Fo_Xg1GBM-HO8ZQo6Q1Ze0irsR/view?usp=drivesdk" target="_blank" rel="noopener"><img src="https://drive.google.com/thumbnail?id=1KHsl79Fo_Xg1GBM-HO8ZQo6Q1Ze0irsR&amp;sz=w480" alt="" loading="lazy" onerror="this.hidden=true"/><figcaption>Sekat kanal 2023 · Foto 1</figcaption></a></figure>
+              <p>Tim dan warga menata ulang serta memperkuat dua sekat kanal yang dibangun pada 2022 dan 2023. Setelah perbaikan, keduanya diuji dan kembali berfungsi. Kelompok menyepakati pembagian peran untuk pemeliharaan.</p>
               
-                  <figure><a href="https://drive.google.com/file/d/1CfEkpc4lGHNLQndo6Cn73rRkv1_fP8BC/view?usp=drivesdk" target="_blank" rel="noopener"><img src="https://drive.google.com/thumbnail?id=1CfEkpc4lGHNLQndo6Cn73rRkv1_fP8BC&amp;sz=w480" alt="" loading="lazy" onerror="this.hidden=true"/><figcaption>Sekat kanal 2022 · Foto 2</figcaption></a></figure>
-                  <figure><a href="https://drive.google.com/file/d/1S4VJAY-iL4cuq-H5xQ8MXCojPR4Wq50r/view?usp=drivesdk" target="_blank" rel="noopener"><img src="https://drive.google.com/thumbnail?id=1S4VJAY-iL4cuq-H5xQ8MXCojPR4Wq50r&amp;sz=w480" alt="" loading="lazy" onerror="this.hidden=true"/><figcaption>Sekat kanal 2023 · Foto 2</figcaption></a></figure>
-                </div>
-              </section>
-              <section>
-                <h4>Dokumen kegiatan</h4>
-              <ul class="penabulu-activity-docs"><li><a href="https://drive.google.com/drive/folders/1WWpJQEJBbo6caaiAMi7WyyMyhGKZUudv?usp=sharing" target="_blank" rel="noopener">Laporan perbaikan sekat kanal</a></li></ul>
-              </section>
+              
             </div>
           </article>
           <article class="penabulu-activity">
             <header class="penabulu-activity-header"><h3>Pemasangan alat pemantauan gambut</h3><span>23–26 Agustus 2026</span></header>
             <div class="penabulu-activity-body">
-              <p>Dua titik pemantauan tinggi muka air dan risiko kebakaran dipasang. Peralatan diserahterimakan kepada KTWMJ pada 26 Agustus.</p>
-              <section>
-                <h4>Foto kegiatan</h4>
-              <div class="penabulu-activity-photos">
-                <figure><a href="https://drive.google.com/file/d/1InjigiwfWqolM6r0YrtuWr7k3JFCMAf7/view?usp=drivesdk" target="_blank" rel="noopener"><img src="https://drive.google.com/thumbnail?id=1InjigiwfWqolM6r0YrtuWr7k3JFCMAf7&amp;sz=w480" alt="" loading="lazy" onerror="this.hidden=true"/><figcaption>Lokasi pemantauan 1 · Foto 1</figcaption></a></figure>
-                <figure><a href="https://drive.google.com/file/d/1XLRyQ1WyN6HBTm6OBYWXRlnm1a_PnwYN/view?usp=drivesdk" target="_blank" rel="noopener"><img src="https://drive.google.com/thumbnail?id=1XLRyQ1WyN6HBTm6OBYWXRlnm1a_PnwYN&amp;sz=w480" alt="" loading="lazy" onerror="this.hidden=true"/><figcaption>Lokasi pemantauan 2 · Foto 2</figcaption></a></figure>
+              <p>Dua titik pemantauan tinggi muka air tanah dan tingkat bahaya kebakaran dipasang, dikalibrasi, dan diuji. Peralatan diserahterimakan kepada KTWMJ pada 26 Agustus.</p>
               
-                  <figure><a href="https://drive.google.com/file/d/1d9rgju278OGBzUqJ4UGXjfCyZEWlY8_4/view?usp=drivesdk" target="_blank" rel="noopener"><img src="https://drive.google.com/thumbnail?id=1d9rgju278OGBzUqJ4UGXjfCyZEWlY8_4&amp;sz=w480" alt="" loading="lazy" onerror="this.hidden=true"/><figcaption>Lokasi pemantauan 1 · Foto 2</figcaption></a></figure>
-                  <figure><a href="https://drive.google.com/file/d/1Wf-i_nFsuLyFN2znlJ-Rs9Tj2MuzCf-h/view?usp=drivesdk" target="_blank" rel="noopener"><img src="https://drive.google.com/thumbnail?id=1Wf-i_nFsuLyFN2znlJ-Rs9Tj2MuzCf-h&amp;sz=w480" alt="" loading="lazy" onerror="this.hidden=true"/><figcaption>Lokasi pemantauan 2 · Foto 1</figcaption></a></figure>
-                </div>
-              </section>
-              <section>
-                <h4>Dokumen kegiatan</h4>
-              <ul class="penabulu-activity-docs"><li><a href="https://drive.google.com/file/d/1pzP0zAApGZww04mp1j2EPGG9T2rtKiIt/view?usp=drivesdk" target="_blank" rel="noopener">Ringkasan pemasangan alat pemantauan</a></li></ul>
-              </section>
+              
             </div>
           </article>
           <article class="penabulu-activity">
@@ -182,16 +170,13 @@
               <p>Pelatihan di Rumah Produksi KTWMJ melibatkan 29 peserta, terdiri dari 28 perempuan anggota kelompok dan satu penyuluh pertanian. Peserta mempraktikkan petik merah, sortasi, penjemuran, pengendalian kadar air 11–13%, serta penyimpanan biji kopi. Sebanyak 28 peserta mengikuti post-test dengan nilai rata-rata 78,2%.</p>
               <section>
                 <h4>Dokumentasi kegiatan</h4>
-                <ul class="penabulu-activity-docs"><li><a href="capacity-building.html?report=YG-20261029-201453-584">Lihat laporan pelatihan</a></li></ul>
+                
               </section>
             </div>
           </article>
         </div>
   </section>
-  <section class="aramco-section" aria-labelledby="penabulu-reports">
-    <div class="aramco-section-head"><h2 id="penabulu-reports">Laporan program</h2></div>
-    <a href="https://drive.google.com/file/d/10TEaYi4fq6qYXRqAA30Uo-tOcrs9V9mY/view?usp=drivesdk" target="_blank" rel="noopener">Laporan interim program · Juni–Agustus 2026</a>
-  </section>
+  
 </main>
 <script src="js/navigation-v2.js?v=20260826-aramco-public-copy1"></script>
 </body>
