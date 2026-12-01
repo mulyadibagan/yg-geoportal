@@ -1,4 +1,4 @@
-import { readD1PrepostResponses } from './prepost-d1.js';
+import { readDayunArchiveSummary, readD1PrepostResponses } from './prepost-d1.js';
 import { uploadPrepostSnapshot, readPrepostSnapshot } from './prepost-sync.js';
 import { prepostResponses } from './prepost-responses.js';
 import {isRestorationRoute, handleRestoration} from './restoration-plans.mjs';
@@ -13,6 +13,9 @@ export default {
   async scheduled(controller, env, ctx) { ctx.waitUntil(runFruitLinkJob(env)); },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname === "/api/prepost/archive-summary") {
+      return readDayunArchiveSummary(request, env.PREPOST_DB, url.searchParams.get('sessionId'));
+    }
     if (url.pathname === "/api/prepost/sync") return uploadPrepostSnapshot(request, env);
     if (url.pathname === "/api/prepost/session-responses") return prepostResponses(request, env, validStaffToken, async (id, phase, bindings) =>
       await readD1PrepostResponses(bindings.PREPOST_DB, id, phase) || await readPrepostSnapshot(id, phase, bindings));

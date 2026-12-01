@@ -102,3 +102,20 @@ export async function handleD1Prepost(request, db, validateStaff) {
   }
   return reply({ ok: true }, 201);
 }
+
+export async function readDayunArchiveSummary(request, db, sessionId) {
+  const headers = { 'access-control-allow-origin': 'https://webgisyg.id', 'cache-control': 'no-store' };
+  if (request.method !== 'GET') return Response.json({ ok: false }, { status: 405, headers });
+  if (!db || sessionId !== 'SESS-20261129-151604-954') return Response.json({ ok: false }, { status: 404, headers });
+  const { results } = await db.prepare(`
+    SELECT phase, COUNT(*) AS count, AVG(score_percent) AS average
+    FROM prepost_responses WHERE session_id = ? GROUP BY phase
+  `).bind(sessionId).all();
+  if (!results.length) return Response.json({ ok: false }, { status: 404, headers });
+  const summary = {};
+  for (const { phase, count, average } of results) {
+    summary[phase + 'Respondents'] = count;
+    summary[phase + 'AvgPercent'] = average;
+  }
+  return Response.json({ ok: true, summary }, { headers });
+}
