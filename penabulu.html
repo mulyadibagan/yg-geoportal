@@ -12,20 +12,26 @@
   <style>
     .penabulu-page { --aramco-hero-photo: url("assets/penabulu/activity-1-3-2-20260921-1.jpeg"); }
     .penabulu-page .aramco-hero h1 { font-size: clamp(2.1rem, 5.5vw, 4.65rem); line-height: 1; }
-    .penabulu-page .aramco-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .penabulu-page .aramco-metrics span { max-width: none; color: #f0faf7; }
     .penabulu-page .penabulu-map-link { display: inline-block; margin-top: 18px; padding: 10px 15px; border-radius: 10px; background: white; color: #064f49; font-weight: 750; }
-    .penabulu-progress-grid { display: grid; gap: 12px; }
-    .penabulu-progress-grid article { padding: 16px 20px; border: 1px solid #dce9e3; border-radius: 14px; }
-    .penabulu-outcome { margin-top: 24px; }
-    .penabulu-outcome > h3 { margin: 0 0 12px; color: #073b4c; font-size: 1.16rem; }
-    .penabulu-progress-grid h4 { margin: 0 0 10px; color: #073b4c; font-size: 1.05rem; line-height: 1.35; }
-    .penabulu-progress-grid dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 14px; margin: 0; }
-    .penabulu-progress-grid h4 small { margin-left: 7px; color: #4a645c; font-weight: 600; }
-    .penabulu-progress-grid dl > div { padding: 10px 12px; border-radius: 8px; background: #f5faf7; }
-    .penabulu-progress-grid dt { margin-bottom: 4px; font-weight: 700; color: #075c51; }
-    .penabulu-progress-grid dd { margin: 0; }
-    .penabulu-progress-grid dd, .penabulu-activity-body > p { line-height: 1.6; text-align: start; }
+    .penabulu-progress-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: .94rem; }
+    .penabulu-progress-table th, .penabulu-progress-table td { padding: 12px; border-bottom: 1px solid #dce9e3; vertical-align: top; text-align: start; line-height: 1.55; overflow-wrap: anywhere; }
+    .penabulu-progress-table thead { background: #075c51; color: #fff; }
+    .penabulu-progress-table thead th:first-child { width: 19%; }
+    .penabulu-progress-table thead th:nth-child(3) { width: 31%; }
+    .penabulu-progress-table .penabulu-table-group { background: #edf7f2; color: #073b4c; }
+    .penabulu-progress-table tbody th small { display: block; color: #4a645c; }
+    .penabulu-cell-label { display: none; }
+    .penabulu-page .penabulu-activity-photos .penabulu-photo-mirrored { transform: scaleX(-1); }
+    @media (max-width: 760px) {
+      .penabulu-progress-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+      .penabulu-progress-table tbody, .penabulu-progress-table tbody tr,
+      .penabulu-progress-table tbody th, .penabulu-progress-table tbody td { display: block; width: 100%; }
+      .penabulu-progress-table tbody tr { padding-bottom: 8px; border-bottom: 1px solid #dce9e3; }
+      .penabulu-progress-table tbody th, .penabulu-progress-table td { padding: 6px 10px; border: 0; }
+      .penabulu-progress-table tbody tr th { padding-top: 12px; }
+      .penabulu-progress-table .penabulu-table-group { padding-bottom: 6px; }
+      .penabulu-cell-label { display: block; color: #075c51; font-weight: 700; }
+    }
     .penabulu-activity-list { display: grid; gap: 20px; }
     .penabulu-activity { border: 1px solid #dce9e3; border-radius: 16px; background: #fff; overflow: clip; }
     .penabulu-activity-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 6px 18px; padding: 16px 20px; background: #edf7f2; color: #073b4c; }
@@ -44,14 +50,12 @@
     .penabulu-activity-docs { display: grid; gap: 8px; list-style: none; padding: 0; margin: 0; }
     .penabulu-activity-docs a { display: block; padding: 10px 12px; border: 1px solid #dce9e3; border-radius: 9px; background: #f7fbf9; overflow-wrap: anywhere; }
     @media (max-width: 640px) {
-      .penabulu-progress-grid article, .penabulu-activity-header, .penabulu-activity-body { padding: 14px; }
-      .penabulu-progress-grid dl, .penabulu-activity-header { grid-template-columns: minmax(0, 1fr); }
+      .penabulu-activity-header, .penabulu-activity-body { padding: 14px; }
+      .penabulu-activity-header { grid-template-columns: minmax(0, 1fr); }
       .penabulu-activity-header span { text-align: start; }
     }
     @media (max-width: 760px) {
-      .penabulu-page .aramco-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .penabulu-page .aramco-metrics article { padding: 14px; }
-      .penabulu-page .aramco-hero { min-height: 0; padding-top: 72px; }
+          .penabulu-page .aramco-hero { min-height: 0; padding-top: 72px; }
     }
   </style>
 </head>
@@ -89,75 +93,54 @@
     </div>
     <div class="aramco-logo-panel"><img src="assets/funding-penabulu.png" alt="Logo Yayasan Penabulu"></div>
   </section>
-  <section class="aramco-section" aria-labelledby="penabulu-metrics">
-    <div class="aramco-section-head"><h2 id="penabulu-metrics">Capaian utama</h2></div>
-    <div class="aramco-metrics">
-          <article><strong>10.000/10.000</strong><span>Benih kopi Liberika diserahkan</span></article>
-          <article><strong>2/2</strong><span>Sekat kanal diperbaiki</span></article>
-          <article><strong>2/2</strong><span>Titik pemantauan terpasang</span></article>
-    </div>
-  </section>
   <section class="aramco-section" aria-labelledby="penabulu-progress">
-    <div class="aramco-section-head"><h2 id="penabulu-progress">Kemajuan program</h2></div>
-    <p>Capaian berdasarkan laporan pelaksanaan hingga Oktober 2026.</p>
-    <section class="penabulu-outcome">
-      <h3>Penguatan rantai nilai kopi Liberika</h3>
-      <div class="penabulu-progress-grid">
-        <article id="penabulu-output-1-1">
-          <h4>Fasilitas pengolahan kopi <small>Output 1.1</small></h4>
-          <dl>
-            <div><dt>Target</dt><dd>Bangun rumah jemur, pasang mesin pengupas, serta susun dan terapkan SOP pengolahan.</dd></div>
-            <div><dt>Capaian</dt><dd>Rumah jemur selesai. Mesin pengupas dipasang dan diuji. SOP disusun dan dipraktikkan.</dd></div>
-            <div><dt>Tindak lanjut</dt><dd>Catat penggunaan fasilitas dan hasil produksi secara berkala.</dd></div>
-          </dl>
-        </article>
-        <article id="penabulu-output-1-2">
-          <h4>Keterampilan panen dan mutu kopi <small>Output 1.2</small></h4>
-          <dl>
-            <div><dt>Target</dt><dd>Laksanakan dua pelatihan dengan target 31 peserta per pelatihan.</dd></div>
-            <div><dt>Capaian</dt><dd>Pengemasan dan pemasaran diikuti 28 dari 31 peserta yang direncanakan. Panen dan pascapanen diikuti 29 dari 31 peserta. Nilai rata-rata tes akhir panen adalah 78,2% dari 28 responden.</dd></div>
-            <div><dt>Tindak lanjut</dt><dd>Pantau penerapan teknik panen, pengolahan, dan pengemasan dalam kegiatan kelompok.</dd></div>
-          </dl>
-        </article>
-        <article id="penabulu-output-1-3">
-          <h4>Sarana pembibitan Liberika <small>Output 1.3</small></h4>
-          <dl>
-            <div><dt>Target</dt><dd>Perkuat sarana air persemaian dan sediakan 10.000 benih untuk pembibitan.</dd></div>
-            <div><dt>Capaian</dt><dd>Sarana air berfungsi. Sebanyak 10.000 dari 10.000 benih diserahkan bersama 10.000 paket media tanam. Praktik pembibitan diikuti 27 anggota.</dd></div>
-            <div><dt>Tindak lanjut</dt><dd>Catat jumlah bibit tumbuh dan bibit siap tanam.</dd></div>
-          </dl>
-        </article>
-        <article id="penabulu-output-1-4">
-          <h4>Pemasaran dan manajemen usaha <small>Output 1.4</small></h4>
-          <dl>
-            <div><dt>Target</dt><dd>Susun rencana penjualan dan pembukuan serta jalin kesepakatan dengan dua calon pembeli kopi.</dd></div>
-            <div><dt>Capaian</dt><dd>Rencana penjualan, penerapan pembukuan, dan kesepakatan pembelian belum terkonfirmasi hingga Oktober 2026.</dd></div>
-            <div><dt>Tindak lanjut</dt><dd>Dokumentasikan rencana penjualan, catatan usaha, dan kesepakatan dengan pembeli.</dd></div>
-          </dl>
-        </article>
-      </div>
-    </section>
-    <section class="penabulu-outcome">
-      <h3>Pengelolaan tata air dan pemantauan risiko kebakaran gambut</h3>
-      <div class="penabulu-progress-grid">
-        <article id="penabulu-output-2-1">
-          <h4>Tata air gambut <small>Output 2.1</small></h4>
-          <dl>
-            <div><dt>Target</dt><dd>Perbaiki dua sekat kanal dan susun mekanisme pemeliharaan berbasis kelompok.</dd></div>
-            <div><dt>Capaian</dt><dd>Dua dari dua sekat diperbaiki, diuji, dan kembali berfungsi. Pembagian peran pemeliharaan disepakati.</dd></div>
-            <div><dt>Tindak lanjut</dt><dd>Dokumentasikan SOP pemeliharaan dan pemeriksaan berkala.</dd></div>
-          </dl>
-        </article>
-        <article id="penabulu-output-2-2">
-          <h4>Pemantauan gambut dan risiko kebakaran <small>Output 2.2</small></h4>
-          <dl>
-            <div><dt>Target</dt><dd>Pasang dua titik pemantauan tinggi muka air dan risiko kebakaran. Latih anggota mengisi logbook.</dd></div>
-            <div><dt>Capaian</dt><dd>Dua dari dua titik terpasang, terkalibrasi, dan diuji. Pelatihan dan pengisian logbook belum terkonfirmasi hingga Oktober 2026.</dd></div>
-            <div><dt>Tindak lanjut</dt><dd>Dokumentasikan pelatihan dan hasil pemantauan rutin dalam logbook.</dd></div>
-          </dl>
-        </article>
-      </div>
-    </section>
+    <div class="aramco-section-head"><h2 id="penabulu-progress">Capaian program</h2></div>
+    <p>Target proposal dan hasil yang terdokumentasi hingga Oktober 2026.</p>
+    <table class="penabulu-progress-table" aria-labelledby="penabulu-progress">
+      <thead><tr><th scope="col">Output proposal</th><th scope="col">Target</th><th scope="col">Capaian</th><th scope="col">Tindak lanjut</th></tr></thead>
+      <tbody>
+        <tr class="penabulu-table-group"><th colspan="4" scope="rowgroup">Penguatan rantai nilai kopi Liberika</th></tr>
+        <tr id="penabulu-output-1-1">
+          <th scope="row">Fasilitas pengolahan kopi <small>Output 1.1</small></th>
+          <td><span class="penabulu-cell-label" aria-hidden="true">Target</span>Bangun rumah jemur, pasang mesin pengupas, serta susun dan terapkan SOP pengolahan.</td>
+          <td><span class="penabulu-cell-label" aria-hidden="true">Capaian</span>Rumah jemur selesai. Mesin pengupas dipasang dan diuji. SOP disusun dan dipraktikkan.</td>
+          <td><span class="penabulu-cell-label" aria-hidden="true">Tindak lanjut</span>Catat penggunaan fasilitas dan hasil produksi secara berkala.</td>
+        </tr>
+        <tr id="penabulu-output-1-2">
+          <th scope="row">Keterampilan panen dan mutu kopi <small>Output 1.2</small></th>
+          <td><span class="penabulu-cell-label" aria-hidden="true">Target</span>Laksanakan dua pelatihan dengan target 31 peserta per pelatihan.</td>
+          <td><span class="penabulu-cell-label" aria-hidden="true">Capaian</span>Pengemasan dan pemasaran diikuti 28 dari 31 peserta yang direncanakan. Panen dan pascapanen diikuti 29 dari 31 peserta. Nilai rata-rata tes akhir panen adalah 78,2% dari 28 responden.</td>
+          <td><span class="penabulu-cell-label" aria-hidden="true">Tindak lanjut</span>Pantau penerapan teknik panen, pengolahan, dan pengemasan dalam kegiatan kelompok.</td>
+        </tr>
+        <tr id="penabulu-output-1-3">
+          <th scope="row">Sarana pembibitan Liberika <small>Output 1.3</small></th>
+          <td><span class="penabulu-cell-label" aria-hidden="true">Target</span>Perkuat sarana air persemaian dan sediakan 10.000 benih untuk pembibitan.</td>
+          <td><span class="penabulu-cell-label" aria-hidden="true">Capaian</span>Sarana air berfungsi. Sebanyak 10.000 dari 10.000 benih diserahkan bersama 10.000 paket media tanam. Praktik pembibitan diikuti 27 anggota.</td>
+          <td><span class="penabulu-cell-label" aria-hidden="true">Tindak lanjut</span>Catat jumlah bibit tumbuh dan bibit siap tanam.</td>
+        </tr>
+        <tr id="penabulu-output-1-4">
+          <th scope="row">Pemasaran dan manajemen usaha <small>Output 1.4</small></th>
+          <td><span class="penabulu-cell-label" aria-hidden="true">Target</span>Susun rencana penjualan dan pembukuan serta jalin kesepakatan dengan dua calon pembeli kopi.</td>
+          <td><span class="penabulu-cell-label" aria-hidden="true">Capaian</span>Rencana penjualan, penerapan pembukuan, dan kesepakatan pembelian belum terkonfirmasi hingga Oktober 2026.</td>
+          <td><span class="penabulu-cell-label" aria-hidden="true">Tindak lanjut</span>Dokumentasikan rencana penjualan, catatan usaha, dan kesepakatan dengan pembeli.</td>
+        </tr>
+      </tbody>
+      <tbody>
+        <tr class="penabulu-table-group"><th colspan="4" scope="rowgroup">Pengelolaan tata air dan pemantauan risiko kebakaran gambut</th></tr>
+        <tr id="penabulu-output-2-1">
+          <th scope="row">Tata air gambut <small>Output 2.1</small></th>
+          <td><span class="penabulu-cell-label" aria-hidden="true">Target</span>Perbaiki dua sekat kanal dan susun mekanisme pemeliharaan berbasis kelompok.</td>
+          <td><span class="penabulu-cell-label" aria-hidden="true">Capaian</span>Dua dari dua sekat diperbaiki, diuji, dan kembali berfungsi. Pembagian peran pemeliharaan disepakati.</td>
+          <td><span class="penabulu-cell-label" aria-hidden="true">Tindak lanjut</span>Dokumentasikan SOP pemeliharaan dan pemeriksaan berkala.</td>
+        </tr>
+        <tr id="penabulu-output-2-2">
+          <th scope="row">Pemantauan gambut dan risiko kebakaran <small>Output 2.2</small></th>
+          <td><span class="penabulu-cell-label" aria-hidden="true">Target</span>Pasang dua titik pemantauan tinggi muka air dan risiko kebakaran. Latih anggota mengisi logbook.</td>
+          <td><span class="penabulu-cell-label" aria-hidden="true">Capaian</span>Dua dari dua titik terpasang, terkalibrasi, dan diuji. Pelatihan dan pengisian logbook belum terkonfirmasi hingga Oktober 2026.</td>
+          <td><span class="penabulu-cell-label" aria-hidden="true">Tindak lanjut</span>Dokumentasikan pelatihan dan hasil pemantauan rutin dalam logbook.</td>
+        </tr>
+      </tbody>
+    </table>
   </section>
   <section class="aramco-section" aria-labelledby="penabulu-activities">
     <div class="aramco-section-head"><h2 id="penabulu-activities">Kegiatan lapangan</h2></div>
@@ -222,7 +205,7 @@
                 <h4>Foto kegiatan</h4>
                 <div class="penabulu-activity-photos">
                 <figure><a href="assets/penabulu/pemantauan-1.webp"><img src="assets/penabulu/pemantauan-1.webp" loading="lazy" alt="Tim di lokasi alat pemantauan gambut"><figcaption>Tim di lokasi alat pemantauan gambut</figcaption></a></figure>
-                <figure><a href="assets/penabulu/pemantauan-2.webp"><img src="assets/penabulu/pemantauan-2.webp" loading="lazy" alt="Papan tingkat bahaya kebakaran di lokasi pemantauan"><figcaption>Papan tingkat bahaya kebakaran di lokasi pemantauan</figcaption></a></figure>
+                <figure><img class="penabulu-photo-mirrored" src="assets/penabulu/pemantauan-2.webp" loading="lazy" alt="Papan tingkat bahaya kebakaran di lokasi pemantauan"><figcaption>Papan tingkat bahaya kebakaran di lokasi pemantauan</figcaption></figure>
                 </div>
               </section>
               
