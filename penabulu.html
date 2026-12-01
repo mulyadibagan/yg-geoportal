@@ -15,17 +15,19 @@
     .penabulu-page .aramco-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .penabulu-page .aramco-metrics span { max-width: none; color: #f0faf7; }
     .penabulu-page .penabulu-map-link { display: inline-block; margin-top: 18px; padding: 10px 15px; border-radius: 10px; background: white; color: #064f49; font-weight: 750; }
-    .penabulu-progress-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-    .penabulu-progress-grid article { padding: 16px; border: 1px solid #dce9e3; border-radius: 14px; }
-    .penabulu-progress-grid h3 { margin: 0 0 8px; color: #073b4c; font-size: 1.05rem; }
-    .penabulu-progress-grid dl, .penabulu-progress-grid dd { margin: 0; }
-    .penabulu-progress-grid dt { margin-top: 8px; font-weight: 700; color: #075c51; }
-    @media (max-width: 640px) { .penabulu-progress-grid { grid-template-columns: 1fr; } }
+    .penabulu-progress-grid { display: grid; gap: 12px; }
+    .penabulu-progress-grid article { padding: 16px 20px; border: 1px solid #dce9e3; border-radius: 14px; }
+    .penabulu-progress-grid h3 { margin: 0 0 10px; color: #073b4c; font-size: 1.05rem; line-height: 1.35; }
+    .penabulu-progress-grid dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 24px; margin: 0; }
+    .penabulu-progress-grid dl > div { padding: 10px 12px; border-radius: 8px; background: #f5faf7; }
+    .penabulu-progress-grid dt { margin-bottom: 4px; font-weight: 700; color: #075c51; }
+    .penabulu-progress-grid dd { margin: 0; }
+    .penabulu-progress-grid dd, .penabulu-activity-body > p { line-height: 1.6; text-align: start; }
     .penabulu-activity-list { display: grid; gap: 20px; }
     .penabulu-activity { border: 1px solid #dce9e3; border-radius: 16px; background: #fff; overflow: clip; }
-    .penabulu-activity-header { padding: 16px 20px; background: #edf7f2; color: #073b4c; }
-    .penabulu-page .penabulu-activity-header h3 { margin: 0 0 5px; font-size: 1.15rem; }
-    .penabulu-activity-header span { color: #4a645c; font-size: .85rem; }
+    .penabulu-activity-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 6px 18px; padding: 16px 20px; background: #edf7f2; color: #073b4c; }
+    .penabulu-page .penabulu-activity-header h3 { margin: 0; font-size: 1.15rem; line-height: 1.35; }
+    .penabulu-activity-header span { text-align: end; color: #4a645c; font-size: .85rem; }
     .penabulu-activity-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 18px 20px 20px; border-top: 1px solid #dce9e3; }
     .penabulu-activity-body > p { max-width: 78ch; margin: 0; line-height: 1.55; }
     .penabulu-activity-body h4 { margin: 0 0 8px; color: #073b4c; font-size: .95rem; }
@@ -35,12 +37,13 @@
     .penabulu-activity-photos a { display: block; }
     .penabulu-activity-photos img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
     .penabulu-activity-photos img[hidden] { display: none; }
-    .penabulu-activity-photos figcaption { font-size: .82rem; padding: 8px; }
+    .penabulu-activity-photos figcaption { font-size: .85rem; line-height: 1.4; padding: 8px 10px; text-align: start; }
     .penabulu-activity-docs { display: grid; gap: 8px; list-style: none; padding: 0; margin: 0; }
     .penabulu-activity-docs a { display: block; padding: 10px 12px; border: 1px solid #dce9e3; border-radius: 9px; background: #f7fbf9; overflow-wrap: anywhere; }
     @media (max-width: 640px) {
-      .penabulu-activity-header, .penabulu-activity-body { padding: 14px; }
-      .penabulu-activity-body { grid-template-columns: minmax(0, 1fr); }
+      .penabulu-progress-grid article, .penabulu-activity-header, .penabulu-activity-body { padding: 14px; }
+      .penabulu-progress-grid dl, .penabulu-activity-header { grid-template-columns: minmax(0, 1fr); }
+      .penabulu-activity-header span { text-align: start; }
     }
     @media (max-width: 760px) {
       .penabulu-page .aramco-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -95,12 +98,12 @@
     <div class="aramco-section-head"><h2 id="penabulu-progress">Rencana dan capaian</h2></div>
     <p>Capaian terdokumentasi dalam laporan kegiatan Juni–Oktober 2026.</p>
     <div class="penabulu-progress-grid">
-      <article><h3>Pengolahan kopi</h3><dl><dt>Rencana</dt><dd>Bangun rumah jemur, pasang mesin pengupas, dan terapkan panduan kerja.</dd><dt>Capaian terdokumentasi</dt><dd>Rumah jemur selesai, mesin siap digunakan, dan panduan operasional sudah dipraktikkan.</dd></dl></article>
-      <article><h3>Keterampilan dan mutu kopi</h3><dl><dt>Rencana</dt><dd>Latih kelompok dalam panen, pascapanen, pengemasan, dan pemasaran.</dd><dt>Capaian terdokumentasi</dt><dd>Dua pelatihan terlaksana. Pelatihan pengemasan diikuti 28 orang dan pelatihan panen diikuti 29 orang.</dd></dl></article>
-      <article><h3>Pembibitan Liberika</h3><dl><dt>Rencana</dt><dd>Perkuat sarana air persemaian dan dukung produksi serta perawatan bibit.</dd><dt>Capaian terdokumentasi</dt><dd>Sarana air berfungsi. Kelompok menerima 10.000 benih dan 10.000 paket media tanam. Sebanyak 27 anggota mengikuti praktik pembibitan.</dd></dl></article>
-      <article><h3>Pemasaran dan usaha kelompok</h3><dl><dt>Rencana</dt><dd>Susun rencana pemasaran, kembangkan kemitraan, dan perkuat pencatatan keuangan.</dd><dt>Capaian terdokumentasi</dt><dd>Pelatihan pemasaran sudah terlaksana. Hasil kemitraan dan penerapan pencatatan usaha belum terkonfirmasi dalam laporan yang ditinjau.</dd></dl></article>
-      <article><h3>Tata air gambut</h3><dl><dt>Rencana</dt><dd>Perbaiki sekat kanal dan sepakati pemeliharaan bersama.</dd><dt>Capaian terdokumentasi</dt><dd>Dua sekat kembali berfungsi. Pembagian peran pemeliharaan sudah disepakati.</dd></dl></article>
-      <article><h3>Pemantauan gambut dan karhutla</h3><dl><dt>Rencana</dt><dd>Pasang dua titik pemantauan dan latih kelompok mengisi catatan pemantauan.</dd><dt>Capaian terdokumentasi</dt><dd>Dua titik terpasang dan terkalibrasi. Pelatihan pengisian catatan pemantauan belum terkonfirmasi dalam laporan yang ditinjau.</dd></dl></article>
+      <article><h3>Pengolahan kopi</h3><dl><div><dt>Rencana</dt><dd>Bangun rumah jemur, pasang mesin pengupas, dan terapkan panduan kerja.</dd></div><div><dt>Capaian terdokumentasi</dt><dd>Rumah jemur selesai, mesin siap digunakan, dan panduan operasional sudah dipraktikkan.</dd></div></dl></article>
+      <article><h3>Keterampilan dan mutu kopi</h3><dl><div><dt>Rencana</dt><dd>Latih kelompok dalam panen, pascapanen, pengemasan, dan pemasaran.</dd></div><div><dt>Capaian terdokumentasi</dt><dd>Dua pelatihan terlaksana. Pelatihan pengemasan diikuti 28 orang dan pelatihan panen diikuti 29 orang.</dd></div></dl></article>
+      <article><h3>Pembibitan Liberika</h3><dl><div><dt>Rencana</dt><dd>Perkuat sarana air persemaian dan dukung produksi serta perawatan bibit.</dd></div><div><dt>Capaian terdokumentasi</dt><dd>Sarana air berfungsi. Kelompok menerima 10.000 benih dan 10.000 paket media tanam. Sebanyak 27 anggota mengikuti praktik pembibitan.</dd></div></dl></article>
+      <article><h3>Pemasaran dan usaha kelompok</h3><dl><div><dt>Rencana</dt><dd>Susun rencana pemasaran, kembangkan kemitraan, dan perkuat pencatatan keuangan.</dd></div><div><dt>Capaian terdokumentasi</dt><dd>Pelatihan pemasaran sudah terlaksana. Hasil kemitraan dan penerapan pencatatan usaha belum terkonfirmasi dalam laporan yang ditinjau.</dd></div></dl></article>
+      <article><h3>Tata air gambut</h3><dl><div><dt>Rencana</dt><dd>Perbaiki sekat kanal dan sepakati pemeliharaan bersama.</dd></div><div><dt>Capaian terdokumentasi</dt><dd>Dua sekat kembali berfungsi. Pembagian peran pemeliharaan sudah disepakati.</dd></div></dl></article>
+      <article><h3>Pemantauan gambut dan karhutla</h3><dl><div><dt>Rencana</dt><dd>Pasang dua titik pemantauan dan latih kelompok mengisi catatan pemantauan.</dd></div><div><dt>Capaian terdokumentasi</dt><dd>Dua titik terpasang dan terkalibrasi. Pelatihan pengisian catatan pemantauan belum terkonfirmasi dalam laporan yang ditinjau.</dd></div></dl></article>
     </div>
   </section>
   <section class="aramco-section" aria-labelledby="penabulu-activities">
