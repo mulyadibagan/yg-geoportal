@@ -149,10 +149,16 @@
     var c = capacityPayload(p);
     var administrativeLocation = [p.village, p.district, p.regency].map(text).filter(Boolean).join(', ');
     var metadata = p.targetFeatureProperties || {};
+    var id = text(p.reportId || p.Source_Report_ID);
+    var title = text(p.title);
+    var hasNarrativeTitle = id === 'YG-20261029-201453-584' &&
+      title.startsWith('Kegiatan Pelatihan Teknik Panen dan Pasca Panen Kopi Liberika ini');
     return {
       kind: 'training',
-      id: text(p.reportId || p.Source_Report_ID),
-      name: text(p.title) || 'Kegiatan peningkatan kapasitas',
+      id: id,
+      name: hasNarrativeTitle ? 'Pelatihan Teknik Panen dan Pascapanen Kopi Liberika di Desa Temiang' :
+        title || 'Kegiatan peningkatan kapasitas',
+      reportNarrative: hasNarrativeTitle ? title : '',
       date: text(p.activityDate) || text(p.publishedAt),
       location: text(p.locationName) || administrativeLocation,
       regency: text(p.regency),
@@ -371,6 +377,8 @@
               '<p><strong>Topik/Materi</strong>' + esc(r.topic || '-') + '</p>' +
             '</div>' +
             (r.summary ? '<p class="capacity-card__summary">' + esc(r.summary) + '</p>' : '') +
+            (r.reportNarrative ? '<details><summary>Uraian kegiatan</summary><p class="capacity-card__summary">' +
+              esc(r.reportNarrative) + '</p></details>' : '') +
             (r.evaluation ? '<p class="capacity-card__evaluation"><strong>Hasil evaluasi: </strong>' + esc(r.evaluation) + '</p>' : '') +
             (documents ? '<div class="capacity-documents">' + documents + '</div>' : '') +
             posttest +
