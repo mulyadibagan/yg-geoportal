@@ -100,25 +100,30 @@
     });
   }
 
-  function bindAramcoDirectPage() {
-    var card = document.querySelector(cardSelectors.aramco);
+  function bindDirectPage(selector, url, label) {
+    var card = document.querySelector(selector);
     if (!card || card.dataset.directPageBound === 'true') return;
     card.dataset.directPageBound = 'true';
-    card.setAttribute('aria-label', 'Buka dashboard program Aramco Asia Singapore');
+    card.setAttribute('aria-label', label);
     card.addEventListener('click', function (event) {
       event.preventDefault();
       event.stopImmediatePropagation();
-      window.location.href = 'aramco.html';
+      window.location.href = url;
     }, true);
   }
 
+  function bindProgramPages() {
+    bindDirectPage(cardSelectors.aramco, 'aramco.html', 'Buka dashboard program Aramco Asia Singapore');
+    bindDirectPage('[data-open-penabulu]', 'penabulu.html', 'Buka program Yayasan Penabulu');
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
-    bindAramcoDirectPage();
+    bindProgramPages();
     refresh();
     var grid = document.getElementById('donor-grid');
     if (grid && window.MutationObserver) {
       new MutationObserver(function () {
-        bindAramcoDirectPage();
+        bindProgramPages();
         applyCachedStatuses();
       }).observe(grid, { childList: true, subtree: true });
     }
