@@ -121,7 +121,9 @@
       : '-');
   }
 
+  var archiveSummary;
   function applySummary(detail){
+    if(archiveSummary) detail = Object.assign({},detail,{summary:Object.assign({},detail.summary,archiveSummary)});
     var summary = detail && detail.summary ? detail.summary : {};
     var session = detail && detail.session ? detail.session : {};
     var pre = num(summary.preRespondents);
@@ -416,6 +418,16 @@
     var loginLink = document.getElementById('participant-access-login');
     if(loginLink) loginLink.href = loginUrl();
 
+    if(sessionId === 'SESS-20261129-151604-954'){
+      fetch('https://webgis-api.yayasangambut.org/api/prepost/archive-summary?sessionId=' + encodeURIComponent(sessionId),
+        {signal:AbortSignal.timeout(8000)})
+        .then(function(response){ return response.ok ? response.json() : null; })
+        .then(function(data){
+          if(!data || !data.ok || !data.summary) return;
+          archiveSummary = data.summary;
+          if(currentDetail) applySummary(currentDetail);
+        }).catch(function(){});
+    }
     var liveRendered = false;
     function render(detail){
       applyMeta(detail);
