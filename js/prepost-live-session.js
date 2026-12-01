@@ -329,8 +329,9 @@
           hasScore: result.authorized === true && item.totalScore != null
         };
       });
-      count.textContent = rows.length + ' pengisi';
-      var canDelete = result.authorized === true && staffSession &&
+      var isArchive = result.source === 'cloudflare-d1';
+      count.textContent = rows.length + ' pengisi' + (isArchive ? ' · arsip D1' : '');
+      var canDelete = !isArchive && result.authorized === true && staffSession &&
         (staffSession.username === 'mulyadi' || (staffSession.scope === 'webgis-staff' &&
         text(staffSession.email).toLowerCase() === 'mulyadi@yayasangambut.org'));
       table.innerHTML = responseTableMarkup(rows,phase,canDelete);
