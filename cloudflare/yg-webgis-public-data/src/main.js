@@ -1,4 +1,4 @@
-import { readDayunArchiveSummary, readD1PrepostResponses } from './prepost-d1.js';
+import { handleD1Prepost, readDayunArchiveSummary, readD1PrepostResponses } from './prepost-d1.js';
 import { uploadPrepostSnapshot, readPrepostSnapshot } from './prepost-sync.js';
 import { prepostResponses } from './prepost-responses.js';
 import {isRestorationRoute, handleRestoration} from './restoration-plans.mjs';
@@ -9,10 +9,37 @@ import baseWorker, { validStaffToken, rememberValidStaffToken } from './index.js
 import { staffLogin } from './staff-login.js';
 import { isDroneRoute, handleDroneRequest } from './drone.js';
 
+async function verifyResponseAdmin(token, env) {
+  try {
+    const google = token.startsWith('yg-google-');
+    const url = new URL(google ? 'https://staff.yayasangambut.org/api/webgis/introspect' : env.APPS_SCRIPT_BASE);
+    if (!google) {
+      url.searchParams.set('page', 'staff-reports');
+      url.searchParams.set('sessionToken', token);
+    }
+    const result = await fetch(url, {
+      headers: google ? { Authorization: 'Bearer ' + token } : { Accept: 'application/json' },
+      signal: AbortSignal.timeout(8000)
+    });
+    if (!result.ok) return false;
+    const data = await result.json();
+    const identity = google ? data : data.viewer;
+    if (String(identity?.email || '').trim().toLowerCase() !== 'mulyadi@yayasangambut.org') return false;
+    return google
+      ? data.ok === true && data.scope === 'webgis-staff' && Number(data.expiresAt) > Date.now()
+      : data.ok !== false && !data.error && !data.requiresLogin && identity.username === 'mulyadi';
+  } catch {
+    return false;
+  }
+}
+
 export default {
   async scheduled(controller, env, ctx) { ctx.waitUntil(runFruitLinkJob(env)); },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname === '/api/prepost/remove-response') {
+      return handleD1Prepost(request, env.PREPOST_DB, null, token => verifyResponseAdmin(token, env));
+    }
     if (url.pathname === "/api/prepost/archive-summary") {
       return readDayunArchiveSummary(request, env.PREPOST_DB, url.searchParams.get('sessionId'));
     }
