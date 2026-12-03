@@ -1,6 +1,6 @@
 {
   "id": "sensus-beruk-2026-10-31",
-  "date": "2026-10-31",
+  "date": "2026-11-01",
   "title": "Sensus tanaman nanas tanam 2024 yang terserang monyet",
   "commodity": "NANAS",
   "unit": "batang",
@@ -154,5 +154,12 @@
     "gawangan": null,
     "photo": "assets/dayun/temuan-reject-2026-10-31.png",
     "note": "Temuan lapangan dicatat terpisah dari jumlah tanaman terserang. Pembagian per kondisi dan gawangan belum dilaporkan; tidak otomatis mengubah stok buah atau rekap panen."
+  },
+  "dateCorrection": {
+    "previousDate": "2026-10-31",
+    "confirmedDate": "2026-11-01",
+    "confirmedAt": "2026-12-03",
+    "source": "Konfirmasi langsung Mulyadi: sensus dilaksanakan pada 1 November 2026.",
+    "scope": "Tanggal sensus. Identitas arsip, foto asli, tanggal konfirmasi historis, dan temuan buah reject yang dicatat terpisah tetap dipertahankan."
   }
 }
