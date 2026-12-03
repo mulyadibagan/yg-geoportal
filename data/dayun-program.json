@@ -36,34 +36,72 @@
       "title": "Baseline, verifikasi KPI Gold, dan matriks kesenjangan",
       "months": [
         1
-      ]
+      ],
+      "progress": {
+        "1": {
+          "status": "completed",
+          "evidence": "#baseline-kpi-gold"
+        }
+      }
     },
     {
       "title": "Penyusunan dan validasi awal Business Plan",
       "months": [
         1,
         2
-      ]
+      ],
+      "progress": {
+        "1": {
+          "status": "in_progress",
+          "evidence": "#business-plan-cba"
+        },
+        "2": {
+          "status": "completed",
+          "evidence": "#business-plan-cba"
+        }
+      }
     },
     {
       "title": "Pemetaan dan register digital kebun nanas",
       "months": [
         1,
         2
-      ]
+      ],
+      "progress": {
+        "1": {
+          "status": "in_progress",
+          "evidence": "#pemetaan-register-kebun"
+        },
+        "2": {
+          "status": "completed",
+          "evidence": "#pemetaan-register-kebun"
+        }
+      }
     },
     {
       "title": "Panduan/SOP pengelolaan dan monitoring kebun",
       "months": [
         2,
         3
-      ]
+      ],
+      "progress": {
+        "2": {
+          "status": "in_progress",
+          "evidence": "#panduan-sop-kebun"
+        }
+      }
     },
     {
       "title": "Targeted Coaching 1 – Perhutanan Sosial, KUPS, dan KPI Gold",
       "months": [
         2
-      ]
+      ],
+      "progress": {
+        "2": {
+          "status": "completed",
+          "evidence": "#capaian-coaching-1"
+        }
+      }
     },
     {
       "title": "Targeted Coaching 2 – Gambut dan praktik tanpa bakar",
@@ -250,5 +288,6 @@
       ]
     }
   ],
-  "objects": []
+  "objects": [],
+  "timelineProgressUpdated": "2026-12-03"
 }

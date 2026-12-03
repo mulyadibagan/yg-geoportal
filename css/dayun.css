@@ -163,3 +163,17 @@
 
 /* Scrollable touch-friendly layer chooser for narrow and short screens. */
 .dy-map .leaflet-control-layers-expanded{max-width:calc(100vw - 76px);max-height:calc(100dvh - 100px);overflow:auto;overscroll-behavior:contain}.dy-map .leaflet-control-layers label{display:flex;align-items:center;gap:6px;min-height:36px;margin:0;cursor:pointer}.dy-map .leaflet-control-layers input{flex:none}
+
+/* Per-month workplan status, backed by published achievements. */
+.dy-workplan td.scheduled.dy-status-completed{background:#ccebdc!important;color:#145c3d}
+.dy-workplan td.scheduled.dy-status-in_progress{background:#ffebc2!important;color:#805000}
+.dy-workplan td.scheduled.dy-status-planned{background:#eef3c7!important;color:#59652d}
+.dy-workplan-status-link{display:flex;align-items:center;justify-content:center;min-height:30px;min-width:30px;margin:-3px;text-decoration:none;color:inherit!important;font-size:16px;font-weight:800;border-radius:5px}
+.dy-workplan-status-link:hover{box-shadow:inset 0 0 0 2px currentColor}
+.dy-workplan-status-link:focus-visible{outline:3px solid #164b8f;outline-offset:1px}
+.dy-workplan-status-legend{flex-wrap:wrap;justify-content:flex-start;gap:10px 22px}
+.dy-workplan-status-legend i.dy-status-completed{background:#ccebdc;box-shadow:inset 0 0 0 1px #548b70}
+.dy-workplan-status-legend i.dy-status-in_progress{background:#ffebc2;box-shadow:inset 0 0 0 1px #b68b35}
+.dy-workplan-status-legend i.dy-status-planned{background:#eef3c7;box-shadow:inset 0 0 0 1px #aab86b}
+.dy-workplan-status-legend small{flex-basis:100%;line-height:1.6}
+#capaian-rencana-kerja tr[id]{scroll-margin-top:95px}
