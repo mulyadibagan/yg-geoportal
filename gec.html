@@ -48,7 +48,13 @@
     .gec-activity > header { padding: 12px; background: #edf7f2; border-radius: 9px 9px 0 0; }
     .gec-activity h4 { margin: 0 0 4px; color: #073b4c; }
     .gec-activity > header p { margin: 0; color: #52665d; font-size: .88rem; }
-    .gec-activity-body > p { margin: 12px 0 0; max-width: 75ch; }
+    .gec-activity-results { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 12px 0 0; }
+    .gec-activity-results > div { padding: 10px 12px; background: #f5faf7; border-radius: 8px; }
+    .gec-activity-results dt { font-weight: 700; color: #075c51; }
+    .gec-activity-results dd { margin: 4px 0 0; }
+    .gec-detail-links { display: block; margin-top: 4px; font-size: .82rem; font-weight: 500; }
+    .gec-activity-body > a + a { margin-left: 12px; }
+    @media (max-width: 640px) { .gec-activity-results { grid-template-columns: minmax(0, 1fr); } .gec-activity-body > a + a { margin-left: 0; display: block; } }
     .gec-activity-body { padding: 0 12px 12px; }
     .gec-activity-body > a { display: inline-block; margin-top: 12px; }
     .gec-gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
@@ -106,15 +112,15 @@
     <table class="gec-table gec-report-table" aria-labelledby="gec-progress">
       <thead><tr><th scope="col">Kegiatan</th><th scope="col">Rencana</th><th scope="col">Capaian</th><th scope="col">Status pelaporan</th></tr></thead>
       <tbody>
-        <tr><th scope="row">Pembangunan sekat kanal</th><td><span class="gec-cell-label" aria-hidden="true">Rencana</span>3 unit di tiga desa</td><td><span class="gec-cell-label" aria-hidden="true">Capaian</span>3 unit dibangun di Temiang, Pedekik, dan Dayun.</td><td><span class="gec-cell-label" aria-hidden="true">Status pelaporan</span><strong class="gec-report-status is-reported">Dilaporkan</strong></td></tr>
-        <tr><th scope="row">Pemasangan FDRS/TMA</th><td><span class="gec-cell-label" aria-hidden="true">Rencana</span>3 unit di tiga desa</td><td><span class="gec-cell-label" aria-hidden="true">Capaian</span>3 unit terpasang di Temiang, Pedekik, dan Dayun.</td><td><span class="gec-cell-label" aria-hidden="true">Status pelaporan</span><strong class="gec-report-status is-reported">Dilaporkan</strong></td></tr>
-        <tr><th scope="row">Pemantauan FDRS/TMA</th><td><span class="gec-cell-label" aria-hidden="true">Rencana</span>Pemantauan berkala di tiga desa</td><td><span class="gec-cell-label" aria-hidden="true">Capaian</span>Laporan menyebut pemantauan berlanjut. Hasil pengukuran berkala belum disajikan dalam rekap.</td><td><span class="gec-cell-label" aria-hidden="true">Status pelaporan</span><strong class="gec-report-status needs-data">Berjalan · hasil belum direkap</strong></td></tr>
-        <tr><th scope="row">Agroforestri kopi</th><td><span class="gec-cell-label" aria-hidden="true">Rencana</span>Minimal 3 ha di tiga desa</td><td><span class="gec-cell-label" aria-hidden="true">Capaian</span>Laporan Mei–Oktober mencatat 0 ha tertanam. WebGIS mencatat 200 bibit Liberika di Pedekik tanpa rekap luas.</td><td><span class="gec-cell-label" aria-hidden="true">Status pelaporan</span><strong class="gec-report-status needs-data">Luas belum dilaporkan</strong></td></tr>
-        <tr><th scope="row">Pelatihan pembibitan Pedekik</th><td><span class="gec-cell-label" aria-hidden="true">Rencana</span>1 pelatihan</td><td><span class="gec-cell-label" aria-hidden="true">Capaian</span>Terlaksana 17 Juni 2026 dengan 36 peserta.</td><td><span class="gec-cell-label" aria-hidden="true">Status pelaporan</span><strong class="gec-report-status is-reported">Dilaporkan</strong></td></tr>
-        <tr><th scope="row">Pelatihan pembibitan Dayun</th><td><span class="gec-cell-label" aria-hidden="true">Rencana</span>1 pelatihan</td><td><span class="gec-cell-label" aria-hidden="true">Capaian</span>Terlaksana 25 Juli 2026 dengan 43 peserta.</td><td><span class="gec-cell-label" aria-hidden="true">Status pelaporan</span><strong class="gec-report-status is-reported">Dilaporkan</strong></td></tr>
-        <tr><th scope="row">Video kampanye</th><td><span class="gec-cell-label" aria-hidden="true">Rencana</span>1 video diproduksi dan disebarluaskan</td><td><span class="gec-cell-label" aria-hidden="true">Capaian</span>Video masih dalam produksi pada periode laporan.</td><td><span class="gec-cell-label" aria-hidden="true">Status pelaporan</span><strong class="gec-report-status is-ongoing">Berjalan</strong></td></tr>
-        <tr><th scope="row">Domain dan hosting</th><td><span class="gec-cell-label" aria-hidden="true">Rencana</span>Situs tersedia selama 12 bulan</td><td><span class="gec-cell-label" aria-hidden="true">Capaian</span>Domain dan hosting telah diperpanjang. Periode pemantauan ketersediaan masih berjalan.</td><td><span class="gec-cell-label" aria-hidden="true">Status pelaporan</span><strong class="gec-report-status is-ongoing">Berjalan</strong></td></tr>
-        <tr><th scope="row">Audit keuangan</th><td><span class="gec-cell-label" aria-hidden="true">Rencana</span>1 audit tahunan</td><td><span class="gec-cell-label" aria-hidden="true">Capaian</span>Audit independen laporan keuangan tahun buku 2025 selesai.</td><td><span class="gec-cell-label" aria-hidden="true">Status pelaporan</span><strong class="gec-report-status is-reported">Dilaporkan</strong></td></tr>
+        <tr id="gec-report-sekat"><th scope="row">Pembangunan sekat kanal<span class="gec-detail-links"><a href="#gec-pedekik-sekat">Pedekik</a> · <a href="#gec-temiang-sekat">Temiang</a> · <a href="#gec-dayun-sekat">Dayun</a></span></th><td><span class="gec-cell-label" aria-hidden="true">Rencana</span>3 unit di tiga desa</td><td><span class="gec-cell-label" aria-hidden="true">Capaian</span>3 unit dibangun di Temiang, Pedekik, dan Dayun.</td><td><span class="gec-cell-label" aria-hidden="true">Status pelaporan</span><strong class="gec-report-status is-reported">Dilaporkan</strong></td></tr>
+        <tr id="gec-report-fdrs"><th scope="row">Pemasangan FDRS/TMA<span class="gec-detail-links"><a href="#gec-pedekik-fdrs">Pedekik</a> · <a href="#gec-temiang-fdrs">Temiang</a> · <a href="#gec-dayun-fdrs">Dayun</a></span></th><td><span class="gec-cell-label" aria-hidden="true">Rencana</span>3 unit di tiga desa</td><td><span class="gec-cell-label" aria-hidden="true">Capaian</span>3 unit terpasang di Temiang, Pedekik, dan Dayun.</td><td><span class="gec-cell-label" aria-hidden="true">Status pelaporan</span><strong class="gec-report-status is-reported">Dilaporkan</strong></td></tr>
+        <tr id="gec-report-pemantauan"><th scope="row">Pemantauan FDRS/TMA</th><td><span class="gec-cell-label" aria-hidden="true">Rencana</span>Pemantauan berkala di tiga desa</td><td><span class="gec-cell-label" aria-hidden="true">Capaian</span>Laporan menyebut pemantauan berlanjut. Hasil pengukuran berkala belum disajikan dalam rekap.</td><td><span class="gec-cell-label" aria-hidden="true">Status pelaporan</span><strong class="gec-report-status needs-data">Berjalan · hasil belum direkap</strong></td></tr>
+        <tr id="gec-report-agroforestri"><th scope="row">Agroforestri kopi<span class="gec-detail-links"><a href="#gec-pedekik-kopi">Pedekik</a></span></th><td><span class="gec-cell-label" aria-hidden="true">Rencana</span>Minimal 3 ha di tiga desa</td><td><span class="gec-cell-label" aria-hidden="true">Capaian</span>Laporan Mei–Oktober mencatat 0 ha tertanam. WebGIS mencatat 200 bibit Liberika di Pedekik tanpa rekap luas.</td><td><span class="gec-cell-label" aria-hidden="true">Status pelaporan</span><strong class="gec-report-status needs-data">Luas belum dilaporkan</strong></td></tr>
+        <tr id="gec-report-pembibitan-pedekik"><th scope="row">Pelatihan pembibitan Pedekik<span class="gec-detail-links"><a href="#gec-pedekik-pembibitan">Pedekik</a></span></th><td><span class="gec-cell-label" aria-hidden="true">Rencana</span>1 pelatihan</td><td><span class="gec-cell-label" aria-hidden="true">Capaian</span>Terlaksana 17 Juni 2026 dengan 36 peserta.</td><td><span class="gec-cell-label" aria-hidden="true">Status pelaporan</span><strong class="gec-report-status is-reported">Dilaporkan</strong></td></tr>
+        <tr id="gec-report-pembibitan-dayun"><th scope="row">Pelatihan pembibitan Dayun<span class="gec-detail-links"><a href="#gec-dayun-pembibitan">Dayun</a></span></th><td><span class="gec-cell-label" aria-hidden="true">Rencana</span>1 pelatihan</td><td><span class="gec-cell-label" aria-hidden="true">Capaian</span>Terlaksana 25 Juli 2026 dengan 43 peserta.</td><td><span class="gec-cell-label" aria-hidden="true">Status pelaporan</span><strong class="gec-report-status is-reported">Dilaporkan</strong></td></tr>
+        <tr id="gec-report-video"><th scope="row">Video kampanye</th><td><span class="gec-cell-label" aria-hidden="true">Rencana</span>1 video diproduksi dan disebarluaskan</td><td><span class="gec-cell-label" aria-hidden="true">Capaian</span>Video masih dalam produksi pada periode laporan.</td><td><span class="gec-cell-label" aria-hidden="true">Status pelaporan</span><strong class="gec-report-status is-ongoing">Berjalan</strong></td></tr>
+        <tr id="gec-report-hosting"><th scope="row">Domain dan hosting</th><td><span class="gec-cell-label" aria-hidden="true">Rencana</span>Situs tersedia selama 12 bulan</td><td><span class="gec-cell-label" aria-hidden="true">Capaian</span>Domain dan hosting telah diperpanjang. Periode pemantauan ketersediaan masih berjalan.</td><td><span class="gec-cell-label" aria-hidden="true">Status pelaporan</span><strong class="gec-report-status is-ongoing">Berjalan</strong></td></tr>
+        <tr id="gec-report-audit"><th scope="row">Audit keuangan</th><td><span class="gec-cell-label" aria-hidden="true">Rencana</span>1 audit tahunan</td><td><span class="gec-cell-label" aria-hidden="true">Capaian</span>Audit independen laporan keuangan tahun buku 2025 selesai.</td><td><span class="gec-cell-label" aria-hidden="true">Status pelaporan</span><strong class="gec-report-status is-reported">Dilaporkan</strong></td></tr>
       </tbody>
     </table>
     <p><a class="aramco-inline-link" href="#gec-locations">Lihat detail kegiatan dan foto →</a></p>
@@ -125,43 +131,47 @@
     <div class="gec-location-grid">
       <section class="gec-location">
         <h3>Pedekik · Bengkalis</h3>
-        <article class="gec-activity">
+        <article class="gec-activity" id="gec-pedekik-pembibitan">
           <header><h4>Pelatihan pembibitan kopi</h4><p>17 Juni 2026 · 36 peserta</p></header>
           <div class="gec-activity-body">
-            <p>Peserta dari kelompok tani dan masyarakat setempat berlatih memilih benih, menyemai, dan merawat bibit kopi Liberika.</p>
+            <dl class="gec-activity-results"><div><dt>Rencana</dt><dd>Selenggarakan satu pelatihan pembibitan di Pedekik.</dd></div><div><dt>Deskripsi capaian</dt><dd>Peserta dari kelompok tani dan masyarakat setempat berlatih memilih benih, menyemai, dan merawat bibit kopi Liberika.</dd></div></dl>
             <a class="aramco-inline-link" href="capacity-building.html?report=YG-20260722-162739-462">Lihat laporan pelatihan →</a>
+            <a class="aramco-inline-link" href="#gec-report-pembibitan-pedekik">Lihat rekap pelaporan →</a>
             <div class="gec-gallery">
               <figure><a href="assets/gec/spmcls-2026-1.webp"><img src="assets/gec/spmcls-2026-1.webp" alt="Pelatihan pembibitan · 17 Juni 2026" loading="lazy"></a><figcaption>Pelatihan pembibitan · 17 Juni 2026</figcaption></figure>
             </div>
           </div>
         </article>
-        <article class="gec-activity">
+        <article class="gec-activity" id="gec-pedekik-fdrs">
           <header><h4>Pemasangan FDRS/TMA</h4><p>30 Agustus 2026</p></header>
           <div class="gec-activity-body">
-            <p>Kelompok Tani Pedekik Lestari dan Yayasan Bahtera Melayu memasang papan FDRS untuk membantu warga membaca tingkat bahaya kebakaran berdasarkan tinggi muka air gambut.</p>
-            <a class="aramco-inline-link" href="webgis.html?object=FDRS-PEDEKIK-2026-001">Lihat lokasi di peta →</a>
+            <dl class="gec-activity-results"><div><dt>Rencana</dt><dd>Pasang satu unit FDRS/TMA di Pedekik untuk mendukung target tiga desa.</dd></div><div><dt>Deskripsi capaian</dt><dd>Kelompok Tani Pedekik Lestari dan Yayasan Bahtera Melayu memasang papan FDRS untuk membantu warga membaca tingkat bahaya kebakaran berdasarkan tinggi muka air gambut.</dd></div></dl>
+            <a class="aramco-inline-link" href="webgis.html?object=FDRS-PEDEKIK-2026-001">Buka catatan kegiatan di WebGIS →</a>
+            <a class="aramco-inline-link" href="#gec-report-fdrs">Lihat rekap pelaporan →</a>
             <div class="gec-gallery">
               <figure><a href="assets/gec/spmcls-2026-11.webp"><img src="assets/gec/spmcls-2026-11.webp" alt="Pemasangan FDRS · 30 Agustus 2026" loading="lazy"></a><figcaption>Pemasangan FDRS · 30 Agustus 2026</figcaption></figure>
               <figure><a href="assets/gec/spmcls-2026-12.webp"><img src="assets/gec/spmcls-2026-12.webp" alt="Papan FDRS Pedekik" loading="lazy"></a><figcaption>Papan FDRS Pedekik</figcaption></figure>
             </div>
           </div>
         </article>
-        <article class="gec-activity">
+        <article class="gec-activity" id="gec-pedekik-sekat">
           <header><h4>Pembangunan sekat kanal</h4><p>Terdokumentasi 19 Oktober 2026</p></header>
           <div class="gec-activity-body">
-            <p>Yayasan Gambut, Yayasan Bahtera Melayu, dan kelompok tani setempat membangun sekat untuk menahan aliran air di kanal gambut.</p>
-            <a class="aramco-inline-link" href="webgis.html?object=SEKAT-PEDEKIK-2026-001">Lihat lokasi di peta →</a>
+            <dl class="gec-activity-results"><div><dt>Rencana</dt><dd>Bangun satu sekat kanal di Pedekik untuk mendukung pembasahan gambut.</dd></div><div><dt>Deskripsi capaian</dt><dd>Yayasan Gambut, Yayasan Bahtera Melayu, dan kelompok tani setempat membangun sekat untuk menahan aliran air di kanal gambut.</dd></div></dl>
+            <a class="aramco-inline-link" href="webgis.html?object=SEKAT-PEDEKIK-2026-001">Buka catatan kegiatan di WebGIS →</a>
+            <a class="aramco-inline-link" href="#gec-report-sekat">Lihat rekap pelaporan →</a>
             <div class="gec-gallery">
               <figure><a href="assets/gec/spmcls-2026-5.webp"><img src="assets/gec/spmcls-2026-5.webp" alt="Pembangunan sekat kanal · Oktober 2026" loading="lazy"></a><figcaption>Pembangunan sekat kanal · Oktober 2026</figcaption></figure>
               <figure><a href="assets/gec/spmcls-2026-6.webp"><img src="assets/gec/spmcls-2026-6.webp" alt="Sekat kanal selesai · Oktober 2026" loading="lazy"></a><figcaption>Sekat kanal selesai · Oktober 2026</figcaption></figure>
             </div>
           </div>
         </article>
-        <article class="gec-activity">
+        <article class="gec-activity" id="gec-pedekik-kopi">
           <header><h4>Penanaman kopi Liberika</h4><p>200 bibit</p></header>
           <div class="gec-activity-body">
-            <p>WebGIS mencatat 200 bibit Liberika ditanam dengan jarak tanam 3 × 3 m. Luas aktual petak belum masuk rekap target program.</p>
+            <dl class="gec-activity-results"><div><dt>Rencana</dt><dd>Kembangkan agroforestri kopi di Pedekik sebagai bagian dari target minimal 3 ha di tiga desa.</dd></div><div><dt>Deskripsi capaian</dt><dd>WebGIS mencatat 200 bibit Liberika ditanam dengan jarak tanam 3 × 3 m. Luas aktual petak belum masuk rekap target program.</dd></div></dl>
             
+            <a class="aramco-inline-link" href="#gec-report-agroforestri">Lihat rekap pelaporan →</a>
             <div class="gec-gallery">
               <figure><img src="assets/pedekik-liberika-2026/penanaman.jpg" alt="Penanaman kopi Liberika di Pedekik" loading="lazy"><figcaption>Penanaman kopi Liberika di Pedekik</figcaption></figure>
             </div>
@@ -170,22 +180,24 @@
       </section>
       <section class="gec-location">
         <h3>Temiang · Bengkalis</h3>
-        <article class="gec-activity">
+        <article class="gec-activity" id="gec-temiang-fdrs">
           <header><h4>Pemasangan FDRS/TMA</h4><p>24 Agustus 2026</p></header>
           <div class="gec-activity-body">
-            <p>Tim memasang papan FDRS bersama warga dan anggota KTWMJ untuk membantu pemantauan risiko kebakaran.</p>
-            <a class="aramco-inline-link" href="webgis.html?object=COMMUNITY-YG-20260831-174942-209">Lihat lokasi di peta →</a>
+            <dl class="gec-activity-results"><div><dt>Rencana</dt><dd>Pasang satu unit FDRS/TMA di Temiang untuk mendukung target tiga desa.</dd></div><div><dt>Deskripsi capaian</dt><dd>Tim memasang papan FDRS bersama warga dan anggota KTWMJ untuk membantu pemantauan risiko kebakaran.</dd></div></dl>
+            <a class="aramco-inline-link" href="webgis.html?object=COMMUNITY-YG-20260831-174942-209">Buka catatan kegiatan di WebGIS →</a>
+            <a class="aramco-inline-link" href="#gec-report-fdrs">Lihat rekap pelaporan →</a>
             <div class="gec-gallery">
               <figure><a href="assets/gec/spmcls-2026-9.webp"><img src="assets/gec/spmcls-2026-9.webp" alt="Persiapan lokasi FDRS · 24 Agustus 2026" loading="lazy"></a><figcaption>Persiapan lokasi FDRS · 24 Agustus 2026</figcaption></figure>
               <figure><a href="assets/gec/spmcls-2026-10.webp"><img src="assets/gec/spmcls-2026-10.webp" alt="Tim dan papan FDRS Temiang" loading="lazy"></a><figcaption>Tim dan papan FDRS Temiang</figcaption></figure>
             </div>
           </div>
         </article>
-        <article class="gec-activity">
+        <article class="gec-activity" id="gec-temiang-sekat">
           <header><h4>Pembangunan sekat kanal</h4><p>20 September 2026</p></header>
           <div class="gec-activity-body">
-            <p>Warga membangun sekat untuk menahan air di kanal. Foto memperlihatkan kondisi lokasi sebelum dan sesudah pembangunan.</p>
-            <a class="aramco-inline-link" href="webgis.html?object=COMMUNITY-YG-20260923-211401-364">Lihat lokasi di peta →</a>
+            <dl class="gec-activity-results"><div><dt>Rencana</dt><dd>Bangun satu sekat kanal di Temiang untuk mendukung pembasahan gambut.</dd></div><div><dt>Deskripsi capaian</dt><dd>Warga membangun sekat untuk menahan air di kanal. Foto memperlihatkan kondisi lokasi sebelum dan sesudah pembangunan.</dd></div></dl>
+            <a class="aramco-inline-link" href="webgis.html?object=COMMUNITY-YG-20260923-211401-364">Buka catatan kegiatan di WebGIS →</a>
+            <a class="aramco-inline-link" href="#gec-report-sekat">Lihat rekap pelaporan →</a>
             <div class="gec-gallery">
               <figure><a href="assets/gec/spmcls-2026-3.webp"><img src="assets/gec/spmcls-2026-3.webp" alt="Lokasi sebelum pembangunan sekat kanal" loading="lazy"></a><figcaption>Lokasi sebelum pembangunan sekat kanal</figcaption></figure>
               <figure><a href="assets/gec/spmcls-2026-4.webp"><img src="assets/gec/spmcls-2026-4.webp" alt="Sekat kanal setelah pembangunan · 20 September 2026" loading="lazy"></a><figcaption>Sekat kanal setelah pembangunan · 20 September 2026</figcaption></figure>
@@ -195,32 +207,35 @@
       </section>
       <section class="gec-location">
         <h3>Dayun · Siak</h3>
-        <article class="gec-activity">
+        <article class="gec-activity" id="gec-dayun-pembibitan">
           <header><h4>Pelatihan pembibitan kopi</h4><p>25 Juli 2026 · 43 peserta</p></header>
           <div class="gec-activity-body">
-            <p>Peserta berlatih memilih benih dan mengelola persemaian kopi Liberika untuk agroforestri gambut.</p>
+            <dl class="gec-activity-results"><div><dt>Rencana</dt><dd>Selenggarakan satu pelatihan pembibitan di Dayun.</dd></div><div><dt>Deskripsi capaian</dt><dd>Peserta berlatih memilih benih dan mengelola persemaian kopi Liberika untuk agroforestri gambut.</dd></div></dl>
             
+            <a class="aramco-inline-link" href="#gec-report-pembibitan-dayun">Lihat rekap pelaporan →</a>
             <div class="gec-gallery">
               <figure><a href="assets/gec/spmcls-2026-2.webp"><img src="assets/gec/spmcls-2026-2.webp" alt="Pelatihan pembibitan · 25 Juli 2026" loading="lazy"></a><figcaption>Pelatihan pembibitan · 25 Juli 2026</figcaption></figure>
             </div>
           </div>
         </article>
-        <article class="gec-activity">
+        <article class="gec-activity" id="gec-dayun-sekat">
           <header><h4>Pembangunan sekat kanal</h4><p>22 Oktober 2026</p></header>
           <div class="gec-activity-body">
-            <p>Yayasan Gambut dan Endemic membangun sekat untuk membantu mempertahankan air di lahan gambut.</p>
-            <a class="aramco-inline-link" href="webgis.html?object=SEKAT-DAYUN-2026-001">Lihat lokasi di peta →</a>
+            <dl class="gec-activity-results"><div><dt>Rencana</dt><dd>Bangun satu sekat kanal di Dayun untuk mendukung pembasahan gambut.</dd></div><div><dt>Deskripsi capaian</dt><dd>Yayasan Gambut dan Endemic membangun sekat untuk membantu mempertahankan air di lahan gambut.</dd></div></dl>
+            <a class="aramco-inline-link" href="webgis.html?object=SEKAT-DAYUN-2026-001">Buka catatan kegiatan di WebGIS →</a>
+            <a class="aramco-inline-link" href="#gec-report-sekat">Lihat rekap pelaporan →</a>
             <div class="gec-gallery">
               <figure><a href="assets/gec/spmcls-2026-7.webp"><img src="assets/gec/spmcls-2026-7.webp" alt="Lokasi sebelum pembangunan sekat kanal" loading="lazy"></a><figcaption>Lokasi sebelum pembangunan sekat kanal</figcaption></figure>
               <figure><a href="assets/gec/spmcls-2026-8.webp"><img src="assets/gec/spmcls-2026-8.webp" alt="Sekat kanal selesai · 22 Oktober 2026" loading="lazy"></a><figcaption>Sekat kanal selesai · 22 Oktober 2026</figcaption></figure>
             </div>
           </div>
         </article>
-        <article class="gec-activity">
+        <article class="gec-activity" id="gec-dayun-fdrs">
           <header><h4>Pemasangan FDRS/TMA</h4><p>22 Oktober 2026</p></header>
           <div class="gec-activity-body">
-            <p>Papan FDRS dipasang bersama alat pemantau tinggi muka air untuk mendukung pemantauan risiko kebakaran.</p>
-            <a class="aramco-inline-link" href="webgis.html?object=FDRS-DAYUN-2026-001">Lihat lokasi di peta →</a>
+            <dl class="gec-activity-results"><div><dt>Rencana</dt><dd>Pasang satu unit FDRS/TMA di Dayun untuk mendukung target tiga desa.</dd></div><div><dt>Deskripsi capaian</dt><dd>Papan FDRS dipasang bersama alat pemantau tinggi muka air untuk mendukung pemantauan risiko kebakaran.</dd></div></dl>
+            <a class="aramco-inline-link" href="webgis.html?object=FDRS-DAYUN-2026-001">Buka catatan kegiatan di WebGIS →</a>
+            <a class="aramco-inline-link" href="#gec-report-fdrs">Lihat rekap pelaporan →</a>
             <div class="gec-gallery">
               <figure><a href="assets/gec/spmcls-2026-13.webp"><img src="assets/gec/spmcls-2026-13.webp" alt="Papan FDRS Dayun · 22 Oktober 2026" loading="lazy"></a><figcaption>Papan FDRS Dayun · 22 Oktober 2026</figcaption></figure>
               <figure><a href="assets/gec/spmcls-2026-14.webp"><img src="assets/gec/spmcls-2026-14.webp" alt="Alat pemantau tinggi muka air Dayun" loading="lazy"></a><figcaption>Alat pemantau tinggi muka air Dayun</figcaption></figure>
