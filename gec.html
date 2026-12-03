@@ -26,6 +26,12 @@
     .gec-table thead { background: #edf7f2; color: #073b4c; }
     .gec-table th:first-child { width: 29%; }
     @media (max-width: 640px) { .gec-table th, .gec-table td { padding: 8px 6px; font-size: .88rem; } }
+    .gec-page .gec-location-grid { grid-template-columns: minmax(0, 1fr); }
+    .gec-gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+    .gec-gallery figure { min-width: 0; margin: 0; }
+    .gec-page .gec-gallery img { display: block; aspect-ratio: 4 / 3; object-fit: contain; background: #edf4f0; }
+    .gec-gallery figcaption { margin-top: 6px; color: #33534c; font-size: .85rem; line-height: 1.4; }
+    @media (max-width: 640px) { .gec-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     .gec-page figure { margin: 0 0 14px; }
     .gec-page figure img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; }
     @media (max-width: 640px) { .gec-page .aramco-output-grid { grid-template-columns: minmax(0, 1fr); } .gec-page .aramco-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -95,10 +101,34 @@
   <section class="aramco-section" aria-labelledby="gec-locations">
     <div class="aramco-section-head"><h2 id="gec-locations">Lokasi dan dokumentasi</h2></div>
     <p><a class="aramco-inline-link" href="webgis.html?donor=Global+Environment+Centre&amp;programme=GEC+2026&amp;programme_year=2026&amp;layers=sekat_kanal,fdrs,tmat,kopi,nursery_kopi,capacity_building,publications">Buka peta program GEC 2026 →</a></p>
-    <div class="aramco-output-grid">
-      <article><h3>Pedekik · Bengkalis</h3><ul><li><a href="webgis.html?object=SEKAT-PEDEKIK-2026-001">Sekat kanal · pekerjaan terdokumentasi 19 Oktober 2026</a></li><li><a href="webgis.html?object=FDRS-PEDEKIK-2026-001">FDRS/TMA · 30 Agustus 2026</a></li></ul><figure><img src="assets/pedekik-liberika-2026/penanaman.jpg" alt="Penanaman kopi Liberika di Pedekik" loading="lazy"><figcaption>Penanaman kopi Liberika di Pedekik</figcaption></figure><a href="capacity-building.html?report=YG-20260722-162739-462">Laporan pelatihan pembibitan →</a></article>
-      <article><h3>Temiang · Bengkalis</h3><ul><li><a href="webgis.html?object=COMMUNITY-YG-20260923-211401-364">Sekat kanal · 20 September 2026</a></li><li><a href="webgis.html?object=COMMUNITY-YG-20260831-174942-209">FDRS/TMA · 24 Agustus 2026</a></li></ul><a href="webgis.html?donor=Global+Environment+Centre&amp;village=Temiang">Lihat objek program di Temiang →</a></article>
-      <article><h3>Dayun · Siak</h3><ul><li><a href="webgis.html?object=SEKAT-DAYUN-2026-001">Sekat kanal · 22 Oktober 2026</a></li><li><a href="webgis.html?object=FDRS-DAYUN-2026-001">FDRS/TMA · 22 Oktober 2026</a></li></ul><a href="webgis.html?donor=Global+Environment+Centre&amp;village=Dayun">Lihat objek program di Dayun →</a></article>
+    <div class="aramco-output-grid gec-location-grid">
+      <article><h3>Pedekik · Bengkalis</h3><ul><li><a href="webgis.html?object=SEKAT-PEDEKIK-2026-001">Sekat kanal · pekerjaan terdokumentasi 19 Oktober 2026</a></li><li><a href="webgis.html?object=FDRS-PEDEKIK-2026-001">FDRS/TMA · 30 Agustus 2026</a></li></ul><a href="capacity-building.html?report=YG-20260722-162739-462">Laporan pelatihan pembibitan →</a>
+        <div class="gec-gallery">
+        <figure><a href="assets/gec/spmcls-2026-1.webp"><img src="assets/gec/spmcls-2026-1.webp" alt="Pelatihan pembibitan · 17 Juni 2026" loading="lazy"></a><figcaption>Pelatihan pembibitan · 17 Juni 2026</figcaption></figure>
+        <figure><a href="assets/gec/spmcls-2026-5.webp"><img src="assets/gec/spmcls-2026-5.webp" alt="Pembangunan sekat kanal · Oktober 2026" loading="lazy"></a><figcaption>Pembangunan sekat kanal · Oktober 2026</figcaption></figure>
+        <figure><a href="assets/gec/spmcls-2026-6.webp"><img src="assets/gec/spmcls-2026-6.webp" alt="Sekat kanal selesai · Oktober 2026" loading="lazy"></a><figcaption>Sekat kanal selesai · Oktober 2026</figcaption></figure>
+        <figure><a href="assets/gec/spmcls-2026-11.webp"><img src="assets/gec/spmcls-2026-11.webp" alt="Pemasangan FDRS · 30 Agustus 2026" loading="lazy"></a><figcaption>Pemasangan FDRS · 30 Agustus 2026</figcaption></figure>
+        <figure><a href="assets/gec/spmcls-2026-12.webp"><img src="assets/gec/spmcls-2026-12.webp" alt="Papan FDRS Pedekik" loading="lazy"></a><figcaption>Papan FDRS Pedekik</figcaption></figure>
+        <figure><img src="assets/pedekik-liberika-2026/penanaman.jpg" alt="Penanaman kopi Liberika di Pedekik" loading="lazy"><figcaption>Penanaman kopi Liberika di Pedekik</figcaption></figure>
+        </div>
+      </article>
+      <article><h3>Temiang · Bengkalis</h3><ul><li><a href="webgis.html?object=COMMUNITY-YG-20260923-211401-364">Sekat kanal · 20 September 2026</a></li><li><a href="webgis.html?object=COMMUNITY-YG-20260831-174942-209">FDRS/TMA · 24 Agustus 2026</a></li></ul><a href="webgis.html?donor=Global+Environment+Centre&amp;village=Temiang">Lihat objek program di Temiang →</a>
+        <div class="gec-gallery">
+        <figure><a href="assets/gec/spmcls-2026-3.webp"><img src="assets/gec/spmcls-2026-3.webp" alt="Lokasi sebelum pembangunan sekat kanal" loading="lazy"></a><figcaption>Lokasi sebelum pembangunan sekat kanal</figcaption></figure>
+        <figure><a href="assets/gec/spmcls-2026-4.webp"><img src="assets/gec/spmcls-2026-4.webp" alt="Sekat kanal setelah pembangunan · 20 September 2026" loading="lazy"></a><figcaption>Sekat kanal setelah pembangunan · 20 September 2026</figcaption></figure>
+        <figure><a href="assets/gec/spmcls-2026-9.webp"><img src="assets/gec/spmcls-2026-9.webp" alt="Persiapan lokasi FDRS · 24 Agustus 2026" loading="lazy"></a><figcaption>Persiapan lokasi FDRS · 24 Agustus 2026</figcaption></figure>
+        <figure><a href="assets/gec/spmcls-2026-10.webp"><img src="assets/gec/spmcls-2026-10.webp" alt="Tim dan papan FDRS Temiang" loading="lazy"></a><figcaption>Tim dan papan FDRS Temiang</figcaption></figure>
+        </div>
+      </article>
+      <article><h3>Dayun · Siak</h3><ul><li><a href="webgis.html?object=SEKAT-DAYUN-2026-001">Sekat kanal · 22 Oktober 2026</a></li><li><a href="webgis.html?object=FDRS-DAYUN-2026-001">FDRS/TMA · 22 Oktober 2026</a></li></ul><a href="webgis.html?donor=Global+Environment+Centre&amp;village=Dayun">Lihat objek program di Dayun →</a>
+        <div class="gec-gallery">
+        <figure><a href="assets/gec/spmcls-2026-2.webp"><img src="assets/gec/spmcls-2026-2.webp" alt="Pelatihan pembibitan · 25 Juli 2026" loading="lazy"></a><figcaption>Pelatihan pembibitan · 25 Juli 2026</figcaption></figure>
+        <figure><a href="assets/gec/spmcls-2026-7.webp"><img src="assets/gec/spmcls-2026-7.webp" alt="Lokasi sebelum pembangunan sekat kanal" loading="lazy"></a><figcaption>Lokasi sebelum pembangunan sekat kanal</figcaption></figure>
+        <figure><a href="assets/gec/spmcls-2026-8.webp"><img src="assets/gec/spmcls-2026-8.webp" alt="Sekat kanal selesai · 22 Oktober 2026" loading="lazy"></a><figcaption>Sekat kanal selesai · 22 Oktober 2026</figcaption></figure>
+        <figure><a href="assets/gec/spmcls-2026-13.webp"><img src="assets/gec/spmcls-2026-13.webp" alt="Papan FDRS Dayun · 22 Oktober 2026" loading="lazy"></a><figcaption>Papan FDRS Dayun · 22 Oktober 2026</figcaption></figure>
+        <figure><a href="assets/gec/spmcls-2026-14.webp"><img src="assets/gec/spmcls-2026-14.webp" alt="Alat pemantau tinggi muka air Dayun" loading="lazy"></a><figcaption>Alat pemantau tinggi muka air Dayun</figcaption></figure>
+        </div>
+      </article>
     </div>
   </section>
   <section class="aramco-section" aria-labelledby="gec-summary">
