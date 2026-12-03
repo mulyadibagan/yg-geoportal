@@ -19,6 +19,13 @@
     .gec-page .aramco-output-grid article { padding: 16px; border: 1px solid #dce9e3; border-radius: 12px; }
     .gec-page article h3 { margin: 0 0 8px; color: #073b4c; }
     .gec-page article p { margin: 0 0 8px; }
+    .gec-jumps { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 18px 0; }
+    .gec-jumps a { color: #075c51; font-weight: 650; }
+    .gec-table { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: left; }
+    .gec-table th, .gec-table td { padding: 10px 12px; border-bottom: 1px solid #dce9e3; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+    .gec-table thead { background: #edf7f2; color: #073b4c; }
+    .gec-table th:first-child { width: 29%; }
+    @media (max-width: 640px) { .gec-table th, .gec-table td { padding: 8px 6px; font-size: .88rem; } }
     .gec-page figure { margin: 0 0 14px; }
     .gec-page figure img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; }
     @media (max-width: 640px) { .gec-page .aramco-output-grid { grid-template-columns: minmax(0, 1fr); } .gec-page .aramco-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -56,30 +63,50 @@
       </div>
     </div>
   </section>
+  <nav class="gec-jumps" aria-label="Bagian program GEC">
+    <a href="#gec-peat">Tata air dan karhutla</a>
+    <a href="#gec-progress">Kegiatan pendukung</a>
+    <a href="#gec-locations">Peta dan dokumentasi</a>
+    <a href="#gec-summary">Capaian sebelumnya</a>
+  </nav>
+  <section class="aramco-section" aria-labelledby="gec-peat">
+    <div class="aramco-section-head"><h2 id="gec-peat">Tata air gambut dan pencegahan karhutla</h2></div>
+    <p>Program Mei 2026–Februari 2027 mencakup Pedekik, Temiang, dan Dayun.</p>
+    <table class="gec-table" aria-labelledby="gec-peat">
+      <thead><tr><th scope="col">Kegiatan</th><th scope="col">Target program</th><th scope="col">Capaian terdokumentasi</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Pembasahan gambut</th><td>3 sekat kanal di tiga desa</td><td>Lokasi sekat kanal dapat ditelusuri di peta program. Rekap penyelesaian ketiga unit belum terverifikasi pada halaman ini.</td></tr>
+        <tr><th scope="row">Pemantauan bahaya kebakaran</th><td>3 papan FDRS terpasang dan dipantau</td><td>Pemasangan tercatat di Pedekik, Temiang, dan Dayun. Hasil pemantauan berkala belum dirangkum.</td></tr>
+      </tbody>
+    </table>
+  </section>
+  <section class="aramco-section" aria-labelledby="gec-progress">
+    <div class="aramco-section-head"><h2 id="gec-progress">Agroforestri dan kegiatan pendukung</h2></div>
+    <table class="gec-table" aria-labelledby="gec-progress">
+      <thead><tr><th scope="col">Kegiatan</th><th scope="col">Target program</th><th scope="col">Capaian terdokumentasi</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Agroforestri kopi</th><td>Minimal 3 ha di tiga desa</td><td>200 bibit Liberika tercatat ditanam di satu lokasi di Pedekik. Luas kumulatif belum dirangkum.</td></tr>
+        <tr><th scope="row">Pelatihan pembibitan</th><td>Pelatihan di dua desa</td><td>Pedekik 36 peserta dan Dayun 43 peserta.</td></tr>
+        <tr><th scope="row">Komunikasi publik</th><td>1 video kampanye dan 12 bulan dukungan hosting situs web</td><td>Capaian belum dirangkum.</td></tr>
+        <tr><th scope="row">Akuntabilitas</th><td>1 audit keuangan tahunan Yayasan Gambut</td><td>Capaian belum dirangkum.</td></tr>
+      </tbody>
+    </table>
+  </section>
+  <section class="aramco-section" aria-labelledby="gec-locations">
+    <div class="aramco-section-head"><h2 id="gec-locations">Lokasi dan dokumentasi</h2></div>
+    <p><a class="aramco-inline-link" href="webgis.html?donor=Global+Environment+Centre&amp;programme=GEC+2026&amp;programme_year=2026&amp;layers=sekat_kanal,fdrs,tmat,kopi,nursery_kopi,capacity_building,publications">Buka peta program GEC 2026 →</a></p>
+    <div class="aramco-output-grid">
+      <article><h3>Pedekik · Bengkalis</h3><figure><img src="assets/pedekik-liberika-2026/penanaman.jpg" alt="Penanaman kopi Liberika di Pedekik" loading="lazy"><figcaption>Penanaman kopi Liberika di Pedekik</figcaption></figure><a href="capacity-building.html?report=YG-20260722-162739-462">Laporan pelatihan pembibitan →</a></article>
+      <article><h3>Temiang · Bengkalis</h3><p>Pembasahan gambut dan pemantauan risiko kebakaran.</p><a href="webgis.html?donor=Global+Environment+Centre&amp;village=Temiang">Lihat objek program di Temiang →</a></article>
+      <article><h3>Dayun · Siak</h3><p>Pelatihan pembibitan kopi dan pemantauan risiko kebakaran.</p><a href="webgis.html?donor=Global+Environment+Centre&amp;village=Dayun">Lihat objek program di Dayun →</a></article>
+    </div>
+  </section>
   <section class="aramco-section" aria-labelledby="gec-summary">
     <div class="aramco-section-head"><h2 id="gec-summary">Capaian program 2024–2025</h2></div>
     <div class="aramco-metrics">
       <article><strong>3.400</strong><span>Bibit Liberika ditanam</span></article>
       <article><strong>2.000</strong><span>Bibit dikembangkan di persemaian pada 2025</span></article>
       <article><strong>72</strong><span>Keikutsertaan dalam pelatihan</span></article>
-    </div>
-  </section>
-  <section class="aramco-section" aria-labelledby="gec-progress">
-    <div class="aramco-section-head"><h2 id="gec-progress">Program berjalan 2026–2027</h2></div>
-    <div class="aramco-output-grid">
-      <article><h3>Agroforestri dan pembibitan kopi</h3><p><strong>Target</strong> · Minimal 3 ha agroforestri di tiga desa dan pelatihan pembibitan di dua desa.</p><p><strong>Capaian terdokumentasi</strong> · Pelatihan di Pedekik (36 peserta) dan Dayun (43 peserta). Di Pedekik, satu lokasi tercatat dengan 200 bibit ditanam. Luasan kumulatif belum dirangkum di halaman ini.</p></article>
-      <article><h3>Pembasahan gambut dan pencegahan kebakaran</h3><p><strong>Target</strong> · 3 sekat kanal dan 3 papan sistem penilaian tingkat bahaya kebakaran (FDRS).</p><p><strong>Capaian terdokumentasi</strong> · Pemasangan FDRS tercatat di Temiang, Pedekik, dan Dayun. Rincian sekat kanal dan titik pemantauan dapat ditelusuri di peta.</p></article>
-      <article><h3>Komunikasi publik</h3><p><strong>Target</strong> · Satu video kampanye dan dukungan hosting situs web selama 12 bulan.</p></article>
-      <article><h3>Akuntabilitas</h3><p><strong>Target</strong> · Satu audit keuangan tahunan Yayasan Gambut.</p></article>
-    </div>
-  </section>
-  <section class="aramco-section" aria-labelledby="gec-locations">
-    <div class="aramco-section-head"><h2 id="gec-locations">Lokasi dan dokumentasi</h2></div>
-    <p><a class="aramco-inline-link" href="webgis.html?donor=Global+Environment+Centre&amp;programme=GEC+2026&amp;programme_year=2026&amp;layers=nursery_kopi,kopi,sekat_kanal,fdrs,tmat,capacity_building,publications">Buka peta program GEC 2026 →</a></p>
-    <div class="aramco-output-grid">
-      <article><h3>Pedekik · Bengkalis</h3><figure><img src="assets/pedekik-liberika-2026/penanaman.jpg" alt="Penanaman kopi Liberika di Pedekik" loading="lazy"><figcaption>Penanaman kopi Liberika di Pedekik</figcaption></figure><a href="capacity-building.html?report=YG-20260722-162739-462">Laporan pelatihan pembibitan →</a></article>
-      <article><h3>Temiang · Bengkalis</h3><p>Pembasahan gambut dan pemantauan risiko kebakaran.</p><a href="webgis.html?donor=Global+Environment+Centre&amp;village=Temiang">Lihat objek program di Temiang →</a></article>
-      <article><h3>Dayun · Siak</h3><p>Pelatihan pembibitan kopi dan pemantauan risiko kebakaran.</p><a href="webgis.html?donor=Global+Environment+Centre&amp;village=Dayun">Lihat objek program di Dayun →</a></article>
     </div>
   </section>
   <section class="aramco-section" aria-labelledby="gec-history">
