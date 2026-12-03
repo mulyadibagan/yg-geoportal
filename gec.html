@@ -26,21 +26,14 @@
     .gec-table thead { background: #edf7f2; color: #073b4c; }
     .gec-table th:first-child { width: 29%; }
     @media (max-width: 640px) { .gec-table th, .gec-table td { padding: 8px 6px; font-size: .88rem; } }
-    .gec-report-note { padding: 10px 12px; border-radius: 8px; background: #fff3d6; color: #65470b; }
-    .gec-report-table thead th:first-child { width: 23%; }
-    .gec-report-table thead th:nth-child(3) { width: 36%; }
-    .gec-report-status { display: inline-block; padding: 4px 8px; border-radius: 6px; font-size: .84rem; }
-    .gec-report-status.is-reported { background: #e4f5ec; color: #07513c; }
-    .gec-report-status.is-ongoing { background: #e8f1fc; color: #174b77; }
-    .gec-report-status.needs-data { background: #fff3d6; color: #65470b; }
-    .gec-cell-label { display: none; }
-    @media (max-width: 640px) {
-      .gec-report-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-      .gec-report-table tbody, .gec-report-table tbody tr, .gec-report-table tbody th, .gec-report-table tbody td { display: block; width: 100%; }
-      .gec-report-table tbody tr { padding: 10px 0; border-bottom: 1px solid #dce9e3; }
-      .gec-report-table tbody th, .gec-report-table tbody td { border: 0; }
-      .gec-cell-label { display: block; color: #075c51; font-weight: 700; }
-    }
+
+
+
+
+
+
+
+
     .gec-page .aramco-hero.gec-report-hero { min-height: 0; padding-block: clamp(18px, 3vw, 32px); }
     .gec-page .gec-report-hero h1 { font-size: clamp(1.9rem, 4vw, 3.1rem); }
     .gec-kpis { margin: 12px 0 20px; }
@@ -57,10 +50,6 @@
     .gec-activity h4 { margin: 0 0 4px; color: #073b4c; }
     .gec-activity > header p { margin: 0; color: #52665d; font-size: .88rem; }
 
-
-
-
-    .gec-detail-links { display: block; margin-top: 4px; font-size: .82rem; font-weight: 500; }
     .gec-activity-body > a + a { margin-left: 12px; }
     @media (max-width: 640px) { .gec-activity-body > a + a { margin-left: 0; display: block; } }
     .gec-activity-description { margin: 12px 0 0; line-height: 1.6; }
@@ -125,34 +114,13 @@
     </div>
   </section>
   <nav class="gec-jumps" aria-label="Bagian program GEC">
-    <a href="#gec-progress">Rencana vs capaian</a>
     <a href="#gec-timeline">Linimasa kegiatan</a>
     <a href="#gec-locations">Peta dan dokumentasi</a>
     <a href="#gec-summary">Capaian sebelumnya</a>
   </nav>
-  <section class="aramco-section" id="gec-peat" aria-labelledby="gec-progress">
-    <div class="aramco-section-head"><h2 id="gec-progress">Rencana vs capaian</h2></div>
-    <p>Periode laporan SPM-CLS Mei–Oktober 2026. Catatan dari WebGIS disebutkan pada kegiatan terkait.</p>
-    <p class="gec-report-note"><strong>Perlu dilengkapi</strong> · Luas agroforestri tertanam dan rekap hasil pemantauan berkala FDRS/TMA.</p>
-    <table class="gec-table gec-report-table" aria-labelledby="gec-progress">
-      <thead><tr><th scope="col">Kegiatan</th><th scope="col">Rencana</th><th scope="col">Capaian</th><th scope="col">Status pelaporan</th></tr></thead>
-      <tbody>
-        <tr id="gec-report-sekat"><th scope="row">Pembangunan sekat kanal<span class="gec-detail-links"><a href="#gec-pedekik-sekat">Lihat detail Pedekik</a> · <a href="#gec-temiang-sekat">Lihat detail Temiang</a> · <a href="#gec-dayun-sekat">Lihat detail Dayun</a></span></th><td><span class="gec-cell-label" aria-hidden="true">Rencana</span>3 unit di tiga desa</td><td><span class="gec-cell-label" aria-hidden="true">Capaian</span>3 unit dibangun di Temiang, Pedekik, dan Dayun.</td><td><span class="gec-cell-label" aria-hidden="true">Status pelaporan</span><strong class="gec-report-status is-reported">Dilaporkan</strong></td></tr>
-        <tr id="gec-report-fdrs"><th scope="row">Pemasangan FDRS/TMA<span class="gec-detail-links"><a href="#gec-pedekik-fdrs">Lihat detail Pedekik</a> · <a href="#gec-temiang-fdrs">Lihat detail Temiang</a> · <a href="#gec-dayun-fdrs">Lihat detail Dayun</a></span></th><td><span class="gec-cell-label" aria-hidden="true">Rencana</span>3 unit di tiga desa</td><td><span class="gec-cell-label" aria-hidden="true">Capaian</span>3 unit terpasang di Temiang, Pedekik, dan Dayun.</td><td><span class="gec-cell-label" aria-hidden="true">Status pelaporan</span><strong class="gec-report-status is-reported">Dilaporkan</strong></td></tr>
-        <tr id="gec-report-pemantauan"><th scope="row">Pemantauan FDRS/TMA</th><td><span class="gec-cell-label" aria-hidden="true">Rencana</span>Pemantauan berkala di tiga desa</td><td><span class="gec-cell-label" aria-hidden="true">Capaian</span>Laporan menyebut pemantauan berlanjut. Hasil pengukuran berkala belum disajikan dalam rekap.</td><td><span class="gec-cell-label" aria-hidden="true">Status pelaporan</span><strong class="gec-report-status needs-data">Berjalan · hasil belum direkap</strong></td></tr>
-        <tr id="gec-report-agroforestri"><th scope="row">Agroforestri kopi<span class="gec-detail-links"><a href="#gec-pedekik-kopi">Lihat detail Pedekik</a></span></th><td><span class="gec-cell-label" aria-hidden="true">Rencana</span>Minimal 3 ha di tiga desa</td><td><span class="gec-cell-label" aria-hidden="true">Capaian</span>Laporan Mei–Oktober mencatat 0 ha tertanam. WebGIS mencatat 200 bibit Liberika di Pedekik tanpa rekap luas.</td><td><span class="gec-cell-label" aria-hidden="true">Status pelaporan</span><strong class="gec-report-status needs-data">Luas belum dilaporkan</strong></td></tr>
-        <tr id="gec-report-pembibitan-pedekik"><th scope="row">Pelatihan pembibitan Pedekik<span class="gec-detail-links"><a href="#gec-pedekik-pembibitan">Lihat detail Pedekik</a></span></th><td><span class="gec-cell-label" aria-hidden="true">Rencana</span>1 pelatihan</td><td><span class="gec-cell-label" aria-hidden="true">Capaian</span>Terlaksana 17 Juni 2026 dengan 36 peserta.</td><td><span class="gec-cell-label" aria-hidden="true">Status pelaporan</span><strong class="gec-report-status is-reported">Dilaporkan</strong></td></tr>
-        <tr id="gec-report-pembibitan-dayun"><th scope="row">Pelatihan pembibitan Dayun<span class="gec-detail-links"><a href="#gec-dayun-pembibitan">Lihat detail Dayun</a></span></th><td><span class="gec-cell-label" aria-hidden="true">Rencana</span>1 pelatihan</td><td><span class="gec-cell-label" aria-hidden="true">Capaian</span>Terlaksana 25 Juli 2026 dengan 43 peserta.</td><td><span class="gec-cell-label" aria-hidden="true">Status pelaporan</span><strong class="gec-report-status is-reported">Dilaporkan</strong></td></tr>
-        <tr id="gec-report-video"><th scope="row">Video kampanye</th><td><span class="gec-cell-label" aria-hidden="true">Rencana</span>1 video diproduksi dan disebarluaskan</td><td><span class="gec-cell-label" aria-hidden="true">Capaian</span>Video masih dalam produksi pada periode laporan.</td><td><span class="gec-cell-label" aria-hidden="true">Status pelaporan</span><strong class="gec-report-status is-ongoing">Berjalan</strong></td></tr>
-        <tr id="gec-report-hosting"><th scope="row">Domain dan hosting</th><td><span class="gec-cell-label" aria-hidden="true">Rencana</span>Situs tersedia selama 12 bulan</td><td><span class="gec-cell-label" aria-hidden="true">Capaian</span>Domain dan hosting telah diperpanjang. Periode pemantauan ketersediaan masih berjalan.</td><td><span class="gec-cell-label" aria-hidden="true">Status pelaporan</span><strong class="gec-report-status is-ongoing">Berjalan</strong></td></tr>
-        <tr id="gec-report-audit"><th scope="row">Audit keuangan</th><td><span class="gec-cell-label" aria-hidden="true">Rencana</span>1 audit tahunan</td><td><span class="gec-cell-label" aria-hidden="true">Capaian</span>Audit independen laporan keuangan tahun buku 2025 selesai.</td><td><span class="gec-cell-label" aria-hidden="true">Status pelaporan</span><strong class="gec-report-status is-reported">Dilaporkan</strong></td></tr>
-      </tbody>
-    </table>
-    <p><a class="aramco-inline-link" href="#gec-locations">Lihat detail kegiatan dan foto →</a></p>
-  </section>
   <section class="aramco-section" aria-labelledby="gec-timeline">
     <div class="aramco-section-head"><h2 id="gec-timeline">Linimasa rencana kegiatan</h2></div>
-    <p>Jadwal Mei 2026–Februari 2027 mengacu pada <i>Implementation Timeline</i> proposal SPM-CLS revisi R3. Tanda ✓ menunjukkan bulan yang direncanakan. Klik kegiatan untuk melihat rekap capaian yang tersedia.</p>
+    <p>Jadwal Mei 2026–Februari 2027 mengacu pada <i>Implementation Timeline</i> proposal SPM-CLS revisi R3. Tanda ✓ menunjukkan bulan yang direncanakan. Klik kegiatan yang tertaut untuk melihat deskripsi dan foto.</p>
     <div class="gec-timeline-wrap" tabindex="0" role="region" aria-label="Jadwal bulanan, dapat digulir ke samping">
       <table class="gec-table gec-timeline" aria-labelledby="gec-timeline">
         <thead>
@@ -160,14 +128,14 @@
           <tr><th scope="col">Mei</th><th scope="col">Jun</th><th scope="col">Jul</th><th scope="col">Agu</th><th scope="col">Sep</th><th scope="col">Okt</th><th scope="col">Nov</th><th scope="col">Des</th><th scope="col">Jan</th><th scope="col">Feb</th></tr>
         </thead>
         <tbody>
-          <tr><th scope="row"><a href="#gec-report-pembibitan-pedekik">Pelatihan pembibitan Pedekik</a></th><td></td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-          <tr><th scope="row"><a href="#gec-report-pembibitan-dayun">Pelatihan pembibitan Dayun</a></th><td></td><td></td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-          <tr><th scope="row"><a href="#gec-report-agroforestri">Pengembangan agroforestri kopi</a></th><td></td><td></td><td></td><td></td><td></td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td></td></tr>
-          <tr><th scope="row"><a href="#gec-report-sekat">Pembangunan sekat kanal</a></th><td></td><td></td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td></td><td></td><td></td><td></td><td></td></tr>
-          <tr><th scope="row"><a href="#gec-report-fdrs">Pemasangan FDRS</a></th><td></td><td></td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td></td><td></td><td></td><td></td><td></td></tr>
-          <tr><th scope="row"><a href="#gec-report-video">Video kampanye</a></th><td></td><td></td><td></td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-          <tr><th scope="row"><a href="#gec-report-hosting">Perpanjangan hosting situs</a></th><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-          <tr><th scope="row"><a href="#gec-report-audit">Audit keuangan</a></th><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr><th scope="row"><a href="#gec-pedekik-pembibitan">Pelatihan pembibitan Pedekik</a></th><td></td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr><th scope="row"><a href="#gec-dayun-pembibitan">Pelatihan pembibitan Dayun</a></th><td></td><td></td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr><th scope="row"><a href="#gec-topic-kopi">Pengembangan agroforestri kopi</a></th><td></td><td></td><td></td><td></td><td></td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td></td></tr>
+          <tr><th scope="row"><a href="#gec-topic-sekat">Pembangunan sekat kanal</a></th><td></td><td></td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr><th scope="row"><a href="#gec-topic-fdrs">Pemasangan FDRS</a></th><td></td><td></td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr><th scope="row">Video kampanye</th><td></td><td></td><td></td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr><th scope="row">Perpanjangan hosting situs</th><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr><th scope="row">Audit keuangan</th><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
           <tr><th scope="row">Manajemen proyek</th><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td class="gec-plan-month" aria-label="Direncanakan">✓</td></tr>
         </tbody>
       </table>
@@ -184,7 +152,7 @@
           <div class="gec-activity-body">
             <p class="gec-activity-description">Pembangunan dikerjakan oleh satu perwakilan Yayasan Bahtera Melayu dan empat anggota Kelompok Tani Pedekik Lestari. Progres didokumentasikan pada 19 Oktober 2026. Setelah pembangunan, tinggi muka air tercatat sekitar 40 cm di bawah permukaan tanah.</p>
             <a class="aramco-inline-link" href="webgis.html?object=SEKAT-PEDEKIK-2026-001">Lihat lokasi dan catatan di WebGIS →</a>
-            <a class="aramco-inline-link" href="#gec-report-sekat">Lihat rekap pelaporan →</a>
+
             <div class="gec-gallery"><figure><a href="assets/gec/spmcls-2026-6.webp"><img src="assets/gec/spmcls-2026-6.webp" alt="Sekat kanal selesai · Oktober 2026" loading="lazy"></a><figcaption>Sekat kanal selesai · Oktober 2026</figcaption></figure></div>
             <details class="gec-extra-photos"><summary>Lihat semua foto (2)</summary><div class="gec-gallery"><figure><a href="assets/gec/spmcls-2026-5.webp"><img src="assets/gec/spmcls-2026-5.webp" alt="Pembangunan sekat kanal · Oktober 2026" loading="lazy"></a><figcaption>Pembangunan sekat kanal · Oktober 2026</figcaption></figure></div></details>
           </div>
@@ -194,7 +162,7 @@
           <div class="gec-activity-body">
             <p class="gec-activity-description">Pada 20 September 2026, lima warga membangun sekat kanal berukuran sekitar 3 × 2 m, terdiri dari satu perempuan anggota KTWMJ dan empat laki-laki. Pengamatan lapangan mencatat muka air sekitar 1 m di bawah permukaan tanah sebelum pembangunan dan sekitar 40 cm di bawah permukaan setelahnya.</p>
             <a class="aramco-inline-link" href="webgis.html?object=COMMUNITY-YG-20260923-211401-364">Lihat lokasi dan catatan di WebGIS →</a>
-            <a class="aramco-inline-link" href="#gec-report-sekat">Lihat rekap pelaporan →</a>
+
             <div class="gec-gallery"><figure><a href="assets/gec/spmcls-2026-4.webp"><img src="assets/gec/spmcls-2026-4.webp" alt="Sekat kanal setelah pembangunan · 20 September 2026" loading="lazy"></a><figcaption>Sekat kanal setelah pembangunan · 20 September 2026</figcaption></figure></div>
             <details class="gec-extra-photos"><summary>Lihat semua foto (2)</summary><div class="gec-gallery"><figure><a href="assets/gec/spmcls-2026-3.webp"><img src="assets/gec/spmcls-2026-3.webp" alt="Lokasi sebelum pembangunan sekat kanal" loading="lazy"></a><figcaption>Lokasi sebelum pembangunan sekat kanal</figcaption></figure></div></details>
           </div>
@@ -204,7 +172,7 @@
           <div class="gec-activity-body">
             <p class="gec-activity-description">Yayasan Gambut dan Endemic membangun sekat kanal pada 22 Oktober 2026, dengan keterlibatan empat anggota Endemic. Setelah pembangunan, muka air tercatat sekitar 40 cm di bawah permukaan tanah.</p>
             <a class="aramco-inline-link" href="webgis.html?object=SEKAT-DAYUN-2026-001">Lihat lokasi dan catatan di WebGIS →</a>
-            <a class="aramco-inline-link" href="#gec-report-sekat">Lihat rekap pelaporan →</a>
+
             <div class="gec-gallery"><figure><a href="assets/gec/spmcls-2026-8.webp"><img src="assets/gec/spmcls-2026-8.webp" alt="Sekat kanal selesai · 22 Oktober 2026" loading="lazy"></a><figcaption>Sekat kanal selesai · 22 Oktober 2026</figcaption></figure></div>
             <details class="gec-extra-photos"><summary>Lihat semua foto (2)</summary><div class="gec-gallery"><figure><a href="assets/gec/spmcls-2026-7.webp"><img src="assets/gec/spmcls-2026-7.webp" alt="Lokasi sebelum pembangunan sekat kanal" loading="lazy"></a><figcaption>Lokasi sebelum pembangunan sekat kanal</figcaption></figure></div></details>
           </div>
@@ -219,7 +187,7 @@
           <div class="gec-activity-body">
             <p class="gec-activity-description">Pemasangan pada 30 Agustus 2026 melibatkan lima orang: satu perwakilan Yayasan Bahtera Melayu dan empat anggota Kelompok Tani Pedekik Lestari. Papan menunjukkan tingkat bahaya kebakaran berdasarkan tinggi muka air gambut.</p>
             <a class="aramco-inline-link" href="webgis.html?object=FDRS-PEDEKIK-2026-001">Lihat lokasi dan catatan di WebGIS →</a>
-            <a class="aramco-inline-link" href="#gec-report-fdrs">Lihat rekap pelaporan →</a>
+
             <div class="gec-gallery"><figure><a href="assets/gec/spmcls-2026-11.webp"><img src="assets/gec/spmcls-2026-11.webp" alt="Pemasangan FDRS · 30 Agustus 2026" loading="lazy"></a><figcaption>Pemasangan FDRS · 30 Agustus 2026</figcaption></figure></div>
             <details class="gec-extra-photos"><summary>Lihat semua foto (2)</summary><div class="gec-gallery"><figure><a href="assets/gec/spmcls-2026-12.webp"><img src="assets/gec/spmcls-2026-12.webp" alt="Papan FDRS Pedekik" loading="lazy"></a><figcaption>Papan FDRS Pedekik</figcaption></figure></div></details>
           </div>
@@ -229,7 +197,7 @@
           <div class="gec-activity-body">
             <p class="gec-activity-description">Pemasangan pada 24 Agustus 2026 melibatkan delapan orang: satu anggota KTWMJ, empat warga, dua anggota tim Yayasan Gambut, dan pemilik lahan. Papan membantu warga membaca tingkat bahaya kebakaran berdasarkan tinggi muka air gambut.</p>
             <a class="aramco-inline-link" href="webgis.html?object=COMMUNITY-YG-20260831-174942-209">Lihat lokasi dan catatan di WebGIS →</a>
-            <a class="aramco-inline-link" href="#gec-report-fdrs">Lihat rekap pelaporan →</a>
+
             <div class="gec-gallery"><figure><a href="assets/gec/spmcls-2026-10.webp"><img src="assets/gec/spmcls-2026-10.webp" alt="Tim dan papan FDRS Temiang" loading="lazy"></a><figcaption>Tim dan papan FDRS Temiang</figcaption></figure></div>
             <details class="gec-extra-photos"><summary>Lihat semua foto (2)</summary><div class="gec-gallery"><figure><a href="assets/gec/spmcls-2026-9.webp"><img src="assets/gec/spmcls-2026-9.webp" alt="Persiapan lokasi FDRS · 24 Agustus 2026" loading="lazy"></a><figcaption>Persiapan lokasi FDRS · 24 Agustus 2026</figcaption></figure></div></details>
           </div>
@@ -239,7 +207,7 @@
           <div class="gec-activity-body">
             <p class="gec-activity-description">Pada 22 Oktober 2026, papan FDRS dan alat pemantau tinggi muka air selesai dipasang. Jumlah peserta pemasangan tidak tercantum dalam laporan periode ini.</p>
             <a class="aramco-inline-link" href="webgis.html?object=FDRS-DAYUN-2026-001">Lihat lokasi dan catatan di WebGIS →</a>
-            <a class="aramco-inline-link" href="#gec-report-fdrs">Lihat rekap pelaporan →</a>
+
             <div class="gec-gallery"><figure><a href="assets/gec/spmcls-2026-13.webp"><img src="assets/gec/spmcls-2026-13.webp" alt="Papan FDRS Dayun · 22 Oktober 2026" loading="lazy"></a><figcaption>Papan FDRS Dayun · 22 Oktober 2026</figcaption></figure></div>
             <details class="gec-extra-photos"><summary>Lihat semua foto (2)</summary><div class="gec-gallery"><figure><a href="assets/gec/spmcls-2026-14.webp"><img src="assets/gec/spmcls-2026-14.webp" alt="Alat pemantau tinggi muka air Dayun" loading="lazy"></a><figcaption>Alat pemantau tinggi muka air Dayun</figcaption></figure></div></details>
           </div>
@@ -254,7 +222,7 @@
           <div class="gec-activity-body">
             <p class="gec-activity-description">Pelatihan di Kantor Desa Pedekik pada 17 Juni 2026 diikuti 36 peserta (26 laki-laki dan 10 perempuan). Materinya mencakup pengelolaan gambut tanpa bakar, pemilihan benih, penyemaian, dan perawatan bibit Liberika. Tes akhir diikuti 28 peserta dengan nilai rata-rata 94,5%.</p>
             <a class="aramco-inline-link" href="capacity-building.html?report=YG-20260722-162739-462">Lihat laporan pelatihan →</a>
-            <a class="aramco-inline-link" href="#gec-report-pembibitan-pedekik">Lihat rekap pelaporan →</a>
+
             <div class="gec-gallery"><figure><a href="assets/gec/spmcls-2026-1.webp"><img src="assets/gec/spmcls-2026-1.webp" alt="Pelatihan pembibitan · 17 Juni 2026" loading="lazy"></a><figcaption>Pelatihan pembibitan · 17 Juni 2026</figcaption></figure></div>
           </div>
         </article>
@@ -262,8 +230,7 @@
           <header><h4>Dayun · Siak</h4><p>25 Juli 2026 · 43 peserta</p></header>
           <div class="gec-activity-body">
             <p class="gec-activity-description">Pelatihan di Aula Kantor Kampung Dayun pada 25 Juli 2026 diikuti 43 peserta (23 laki-laki dan 20 perempuan), termasuk 17 pemuda berusia 16–30 tahun. Materinya mencakup pembibitan, penanaman, pemeliharaan, dan agroforestri kopi Liberika. Tes akhir diikuti 35 peserta dengan nilai rata-rata 92,8%.</p>
-            
-            <a class="aramco-inline-link" href="#gec-report-pembibitan-dayun">Lihat rekap pelaporan →</a>
+
             <div class="gec-gallery"><figure><a href="assets/gec/spmcls-2026-2.webp"><img src="assets/gec/spmcls-2026-2.webp" alt="Pelatihan pembibitan · 25 Juli 2026" loading="lazy"></a><figcaption>Pelatihan pembibitan · 25 Juli 2026</figcaption></figure></div>
           </div>
         </article>
@@ -276,8 +243,7 @@
           <header><h4>Pedekik · Bengkalis</h4><p>200 bibit</p></header>
           <div class="gec-activity-body">
             <p class="gec-activity-description">WebGIS mencatat 200 bibit Liberika ditanam dengan jarak tanam 3 × 3 m di Pedekik. Luas aktual petak belum masuk rekap target program, dan jumlah orang yang terlibat belum tercatat dalam rincian ini.</p>
-            
-            <a class="aramco-inline-link" href="#gec-report-agroforestri">Lihat rekap pelaporan →</a>
+
             <div class="gec-gallery"><figure><img src="assets/pedekik-liberika-2026/penanaman.jpg" alt="Penanaman kopi Liberika di Pedekik" loading="lazy"><figcaption>Penanaman kopi Liberika di Pedekik</figcaption></figure></div>
           </div>
         </article>
