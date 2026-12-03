@@ -114,6 +114,7 @@
 
   function bindProgramPages() {
     bindDirectPage(cardSelectors.aramco, 'aramco.html', 'Buka dashboard program Aramco Asia Singapore');
+    bindDirectPage('[data-open-gec]', 'gec.html', 'Buka program Global Environment Centre');
     bindDirectPage('[data-open-penabulu]', 'penabulu.html', 'Buka program Yayasan Penabulu');
   }
 
