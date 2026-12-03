@@ -1378,6 +1378,66 @@
   "Jumlah": "Total"
 });
 
+  Object.assign(dictionaries.en, {
+  "APRIL Group · Yayasan Gambut · Kampung Dayun": "APRIL Group · Yayasan Gambut · Dayun Village",
+  "Lokasi dan pembagian areal": "Location and area boundaries",
+  "Kelompok dan riwayat kehadiran · login": "Groups and attendance history · login",
+  "Pembukuan privat kelompok · login diperlukan": "Private group bookkeeping · login required",
+  "Profil spasial dan dokumen nonspasial": "Spatial profiles and supporting documents",
+  "Rencana kegiatan 12 bulan": "12-month activity plan",
+  "Perubahan yang ingin dicapai": "Intended outcomes",
+  "Batas Desa Dayun": "Dayun Village boundary",
+  "PS HKm Mandiri Sejahtera": "HKm Mandiri Sejahtera social forestry",
+  "Blok A–F": "Blocks A–F",
+  "Areal Agroforestri": "Agroforestry area",
+  "MPTS tambahan · 223 titik": "Additional multipurpose trees · 223 points",
+  "Sorean · 210 titik": "Sorean · 210 points",
+  "MPTS Blok C · 215 titik": "Block C multipurpose trees · 215 points",
+  "Potensi Penanaman Nanas": "Potential pineapple planting",
+  "Petai: 152 titik · Jengkol: 63 titik": "Petai: 152 points · Jengkol: 63 points",
+  "MPTS Blok C · titik lama": "Block C multipurpose trees · original points",
+  "Petai tanpa label mati": "Petai without a dead-tree label",
+  "Jengkol tanpa label mati": "Jengkol without a dead-tree label",
+  "Petai mati: 55 titik": "Dead petai: 55 points",
+  "Jengkol mati: 13 titik": "Dead jengkol: 13 points",
+  "Lihat seluruh titik MPTS": "View all multipurpose tree points",
+  "Data diperbarui 8 Oktober 2026.": "Data updated on 8 October 2026.",
+  "Detail 68 titik MPTS mati": "Details of 68 dead multipurpose tree points",
+  "Petai: 55 titik · Jengkol: 13 titik": "Petai: 55 points · Jengkol: 13 points",
+  "Rekap mati per gawangan": "Dead-tree summary by planting strip",
+  "Di luar gawangan tanam": "Outside planting strips",
+  "Jumlah mati pada titik monitoring yang tercatat, bukan sensus seluruh kebun.": "Dead-tree counts cover recorded monitoring points, not a census of the entire farm.",
+  "Aktifkan lokasi untuk melihat posisi Anda terhadap Kampung Dayun, kawasan HKm, blok, dan gawangan.": "Enable location to see your position relative to Dayun Village, the community forest, blocks and planting strips.",
+  "Gawangan tanam": "Planting strips",
+  "Gawangan mati": "Non-planting strips",
+  "Sarana kebun": "Farm infrastructure",
+  "Buka pekerjaan bulan ini dan jadwal →": "Open this month’s field work and schedule →",
+  "Inventaris MPTS · 438 titik": "Multipurpose tree inventory · 438 points",
+  "Asam Kandis: 30 · Jengkol: 87 · Nangka: 79 · Petai: 187 · Rambutan: 55": "Asam kandis: 30 · Jengkol: 87 · Jackfruit: 79 · Petai: 187 · Rambutan: 55",
+  "215 titik lama + 223 titik tambahan. Sorean: 210 titik terpisah.": "215 original points + 223 additional points. Sorean: 210 separate points.",
+  "Lihat MPTS tambahan": "View additional multipurpose trees",
+  "Lihat Sorean": "View Sorean",
+  "Jumlah titik per gawangan": "Points by planting strip",
+  "Lokasi": "Location",
+  "Termasuk titik di gawangan mati dan area infrastruktur. Bulan tanam mengikuti catatan jenis pohon pada gawangan. Kondisi titik tambahan belum dikonfirmasi.": "Includes points in non-planting strips and infrastructure areas. Planting months follow tree species records for each strip. The condition of additional points has not been confirmed.",
+  "Navigasi utama": "Main navigation",
+  "Navigasi halaman": "Page navigation",
+  "Satelit": "Satellite",
+  "Layer": "Layers",
+  "Tampilkan": "Show",
+  "Sembunyikan": "Hide",
+  "dari 11 peserta": "of 11 participants",
+  "dari 6 peserta": "of 6 participants",
+  "dari 1 peserta": "of 1 participant",
+  "Panel peta": "Map panel",
+  "Pohon serbaguna": "Multipurpose trees",
+  "Tanaman hortikultura lain": "Other horticultural crops",
+  "Periode tanam tercatat:": "Recorded planting period:",
+  "Periode tanam belum tersedia.": "Planting period unavailable.",
+  "Zoom masuk": "Zoom in",
+  "Zoom keluar": "Zoom out",
+  "Buka peta layar penuh": "Open fullscreen map"
+});
   const reverse = Object.fromEntries(
     Object.entries(dictionaries.en).map(([id, en]) => [en, id])
   );
@@ -1410,6 +1470,9 @@
   function translateDynamic(text, language) {
     if (language === "en") {
       return text
+        .replace(/^(\d+) hadir$/, "$1 present")
+        .replace(/^(\s*)dari (\d+) peserta$/, "$1of $2 participants")
+        .replace(/^(.*) · (\d+) titik$/, "$1 · $2 points")
         .replace(/^(\d[\d.,]*) hadir$/, "$1 present")
         .replace(/^ dari (\d[\d.,]*) peserta$/, " of $1 participants")
         .replace(/^(\d[\d.,]*) peserta belum dikonfirmasi\.$/, "$1 participants not yet confirmed.")
