@@ -70,7 +70,15 @@
     .gec-timeline thead tr:first-child th:first-child { width: 33%; }
     .gec-timeline thead th:not([rowspan]), .gec-timeline tbody td { width: auto; text-align: center; }
     .gec-timeline tbody th { position: sticky; left: 0; background: #fff; }
-    .gec-timeline .gec-plan-month { background: #e4f5ec; color: #07513c; font-weight: 700; }
+    .gec-timeline-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+    .gec-month-link { display: inline-grid; place-items: center; min-width: 32px; min-height: 32px; border-radius: 6px; text-decoration: none; font-weight: 700; }
+    .gec-month-plan { background: #edf3fa; color: #174b77; }
+    .gec-month-real { background: #dff3e8; color: #07513c; }
+    .gec-month-link:hover, .gec-month-link:focus-visible { outline: 2px solid currentColor; }
+    .gec-support-status { margin-top: 12px; }
+    .gec-support-status summary { cursor: pointer; font-weight: 650; }
+    .gec-support-status dt { margin-top: 8px; font-weight: 700; }
+    .gec-support-status:has(:target) > summary { color: #075c51; }
   </style>
 </head>
 <body>
@@ -120,7 +128,8 @@
   </nav>
   <section class="aramco-section" aria-labelledby="gec-timeline">
     <div class="aramco-section-head"><h2 id="gec-timeline">Linimasa rencana kegiatan</h2></div>
-    <p>Jadwal Mei 2026–Februari 2027 mengacu pada <i>Implementation Timeline</i> proposal SPM-CLS revisi R3. Tanda ✓ menunjukkan bulan yang direncanakan. Klik kegiatan yang tertaut untuk melihat deskripsi dan foto.</p>
+    <p>Jadwal Mei 2026–Februari 2027 mengacu pada <i>Implementation Timeline</i> proposal SPM-CLS revisi R3. Pilih penanda bulan untuk membuka detail yang tersedia.</p>
+    <p class="gec-timeline-legend"><span>○ Rencana</span><span>✓ Rencana dan realisasi</span><span>● Realisasi di luar jadwal</span></p>
     <div class="gec-timeline-wrap" tabindex="0" role="region" aria-label="Jadwal bulanan, dapat digulir ke samping">
       <table class="gec-table gec-timeline" aria-labelledby="gec-timeline">
         <thead>
@@ -128,18 +137,27 @@
           <tr><th scope="col">Mei</th><th scope="col">Jun</th><th scope="col">Jul</th><th scope="col">Agu</th><th scope="col">Sep</th><th scope="col">Okt</th><th scope="col">Nov</th><th scope="col">Des</th><th scope="col">Jan</th><th scope="col">Feb</th></tr>
         </thead>
         <tbody>
-          <tr><th scope="row"><a href="#gec-pedekik-pembibitan">Pelatihan pembibitan Pedekik</a></th><td></td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-          <tr><th scope="row"><a href="#gec-dayun-pembibitan">Pelatihan pembibitan Dayun</a></th><td></td><td></td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-          <tr><th scope="row"><a href="#gec-topic-kopi">Pengembangan agroforestri kopi</a></th><td></td><td></td><td></td><td></td><td></td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td></td></tr>
-          <tr><th scope="row"><a href="#gec-topic-sekat">Pembangunan sekat kanal</a></th><td></td><td></td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td></td><td></td><td></td><td></td><td></td></tr>
-          <tr><th scope="row"><a href="#gec-topic-fdrs">Pemasangan FDRS</a></th><td></td><td></td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td></td><td></td><td></td><td></td><td></td></tr>
-          <tr><th scope="row">Video kampanye</th><td></td><td></td><td></td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-          <tr><th scope="row">Perpanjangan hosting situs</th><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-          <tr><th scope="row">Audit keuangan</th><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-          <tr><th scope="row">Manajemen proyek</th><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td class="gec-plan-month" aria-label="Direncanakan">✓</td><td class="gec-plan-month" aria-label="Direncanakan">✓</td></tr>
+          <tr><th scope="row"><a href="#gec-pedekik-pembibitan">Pelatihan pembibitan Pedekik</a></th><td></td><td><a class="gec-month-link gec-month-real" href="#gec-pedekik-pembibitan" aria-label="Pelatihan pembibitan Pedekik, Juni 2026, rencana dan realisasi terdokumentasi">✓</a></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr><th scope="row"><a href="#gec-dayun-pembibitan">Pelatihan pembibitan Dayun</a></th><td></td><td></td><td><a class="gec-month-link gec-month-real" href="#gec-dayun-pembibitan" aria-label="Pelatihan pembibitan Dayun, Juli 2026, rencana dan realisasi terdokumentasi">✓</a></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr><th scope="row"><a href="#gec-topic-kopi">Pengembangan agroforestri kopi</a></th><td></td><td></td><td></td><td></td><td></td><td><a class="gec-month-link gec-month-plan" href="#gec-topic-kopi" aria-label="Pengembangan agroforestri kopi, Oktober 2026, bulan rencana">○</a></td><td><a class="gec-month-link gec-month-plan" href="#gec-topic-kopi" aria-label="Pengembangan agroforestri kopi, November 2026, bulan rencana">○</a></td><td><a class="gec-month-link gec-month-plan" href="#gec-topic-kopi" aria-label="Pengembangan agroforestri kopi, Desember 2026, bulan rencana">○</a></td><td><a class="gec-month-link gec-month-plan" href="#gec-topic-kopi" aria-label="Pengembangan agroforestri kopi, Januari 2027, bulan rencana">○</a></td><td></td></tr>
+          <tr><th scope="row"><a href="#gec-topic-sekat">Pembangunan sekat kanal</a></th><td></td><td></td><td><a class="gec-month-link gec-month-plan" href="#gec-topic-sekat" aria-label="Pembangunan sekat kanal, Juli 2026, bulan rencana">○</a></td><td><a class="gec-month-link gec-month-plan" href="#gec-topic-sekat" aria-label="Pembangunan sekat kanal, Agustus 2026, bulan rencana">○</a></td><td><a class="gec-month-link gec-month-real" href="#gec-temiang-sekat" aria-label="Pembangunan sekat kanal, September 2026, rencana dan realisasi terdokumentasi">✓</a></td><td><a class="gec-month-link gec-month-real" href="#gec-topic-sekat" aria-label="Pembangunan sekat kanal, Oktober 2026, realisasi terdokumentasi">●</a></td><td></td><td></td><td></td><td></td></tr>
+          <tr><th scope="row"><a href="#gec-topic-fdrs">Pemasangan FDRS</a></th><td></td><td></td><td><a class="gec-month-link gec-month-plan" href="#gec-topic-fdrs" aria-label="Pemasangan FDRS, Juli 2026, bulan rencana">○</a></td><td><a class="gec-month-link gec-month-real" href="#gec-topic-fdrs" aria-label="Pemasangan FDRS, Agustus 2026, rencana dan realisasi terdokumentasi">✓</a></td><td><a class="gec-month-link gec-month-plan" href="#gec-topic-fdrs" aria-label="Pemasangan FDRS, September 2026, bulan rencana">○</a></td><td><a class="gec-month-link gec-month-real" href="#gec-dayun-fdrs" aria-label="Pemasangan FDRS, Oktober 2026, realisasi terdokumentasi">●</a></td><td></td><td></td><td></td><td></td></tr>
+          <tr><th scope="row"><a href="#gec-video-status">Video kampanye</a></th><td></td><td></td><td></td><td><a class="gec-month-link gec-month-plan" href="#gec-video-status" aria-label="Video kampanye, Agustus 2026, bulan rencana">○</a></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr><th scope="row"><a href="#gec-hosting-status">Perpanjangan hosting situs</a></th><td><a class="gec-month-link gec-month-plan" href="#gec-hosting-status" aria-label="Perpanjangan hosting situs, Mei 2026, bulan rencana">○</a></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr><th scope="row"><a href="#gec-audit-status">Audit keuangan</a></th><td><a class="gec-month-link gec-month-plan" href="#gec-audit-status" aria-label="Audit keuangan, Mei 2026, bulan rencana">○</a></td><td><a class="gec-month-link gec-month-plan" href="#gec-audit-status" aria-label="Audit keuangan, Juni 2026, bulan rencana">○</a></td><td><a class="gec-month-link gec-month-plan" href="#gec-audit-status" aria-label="Audit keuangan, Juli 2026, bulan rencana">○</a></td><td><a class="gec-month-link gec-month-plan" href="#gec-audit-status" aria-label="Audit keuangan, Agustus 2026, bulan rencana">○</a></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr><th scope="row"><a href="#gec-management-status">Manajemen proyek</a></th><td><a class="gec-month-link gec-month-plan" href="#gec-management-status" aria-label="Manajemen proyek, Mei 2026, bulan rencana">○</a></td><td><a class="gec-month-link gec-month-plan" href="#gec-management-status" aria-label="Manajemen proyek, Juni 2026, bulan rencana">○</a></td><td><a class="gec-month-link gec-month-plan" href="#gec-management-status" aria-label="Manajemen proyek, Juli 2026, bulan rencana">○</a></td><td><a class="gec-month-link gec-month-plan" href="#gec-management-status" aria-label="Manajemen proyek, Agustus 2026, bulan rencana">○</a></td><td><a class="gec-month-link gec-month-plan" href="#gec-management-status" aria-label="Manajemen proyek, September 2026, bulan rencana">○</a></td><td><a class="gec-month-link gec-month-plan" href="#gec-management-status" aria-label="Manajemen proyek, Oktober 2026, bulan rencana">○</a></td><td><a class="gec-month-link gec-month-plan" href="#gec-management-status" aria-label="Manajemen proyek, November 2026, bulan rencana">○</a></td><td><a class="gec-month-link gec-month-plan" href="#gec-management-status" aria-label="Manajemen proyek, Desember 2026, bulan rencana">○</a></td><td><a class="gec-month-link gec-month-plan" href="#gec-management-status" aria-label="Manajemen proyek, Januari 2027, bulan rencana">○</a></td><td><a class="gec-month-link gec-month-plan" href="#gec-management-status" aria-label="Manajemen proyek, Februari 2027, bulan rencana">○</a></td></tr>
         </tbody>
       </table>
     </div>
+      <details class="gec-support-status">
+      <summary>Status kegiatan pendukung · laporan Mei–Oktober 2026</summary>
+      <dl>
+        <dt id="gec-video-status">Video kampanye</dt><dd>Produksi masih berjalan pada periode laporan.</dd>
+        <dt id="gec-hosting-status">Domain dan hosting</dt><dd>Domain dan hosting telah diperpanjang. Pemantauan ketersediaan selama 12 bulan masih berjalan.</dd>
+        <dt id="gec-audit-status">Audit keuangan</dt><dd>Audit independen laporan keuangan tahun buku 2025 selesai.</dd>
+        <dt id="gec-management-status">Manajemen proyek</dt><dd>Dijadwalkan sepanjang program. Capaian bulanan belum dirinci pada halaman ini.</dd>
+      </dl>
+    </details>
   </section>
   <section class="aramco-section" aria-labelledby="gec-locations">
     <div class="aramco-section-head"><h2 id="gec-locations">Dokumentasi kegiatan</h2></div>
@@ -268,5 +286,16 @@
   </section>
 </main>
 <script src="js/navigation-v2.js?v=20260826-aramco-public-copy1"></script>
+<script>
+  function showGecSupportStatus() {
+    const target = document.getElementById(location.hash.slice(1));
+    const details = target?.closest('.gec-support-status');
+    if (!details) return;
+    details.open = true;
+    target.scrollIntoView({ block: 'nearest' });
+  }
+  window.addEventListener('hashchange', showGecSupportStatus);
+  showGecSupportStatus();
+</script>
 </body>
 </html>
