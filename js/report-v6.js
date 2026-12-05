@@ -2,6 +2,13 @@
 (function(){
   'use strict';
 
+  var administrativeFields = {
+    province:['province','provinsi','Provinsi','PROVINSI'],
+    regency:['regency','kabupaten','Kabupaten','kab_kota','KAB_KOTA'],
+    district:['district','kecamatan','Kecamatan','KECAMATAN'],
+    village:['village','desa','Desa','kelurahan','DESA_KELURAHAN']
+  };
+
   var photoLinkParams = new URLSearchParams(window.location.search);
   var simplePhotoMode = /^(photo|add-photo)$/i.test(photoLinkParams.get('type') || '') &&
     Boolean(photoLinkParams.get('layer') && photoLinkParams.get('object'));
@@ -1268,22 +1275,12 @@
     }
     var monitoringDonorInput = document.getElementById('monitoring-donor');
     if(monitoringDonorInput) monitoringDonorInput.value = selectedDonor;
-    var fieldMap = {
-      province:['province','provinsi','Provinsi','PROVINSI'],
-      regency:['regency','kabupaten','Kabupaten','kab_kota','KAB_KOTA'],
-      district:['district','kecamatan','Kecamatan','KECAMATAN'],
-      village:['village','desa','Desa','kelurahan','DESA_KELURAHAN']
-    };
     var lockToMangrovePolygon = selectedType === 'Monitoring' &&
       config.id === 'area_mangrove';
-    Object.keys(fieldMap).forEach(function(id){
+    Object.keys(administrativeFields).forEach(function(id){
       var el = document.getElementById(id);
       if(!el || (!lockToMangrovePolygon && el.value.trim())) return;
-      if(lockToMangrovePolygon) el.value = '';
-      var keys = fieldMap[id];
-      for(var k=0;k<keys.length;k++){
-        if(fp[keys[k]]){ el.value = fp[keys[k]]; break; }
-      }
+      el.value = mangroveProperty(fp,administrativeFields[id]);
     });
 
     if(selectedType === 'Perbaikan Informasi'){
@@ -3417,7 +3414,8 @@
     if(conditionLabel) conditionLabel.textContent = 'Kondisi umum otomatis *';
     ['province','regency','district','village','location-name'].forEach(function(id){
       var input = document.getElementById(id);
-      if(input) input.readOnly = true;
+      if(input) input.readOnly = id === 'location-name' ||
+        Boolean(mangroveProperty(properties,administrativeFields[id]));
     });
     var titleNode = document.getElementById('mangrove-context-title');
     var idNode = document.getElementById('mangrove-context-object-id');
