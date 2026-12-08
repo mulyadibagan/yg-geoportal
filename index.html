@@ -441,6 +441,16 @@
 <link rel="stylesheet" href="css/dashboard-years.css?v=20261113-entry3">
 <link rel="stylesheet" href="css/social-forestry-coverage.css?v=20261208-layout2">
   <script defer src="js/social-forestry-coverage.js?v=20261208-satu-sk"></script>
+  <style>
+    .climate-village-detail{margin-top:1rem;padding:1rem;border:1px solid #cbded4;border-radius:12px;background:#f1f7f3;color:#21473b}
+    .climate-village-detail summary{cursor:pointer;font-weight:750}
+    .climate-village-detail p{margin:.65rem 0}
+    .climate-village-table{overflow:auto;margin:.75rem 0;border:1px solid #d6e6dd;border-radius:8px;background:#fff}
+    .climate-village-table table{width:100%;min-width:32rem;border-collapse:collapse}
+    .climate-village-table th,.climate-village-table td{padding:.55rem .75rem;text-align:left;border-bottom:1px solid #e2ebe6}
+    .climate-village-table td{font-variant-numeric:tabular-nums}
+  </style>
+  <script defer src="js/climate-village-monitoring.js?v=20261208"></script>
 </head>
 <body>
 <header class="site-header">
@@ -614,6 +624,17 @@
     <div id="climate-dashboard-container">
       <div class="dashboard-loading">Memuat dampak iklim...</div>
     </div>
+    <details class="climate-village-detail">
+      <summary>Pemantauan hutan dan hotspot di desa cakupan</summary>
+      <p id="climate-village-status" role="status">Buka untuk memuat data per desa.</p>
+      <div class="climate-village-table" tabindex="0" role="region" aria-label="Pemantauan per desa" hidden>
+        <table>
+          <thead><tr><th scope="col">Desa</th><th scope="col" id="climate-village-loss-label">Kehilangan tutupan pohon</th><th scope="col" id="climate-village-fire-label">Hotspot tercatat</th></tr></thead>
+          <tbody id="climate-village-rows"></tbody>
+        </table>
+      </div>
+      <p>Data memakai kehilangan tutupan pohon Hansen/UMD dan arsip laporan hotspot final NASA FIRMS. Hotspot menunjukkan indikasi panas. Pengurangan emisi memerlukan pembanding dan data petak kegiatan.</p>
+    </details>
   </section>
 
 
