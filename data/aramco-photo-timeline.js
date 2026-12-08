@@ -137,6 +137,18 @@ window.YG_ARAMCO_PHOTO_TIMELINE = [
     "objectId": "MANGROVE-BURUK-BAKUL-PHASE-III-2025-001"
   },
   {
+    "id": "bb-object-phase3-2025-001-20261208",
+    "village": "Buruk Bakul",
+    "phase": "Fase 3",
+    "series": "Plot Monitoring Buruk Bakul Fase 3",
+    "date": "2026-12-08",
+    "stage": "Monitoring",
+    "imageUrl": "assets/aramco/buruk-bakul-haji-ino-2026-12-08.webp",
+    "caption": "Kondisi plot monitoring Haji Ino, Buruk Bakul Fase 3, 8 Desember 2026.",
+    "verified": true,
+    "objectId": "MANGROVE-BURUK-BAKUL-PHASE-III-2025-001"
+  },
+  {
     "id": "kp-p2-2025",
     "village": "Kelapa Pati",
     "phase": "Fase 2",
