@@ -5,22 +5,28 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Cakupan Pendampingan Perhutanan Sosial | YG GeoPortal</title>
   <link rel="stylesheet" href="css/style.css?v=20260723-revert-layout">
-  <link rel="stylesheet" href="css/social-forestry-coverage.css?v=20261208">
-  <script defer src="js/social-forestry-coverage.js?v=20261208"></script>
+  <link rel="stylesheet" href="css/social-forestry-coverage.css?v=20261208-layout2">
+  <script defer src="js/social-forestry-coverage.js?v=20261208-layout2"></script>
 </head>
 <body>
   <main class="ps-coverage-detail">
     <nav aria-label="Navigasi halaman"><a href="index.html#programme-overview">← Ringkasan Program</a></nav>
-    <h1>Cakupan Pendampingan Perhutanan Sosial</h1>
-    <p data-ps-coverage-total role="status">Memuat luas SK wilayah program aktif…</p>
-    <p>Luas SK menunjukkan wilayah kelola lembaga dampingan. Luas intervensi fisik dihitung dari petak kegiatan yang sudah diverifikasi.</p>
-    <p><a class="ps-coverage-action" href="webgis.html?layer=social_forestry_intervention_yg">Buka peta pendampingan →</a></p>
-    <div class="ps-coverage-table" tabindex="0" role="region" aria-label="Rincian wilayah program aktif">
-      <table>
-        <thead><tr><th scope="col">Wilayah dampingan</th><th scope="col">Kabupaten</th><th scope="col">Luas SK</th><th scope="col">Luas intervensi fisik terverifikasi</th></tr></thead>
-        <tbody data-ps-coverage-rows></tbody>
-      </table>
-    </div>
+    <header class="ps-coverage-hero">
+      <h1>Cakupan Pendampingan Perhutanan Sosial</h1>
+      <p>Wilayah kelola yang didampingi Yayasan Gambut dan kegiatan yang tercatat di tiap lokasi.</p>
+      <a class="ps-map-link" href="webgis.html?layer=social_forestry_intervention_yg">Buka peta pendampingan →</a>
+    </header>
+    <p class="ps-coverage-status" data-ps-coverage-total role="status">Memuat cakupan wilayah…</p>
+    <dl class="ps-coverage-stats" data-ps-coverage-stats hidden>
+      <div><dt>Luas wilayah aktif tercatat</dt><dd data-ps-hectares></dd></div>
+      <div><dt>Wilayah aktif</dt><dd data-ps-areas></dd></div>
+      <div><dt>Kabupaten</dt><dd data-ps-regencies></dd></div>
+    </dl>
+    <section aria-labelledby="ps-areas-heading">
+      <h2 id="ps-areas-heading">Wilayah dampingan</h2>
+      <div class="ps-area-grid" data-ps-coverage-rows></div>
+      <p class="ps-coverage-note">Angka luas mengikuti batas wilayah aktif yang tercatat di WebGIS. Ghimbo Pomuan mencakup 56 ha pada bagian wilayah aktif. Rekap luas petak intervensi fisik masih belum tersedia.</p>
+    </section>
   </main>
 </body>
 </html>
