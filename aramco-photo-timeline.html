@@ -8,7 +8,7 @@
   <link rel="icon" href="assets/logo-yayasan-gambut.png" />
   <link rel="stylesheet" href="css/style.css?v=20260723-revert-layout" />
   <link rel="stylesheet" href="css/navigation-v2.css?v=20260807-mobile-submenu-links1" />
-  <link rel="stylesheet" href="css/aramco-photo-timeline.css?v=20261208-photo-interval" />
+  <link rel="stylesheet" href="css/aramco-photo-timeline.css?v=20261208-series-gallery" />
 </head>
 <body>
 <header class="site-header">
@@ -48,10 +48,17 @@
   <section class="photo-note"><strong>Cara membaca</strong><p>Foto dengan Object ID yang sama otomatis berada dalam satu klaster dan siap dihubungkan ke polygon dengan ID yang sama. Perbandingan awal menampilkan foto terlama dan terbaru; pilih dua tanggal untuk mengganti foto pembanding.</p></section>
 </main>
 
+<dialog id="series-gallery" class="series-gallery" aria-labelledby="series-gallery-title">
+  <header>
+    <div><h2 id="series-gallery-title"></h2><p id="series-gallery-location"></p></div>
+    <form method="dialog"><button class="gallery-trigger" autofocus type="submit">Tutup</button></form>
+  </header>
+  <div id="series-gallery-photos" class="series-gallery-grid" tabindex="0" role="region" aria-label="Foto menurut tanggal"></div>
+</dialog>
 <dialog id="photo-lightbox" class="photo-lightbox"><button type="button" aria-label="Tutup">×</button><img alt="Dokumentasi lokasi" /><div></div></dialog>
 <script src="js/navigation-v2.js?v=20260807-mobile-submenu-links1"></script>
 <script src="data/aramco-photo-timeline.js?v=20261208-tambak-udang-2"></script>
-<script src="js/aramco-photo-timeline.js?v=20261208-photo-interval"></script>
+<script src="js/aramco-photo-timeline.js?v=20261208-series-gallery"></script>
 </body>
 </html>
 
