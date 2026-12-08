@@ -97,6 +97,7 @@ window.YG_ARAMCO_PHOTO_TIMELINE = [
     "date": "2026-12-08",
     "stage": "Monitoring",
     "imageUrl": "assets/aramco/kolam-om-ning-2026-12-08.webp",
+    "originalUrl": "https://drive.google.com/file/d/1QpxhFUNbcwmr5-QugR4RP5jOnTfUnuUv/view",
     "caption": "Kondisi mangrove di Kolam Om Ning, Buruk Bakul, 8 Desember 2026.",
     "verified": false
   },
@@ -144,6 +145,7 @@ window.YG_ARAMCO_PHOTO_TIMELINE = [
     "date": "2026-12-08",
     "stage": "Monitoring",
     "imageUrl": "assets/aramco/buruk-bakul-haji-ino-2026-12-08.webp",
+    "originalUrl": "https://drive.google.com/file/d/1w3txOjS5mbiDrbJFYZlp9_9GohV8Bpeg/view",
     "caption": "Kondisi plot monitoring Haji Ino, Buruk Bakul Fase 3, 8 Desember 2026.",
     "verified": true,
     "objectId": "MANGROVE-BURUK-BAKUL-PHASE-III-2025-001"
