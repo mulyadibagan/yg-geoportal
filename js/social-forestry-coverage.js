@@ -12,6 +12,9 @@
   }
 
   try {
+    const villageAreasRequest = rows
+      ? fetch('data/social-forestry-village-areas.json').then(response => response.ok ? response.json() : null).catch(() => null)
+      : Promise.resolve(null);
     const response = await fetch('data/social-forestry-intervention-yg.geojson');
     if (!response.ok) throw new Error('Data pendampingan tidak tersedia');
     const data = await response.json();
@@ -50,6 +53,7 @@
       : areas.length + ' SK pendampingan · luas belum tercatat';
     if (!rows) return;
 
+    const villageData = await villageAreasRequest;
     const regencies = new Set(areas.map(area => area.NAMA_KAB).filter(Boolean));
     document.querySelector('[data-ps-hectares]').textContent = areaLabel;
     document.querySelector('[data-ps-areas]').textContent = areas.length;
@@ -66,6 +70,13 @@
         ? number.format(Number(area.L_IUPHKM)) + ' ha'
         : 'Belum tercatat';
       metadata.append(element('dt', 'Luas tercatat dalam SK'), element('dd', label));
+      const villages = villageData?.locations?.[area.YG_PS_ID] || [];
+      for (const village of villages) {
+        metadata.append(
+          element('dt', 'Luas Desa ' + village.name),
+          element('dd', number.format(village.areaHa) + ' ha')
+        );
+      }
       if (area.NO_IUPHKM) metadata.append(element('dt', 'Nomor SK'), element('dd', area.NO_IUPHKM));
       card.append(
         element('h3', area.NAMA_HKM),
