@@ -586,6 +586,37 @@
     });
   }
 
+  function interventionVillageArea(features) {
+    const radians = Math.PI / 180;
+    const earthRadius = 6378137;
+    const villages = new Map();
+
+    function ringArea(ring) {
+      const radiansSum = ring.reduce((sum, point, index) => {
+        const next = ring[(index + 1) % ring.length];
+        return sum + (next[0] - point[0]) * radians *
+          (2 + Math.sin(point[1] * radians) + Math.sin(next[1] * radians));
+      }, 0);
+      return Math.abs(radiansSum * earthRadius ** 2 / 2);
+    }
+
+    for (const feature of features) {
+      if (layerIdOf(feature) !== "desa_intervensi" || !feature.geometry) continue;
+      const { type, coordinates } = feature.geometry;
+      if (type !== "Polygon" && type !== "MultiPolygon") continue;
+      const props = feature.properties || {};
+      const village = firstValue(props, ["WADMKD", "NAMOBJ", "Desa"]);
+      if (!village) continue;
+      const key = [village, props.WADMKC, props.WADMKK].join("|").toLowerCase();
+      const polygons = type === "MultiPolygon" ? coordinates : [coordinates];
+      const squareMetres = polygons.reduce((sum, [outer, ...holes]) =>
+        sum + (outer ? Math.max(0, ringArea(outer) -
+          holes.reduce((holeArea, ring) => holeArea + ringArea(ring), 0)) : 0), 0);
+      if (squareMetres > 0) villages.set(key, Math.max(squareMetres, villages.get(key) || 0));
+    }
+    return [...villages.values()].reduce((sum, area) => sum + area, 0) / 10000;
+  }
+
   function programOf(props, layerId) {
     if (layerId === "desa_intervensi") return "";
 
@@ -1769,6 +1800,11 @@
     }
     setMetric("dash-regencies", regencies.size);
     setMetric("dash-villages", villages.size);
+    const villageAreaNode = document.getElementById("dash-village-area");
+    const villageArea = interventionVillageArea(active);
+    if (villageAreaNode && villageArea > 0) {
+      villageAreaNode.textContent = formatNumber(villageArea, 2) + " ha luas administrasi";
+    }
 
     const displayMetric = (value, suffix = "", digits = 0) =>
       Number(value) > 0 ? formatNumber(value, digits) + suffix : "Data belum tersedia";
