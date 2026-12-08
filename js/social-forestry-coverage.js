@@ -73,6 +73,16 @@
         element('p', area.Intervensi_YG || 'Kegiatan belum tercatat.'),
         metadata
       );
+      const decree = area.NO_IUPHKM || area.PROFILE_KEY;
+      if (decree) {
+        const mapLink = element('a', 'Lihat di peta →', 'ps-map-link');
+        mapLink.href = 'webgis.html?' + new URLSearchParams({
+          layer: 'social_forestry_intervention_yg',
+          sk: decree
+        });
+        mapLink.setAttribute('aria-label', 'Lihat ' + area.NAMA_HKM + ' di peta');
+        card.append(mapLink);
+      }
       rows.append(card);
     }
   } catch {

@@ -3243,9 +3243,21 @@ L.control.scale({
     return true;
   }
 
+  function socialForestryDecreeBounds(layer, decree) {
+    const bounds = L.latLngBounds([]);
+    const key = decree.trim().toLowerCase();
+    layer.eachLayer(part => {
+      const props = part.feature && part.feature.properties || {};
+      const id = String(props.NO_IUPHKM || props.PROFILE_KEY || "").trim().toLowerCase();
+      if (id === key && typeof part.getBounds === "function") bounds.extend(part.getBounds());
+    });
+    return bounds;
+  }
+
   async function applyInitialDashboardLink() {
     const params = new URLSearchParams(window.location.search);
     const objectId = String(params.get("object") || "").trim();
+    const decree = String(params.get("sk") || "").trim();
     const layerId = String(params.get("layer") || "").trim();
     const layerIds = String(params.get("layers") || "")
       .split(",").map(value => value.trim()).filter(Boolean);
@@ -3259,7 +3271,11 @@ L.control.scale({
         if (referenceLayer && !map.hasLayer(referenceLayer)) referenceLayer.addTo(map);
         const checkbox = document.getElementById("layer-" + layerId);
         if (checkbox) checkbox.checked = true;
-        const bounds = referenceLayer && referenceLayer.getBounds();
+        let bounds = referenceLayer && referenceLayer.getBounds();
+        if (referenceLayer && layerId === "social_forestry_intervention_yg" && decree) {
+          const decreeBounds = socialForestryDecreeBounds(referenceLayer, decree);
+          if (decreeBounds.isValid()) bounds = decreeBounds;
+        }
         if (bounds && bounds.isValid()) {
           map.fitBounds(bounds, { padding: [30, 30], maxZoom: 17 });
         }
