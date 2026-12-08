@@ -15,19 +15,39 @@
     const response = await fetch('data/social-forestry-intervention-yg.geojson');
     if (!response.ok) throw new Error('Data pendampingan tidak tersedia');
     const data = await response.json();
-    const active = new Map();
+    const groups = new Map();
     for (const { properties: area } of data.features) {
       const id = area.NO_IUPHKM || area.PROFILE_KEY || area.YG_PS_ID;
-      if (area.Status_Program === 'Aktif' && id) active.set(id, area);
+      if (!id) continue;
+      const key = id.trim().toLowerCase();
+      if (!groups.has(key)) groups.set(key, new Map());
+      groups.get(key).set(area.YG_PS_ID || key, area);
     }
-    const areas = [...active.values()].sort((a, b) =>
+
+    const areas = [...groups.values()].flatMap(group => {
+      const parts = [...group.values()];
+      const active = parts.filter(area => area.Status_Program === 'Aktif');
+      if (!active.length) return [];
+      const primary = active[0];
+      const names = [...new Set(parts.map(area => area.NAMA_HKM))];
+      const name = names.every(value => value.startsWith('Hutan Adat '))
+        ? 'Hutan Adat ' + names.map(value => value.slice('Hutan Adat '.length)).join(' dan ')
+        : names.join(' dan ');
+      return [{
+        ...primary,
+        NAMA_HKM: name,
+        L_IUPHKM: parts.reduce((sum, area) =>
+          sum + (Number(area.L_IUPHKM) > 0 ? Number(area.L_IUPHKM) : 0), 0),
+        Intervensi_YG: [...new Set(active.map(area => area.Intervensi_YG).filter(Boolean))].join(' ')
+      }];
+    }).sort((a, b) =>
       a.NAMA_KAB.localeCompare(b.NAMA_KAB, 'id') || a.NAMA_HKM.localeCompare(b.NAMA_HKM, 'id'));
     const knownAreas = areas.filter(area => Number(area.L_IUPHKM) > 0);
     const hectares = knownAreas.reduce((sum, area) => sum + Number(area.L_IUPHKM), 0);
     const areaLabel = knownAreas.length ? number.format(hectares) + ' ha' : 'Belum tercatat';
     total.textContent = knownAreas.length
-      ? areaLabel + ' luas tercatat · ' + areas.length + ' wilayah aktif'
-      : areas.length + ' wilayah aktif · luas belum tercatat';
+      ? areaLabel + ' luas SK · ' + areas.length + ' SK pendampingan'
+      : areas.length + ' SK pendampingan · luas belum tercatat';
     if (!rows) return;
 
     const regencies = new Set(areas.map(area => area.NAMA_KAB).filter(Boolean));
@@ -45,7 +65,7 @@
       const label = Number(area.L_IUPHKM) > 0
         ? number.format(Number(area.L_IUPHKM)) + ' ha'
         : 'Belum tercatat';
-      metadata.append(element('dt', 'Luas wilayah tercatat'), element('dd', label));
+      metadata.append(element('dt', 'Luas tercatat dalam SK'), element('dd', label));
       if (area.NO_IUPHKM) metadata.append(element('dt', 'Nomor SK'), element('dd', area.NO_IUPHKM));
       card.append(
         element('h3', area.NAMA_HKM),
