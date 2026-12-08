@@ -90,6 +90,17 @@ window.YG_ARAMCO_PHOTO_TIMELINE = [
     "verified": false
   },
   {
+    "id": "bb-kolam-2026-12-08",
+    "village": "Buruk Bakul",
+    "phase": "Fase 1",
+    "series": "Kolam Om Ning",
+    "date": "2026-12-08",
+    "stage": "Monitoring",
+    "imageUrl": "assets/aramco/kolam-om-ning-2026-12-08.webp",
+    "caption": "Kondisi mangrove di Kolam Om Ning, Buruk Bakul, 8 Desember 2026.",
+    "verified": false
+  },
+  {
     "id": "bb-p2-2025a",
     "village": "Buruk Bakul",
     "phase": "Fase 2",
