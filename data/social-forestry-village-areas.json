@@ -1,0 +1,46 @@
+{
+  "source": "data/desa_intervensi.geojson",
+  "delineationYear": 2018,
+  "locations": {
+    "YG-PS-DAYUN": [
+      {
+        "name": "Dayun",
+        "regency": "Siak",
+        "areaHa": 80000.61
+      }
+    ],
+    "YG-PS-SIARANG-ARANG": [
+      {
+        "name": "Siarang-Arang",
+        "regency": "Rokan Hilir",
+        "areaHa": 15985.58
+      }
+    ],
+    "YG-PS-TELUK-PIYAI-PESISIR": [
+      {
+        "name": "Teluk Piyai Pesisir",
+        "regency": "Rokan Hilir",
+        "areaHa": 12518.02
+      }
+    ],
+    "YG-PS-IMBO-PUTUIH": [
+      {
+        "name": "Petapahan",
+        "regency": "Kampar",
+        "areaHa": 34115.58
+      }
+    ],
+    "YG-PS-GHIMBO-POMUAN": [
+      {
+        "name": "Koto Perambahan",
+        "regency": "Kampar",
+        "areaHa": 2092.1
+      },
+      {
+        "name": "Tanjungbungo",
+        "regency": "Kampar",
+        "areaHa": 1795.28
+      }
+    ]
+  }
+}
