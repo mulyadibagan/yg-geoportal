@@ -138,6 +138,19 @@ window.YG_ARAMCO_PHOTO_TIMELINE = [
     "objectId": "MANGROVE-BURUK-BAKUL-PHASE-II-2024-001"
   },
   {
+    "id": "bb-p2-2026-12-08",
+    "village": "Buruk Bakul",
+    "phase": "Fase 2",
+    "series": "Area Penanaman Fase 2",
+    "date": "2026-12-08",
+    "stage": "Monitoring",
+    "imageUrl": "assets/aramco/buruk-bakul-fase2-2026-12-08.webp",
+    "originalUrl": "https://drive.google.com/file/d/1gNF-6UNmos7UDUVxGQwoQDCMYT0xw-y5/view",
+    "caption": "Kondisi mangrove di area penanaman Buruk Bakul Fase 2 pada 8 Desember 2026.",
+    "verified": true,
+    "objectId": "MANGROVE-BURUK-BAKUL-PHASE-II-2024-001"
+  },
+  {
     "id": "bb-object-phase3-2025-001-20260716",
     "village": "Buruk Bakul",
     "phase": "Fase 3",
