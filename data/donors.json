@@ -42,7 +42,7 @@
     "indicators": [
       {
         "label": "Pohon mangrove ditanam",
-        "value": "44.125",
+        "value": "44.105",
         "progress": 100
       },
       {
@@ -328,10 +328,10 @@
           "rehabilitationAreaHa": 9,
           "mangroveTrees": 18000,
           "mangroveTreesByVillage": {
-            "Buruk Bakul": 4200,
+            "Buruk Bakul": 4100,
             "Kelapa Pati": 6270,
             "Sepahat": 4000,
-            "Tanjung Kuras": 4010
+            "Tanjung Kuras": 4090
           },
           "rehabilitationAreaByVillage": {
             "Buruk Bakul": 2.08,
@@ -392,9 +392,9 @@
               {
                 "id": "ACT-ARAMCO-P3-REH-BB",
                 "name": "Mangrove rehabilitation in Buruk Bakul",
-                "indicator": "Target 4,000 seedlings · realized 4,200 seedlings · Completed",
+                "indicator": "Target 4,000 seedlings · realized 4,100 seedlings · Completed",
                 "target": 4000,
-                "realization": 4200,
+                "realization": 4100,
                 "unit": "seedlings"
               },
               {
@@ -416,9 +416,9 @@
               {
                 "id": "ACT-ARAMCO-P3-REH-TK",
                 "name": "Mangrove rehabilitation in Tanjung Kuras",
-                "indicator": "Target 4,000 seedlings · realized 4,010 seedlings · Completed",
+                "indicator": "Target 4,000 seedlings · realized 4,090 seedlings · Completed",
                 "target": 4000,
-                "realization": 4010,
+                "realization": 4090,
                 "unit": "seedlings"
               }
             ]
@@ -568,7 +568,7 @@
           }
         ],
         "realization": {
-          "mangroveTrees": 18480,
+          "mangroveTrees": 18460,
           "rehabilitationAreaHa": 8.6658
         },
         "reconciliationSource": "data/aramco-phase3-final.json"
@@ -642,14 +642,14 @@
         "programmeId": "PRG-ARAMCO-PHASE-03",
         "indicatorId": "ACT-ARAMCO-P3-REH-BB",
         "evidenceType": "Evidence Nonspasial",
-        "evidenceTitle": "Buruk Bakul — 4200 / 4000 seedlings",
+        "evidenceTitle": "Buruk Bakul — 4100 / 4000 seedlings",
         "evidenceUrl": "aramco-phase3-map.html?village=Buruk%20Bakul",
         "verificationBasis": "Verified records and final-report reconciliation",
         "note": "Completed; replacement planting excluded from establishment total.",
         "access": "public",
         "staffOnly": false,
-        "verifiedAt": "2026-11-04",
-        "verifiedAtLabel": "4 November 2026"
+        "verifiedAt": "2026-12-08",
+        "verifiedAtLabel": "8 Desember 2026"
       },
       {
         "evidenceId": "ARAMCO-P3-Kelapa Pati",
@@ -663,8 +663,8 @@
         "note": "Completed; replacement planting excluded from establishment total.",
         "access": "public",
         "staffOnly": false,
-        "verifiedAt": "2026-11-04",
-        "verifiedAtLabel": "4 November 2026"
+        "verifiedAt": "2026-12-08",
+        "verifiedAtLabel": "8 Desember 2026"
       },
       {
         "evidenceId": "ARAMCO-P3-Sepahat",
@@ -678,8 +678,8 @@
         "note": "Completed; replacement planting excluded from establishment total.",
         "access": "public",
         "staffOnly": false,
-        "verifiedAt": "2026-11-04",
-        "verifiedAtLabel": "4 November 2026"
+        "verifiedAt": "2026-12-08",
+        "verifiedAtLabel": "8 Desember 2026"
       },
       {
         "evidenceId": "MANGROVE-TANJUNG-KURAS-PHASE-III-2026-001",
@@ -687,14 +687,14 @@
         "programmeId": "PRG-ARAMCO-PHASE-03",
         "indicatorId": "ACT-ARAMCO-P3-REH-TK",
         "evidenceType": "Evidence Nonspasial",
-        "evidenceTitle": "Tanjung Kuras — 4010 / 4000 seedlings",
+        "evidenceTitle": "Tanjung Kuras — 4090 / 4000 seedlings",
         "evidenceUrl": "aramco-phase3-map.html?village=Tanjung%20Kuras",
         "verificationBasis": "Verified records and final-report reconciliation",
         "note": "Completed; replacement planting excluded from establishment total.",
         "access": "public",
         "staffOnly": false,
-        "verifiedAt": "2026-11-04",
-        "verifiedAtLabel": "4 November 2026"
+        "verifiedAt": "2026-12-08",
+        "verifiedAtLabel": "8 Desember 2026"
       },
       {
         "evidenceId": "CB-2026-007",

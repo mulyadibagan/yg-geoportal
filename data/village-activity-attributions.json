@@ -711,6 +711,66 @@
       "source": "https://webgisyg.id/webgis.html?layer=kopi&object=KOPI-MEREMPAN-2024-001",
       "confirmedAt": "2026-11-12",
       "basis": "Konfirmasi langsung pemilik data untuk daftar 10.500 kopi: Merempan 100 tanaman didukung YG; lima lokasi lainnya, total 10.400, didukung GEC. Jumlah, riwayat penanaman, dan geometri tidak diubah."
+    },
+    {
+      "evidenceId": "MANGROVE-TANJUNG-KURAS-2026-001",
+      "donor": "Aramco Asia Singapore",
+      "phase": "Fase 3",
+      "programmeId": "PRG-ARAMCO-PHASE-03",
+      "source": "https://drive.google.com/file/d/1MdaMKhdu5DnGG7ufxi6gx-0Bld7sTdWF/view",
+      "plantingInventory": {
+        "id": "TANJUNG-KURAS-ARAMCO-P3-FINAL",
+        "category": "mangrove",
+        "total": 4090,
+        "note": "Total lima kegiatan Tanjung Kuras, termasuk 180 bibit pada 6 Juli.",
+        "basis": "Final Report Aramco Phase III, Desember 2026.",
+        "reviewedAt": "2026-12-08"
+      }
+    },
+    {
+      "evidenceId": "MANGROVE-TANJUNG-KURAS-PHASE-III-2026-001",
+      "donor": "Aramco Asia Singapore",
+      "phase": "Fase 3",
+      "programmeId": "PRG-ARAMCO-PHASE-03",
+      "source": "https://drive.google.com/file/d/1MdaMKhdu5DnGG7ufxi6gx-0Bld7sTdWF/view",
+      "plantingInventory": {
+        "id": "TANJUNG-KURAS-ARAMCO-P3-FINAL",
+        "category": "mangrove",
+        "total": 4090,
+        "note": "Alias lokasi untuk total lima kegiatan Tanjung Kuras.",
+        "basis": "Final Report Aramco Phase III, Desember 2026.",
+        "reviewedAt": "2026-12-08"
+      }
+    },
+    {
+      "evidenceId": "YG-20260829-144847-315",
+      "donor": "Aramco Asia Singapore",
+      "phase": "Fase 3",
+      "programmeId": "PRG-ARAMCO-PHASE-03",
+      "source": "https://drive.google.com/file/d/1MdaMKhdu5DnGG7ufxi6gx-0Bld7sTdWF/view",
+      "plantingInventory": {
+        "id": "TANJUNG-KURAS-ARAMCO-P3-FINAL",
+        "category": "mangrove",
+        "total": 4090,
+        "note": "Kegiatan 6 Juli (180 bibit) sudah termasuk dalam total 4.090 bibit.",
+        "basis": "Final Report Aramco Phase III, Desember 2026.",
+        "reviewedAt": "2026-12-08"
+      }
+    },
+    {
+      "evidenceId": "YG-20260725-213658-266",
+      "donor": "Aramco Asia Singapore",
+      "phase": "Fase 3",
+      "programmeId": "PRG-ARAMCO-PHASE-03",
+      "source": "https://drive.google.com/file/d/1MdaMKhdu5DnGG7ufxi6gx-0Bld7sTdWF/view",
+      "plantingInventory": {
+        "id": "BURUK-BAKUL-ARAMCO-P3-SDN017",
+        "category": "mangrove",
+        "total": 100,
+        "note": "Realisasi tanam SDN 017 adalah 100 bibit. Tiga polygon utama mencakup 4.000 bibit.",
+        "basis": "Final Report Aramco Phase III, Desember 2026.",
+        "reviewedAt": "2026-12-08"
+      }
     }
   ]
 }

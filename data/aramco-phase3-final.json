@@ -1,25 +1,25 @@
 {
   "schema": "aramco-phase3-final-v1",
   "asOf": "2026-10-28",
-  "reviewedAt": "2026-11-04",
+  "reviewedAt": "2026-12-08",
   "source": {
-    "title": "YG Aramco Phase III Final Report 2025–2026 — working draft",
-    "url": "https://docs.google.com/document/d/14yiOMDsnpZ3T0ZFnSye38ATEdumKaMjV/edit",
+    "title": "Final Report Aramco Phase III (July 2025–December 2026), 2 December 2026",
+    "url": "https://drive.google.com/file/d/1MdaMKhdu5DnGG7ufxi6gx-0Bld7sTdWF/view",
     "submissionStatus": "In preparation / being finalized"
   },
   "audit": {
-    "previousTanjungKuras": 3627,
-    "previousSubtotal": 3727,
-    "discrepancy": 100,
-    "cause": "Stale source-data subtotal in donors.json; not a missing map filter. The five dated planting records in the reviewed report sum to 3727.",
-    "reviewBasis": "Final report and explicit director reconciliation instruction, 3 November 2026."
+    "previousInventoryTanjungKuras": 4210,
+    "previousProgrammeTanjungKuras": 4010,
+    "previousProgrammeBurukBakul": 4200,
+    "cause": "The July planting is included in the final Tanjung Kuras total and must not be added again. Buruk Bakul reports 100 realized seedlings at the school event, included in the village total.",
+    "reviewBasis": "Final Report Aramco Phase III, December 2026."
   },
   "villages": [
     {
       "name": "Buruk Bakul",
       "target": 4000,
-      "establishmentTrees": 4200,
-      "includedEventTrees": 200
+      "establishmentTrees": 4100,
+      "includedEventTrees": 100
     },
     {
       "name": "Kelapa Pati",
@@ -45,12 +45,6 @@
           "kind": "establishment"
         },
         {
-          "id": "ARAMCO-P3-TK-2026-05-10",
-          "date": "2026-05-10",
-          "seedlings": 1200,
-          "kind": "establishment"
-        },
-        {
           "id": "ARAMCO-P3-TK-2026-07-06",
           "date": "2026-07-06",
           "seedlings": 180,
@@ -59,19 +53,19 @@
         {
           "id": "ARAMCO-P3-TK-2026-08-10",
           "date": "2026-08-10",
-          "seedlings": 1027,
+          "seedlings": 1227,
           "kind": "establishment"
         },
         {
           "id": "ARAMCO-P3-TK-2026-08-20",
           "date": "2026-08-20",
-          "seedlings": 120,
+          "seedlings": 200,
           "kind": "establishment"
         },
         {
           "id": "ARAMCO-P3-TK-2026-10-28",
           "date": "2026-10-28",
-          "seedlings": 283,
+          "seedlings": 1283,
           "kind": "establishment"
         }
       ]
@@ -82,7 +76,7 @@
     "title": "Mangrove Planting – Tanjung Kuras – 28 October 2026",
     "date": "2026-10-28",
     "location": "Mangrove Planting Area, Tanjung Kuras Village, Sungai Apit Sub-district, Siak Regency",
-    "seedlings": 283,
+    "seedlings": 1283,
     "participants": {
       "total": 7,
       "men": 6,
@@ -102,7 +96,7 @@
         }
       ]
     },
-    "description": "On 28 October 2026, an additional 283 mangrove seedlings were planted in the mangrove rehabilitation area of Tanjung Kuras Village, Sungai Apit Sub-district, Siak Regency. The activity involved seven participants, comprising four Yayasan Gambut representatives (three men and one woman) and three male members of the BELATRAM Group. This activity brought cumulative Phase III planting in Tanjung Kuras to 4,010 seedlings, completing and slightly exceeding the 4,000-tree target.",
+    "description": "On 28 October 2026, an additional 1,283 mangrove seedlings were planted in the mangrove rehabilitation area of Tanjung Kuras Village, Sungai Apit Sub-district, Siak Regency. The activity involved seven participants, comprising four Yayasan Gambut representatives (three men and one woman) and three male members of the BELATRAM Group. This activity brought cumulative Phase III planting in Tanjung Kuras to 4,090 seedlings, completing and slightly exceeding the 4,000-tree target.",
     "photos": [
       "https://webgisyg.id/assets/aramco/tanjung-kuras-20261028-01.png",
       "https://webgisyg.id/assets/aramco/tanjung-kuras-20261028-02.png"
@@ -134,7 +128,7 @@
   },
   "monitoring": {
     "period": "10 & 29 August 2026",
-    "note": "Monitoring results from August 2026 relate to planting established before the additional 283 seedlings planted on 28 October 2026. The October planting cohort requires subsequent monitoring and should not be included in the August survival calculation.",
+    "note": "Monitoring results from August 2026 relate to planting established before the additional 1,283 seedlings planted on 28 October 2026. The October planting cohort requires subsequent monitoring and should not be included in the August survival calculation.",
     "cohortStatus": "28 October 2026 planting cohort — monitoring pending",
     "verifiedRecords": [
       {
