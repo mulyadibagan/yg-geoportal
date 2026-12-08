@@ -146,7 +146,11 @@ for (const row of raw) {
   });
 }
 console.log(`[FILTER] raw=${raw.length}; high=${highConfidenceRows}; dated=${datedRows}; insideRiau=${riauRows}; unique=${detections.length}`);
-if (!detections.length) throw new Error("Tidak ada deteksi yang lolos filter Riau; snapshot kosong tidak diterbitkan.");
+if (GEOJSON_ARCHIVE && (archiveCoverage?.sourceStatus !== "complete" || !archiveCoverage.start || !archiveCoverage.end || archiveCoverage.start > iso(start) || archiveCoverage.end < iso(end))) throw new Error("Archive does not cover the complete reporting month");
+const completeArchiveWithProvenance = GEOJSON_ARCHIVE && archiveCoverage?.provenance?.length > 0;
+if (!detections.length && (!completeArchiveWithProvenance || !datedRows || !boundsOf(provinceGeometry))) {
+  throw new Error("Laporan nol deteksi memerlukan arsip bulanan lengkap dan batas Riau yang valid.");
+}
 
 const dailyMap = new Map(), villageMap = new Map(), regencies = new Set();
 for (const item of detections) {
@@ -161,7 +165,6 @@ for (const item of detections) {
 const daily = [];
 for (let cursor = new Date(start); cursor <= end; cursor = new Date(cursor.getTime() + 86400000)) daily.push({ date: iso(cursor), hotspots: dailyMap.get(iso(cursor)) || 0 });
 const villageRows = [...villageMap.values()].map((x) => ({ ...x, detectionDays: x.dates.size, dates: undefined })).sort((a, b) => b.hotspots - a.hotspots || a.village.localeCompare(b.village));
-if (GEOJSON_ARCHIVE && (archiveCoverage?.sourceStatus !== "complete" || !archiveCoverage.start || !archiveCoverage.end || archiveCoverage.start > iso(start) || archiveCoverage.end < iso(end))) throw new Error("Archive does not cover the complete reporting month");
 const report = {
   schemaVersion: 2, month: MONTH, period: { start: iso(start), end: iso(end) }, province: "Riau",
   status: "final",

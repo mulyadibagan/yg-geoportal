@@ -8,7 +8,7 @@ const names = (await readdir(dir)).filter((name) => /^\d{4}-\d{2}\.json$/.test(n
 const reports = [];
 for (const name of names) {
   const report = JSON.parse(await readFile(path.join(dir, name), "utf8"));
-  if (!report?.month || !Number(report?.summary?.hotspots)) continue;
+  if (!report?.month || !Number.isInteger(report?.summary?.hotspots) || report.summary.hotspots < 0) continue;
   reports.push({ month: report.month, status: report.status || "final", period: report.period, generatedAt: report.generatedAt, summary: report.summary, href: `fire-monthly-report.html?month=${report.month}`, data: `data/fire-monthly/${report.month}.json` });
 }
 await writeFile(path.join(dir, "index.json"), `${JSON.stringify({ schemaVersion: 1, updatedAt: new Date().toISOString(), latest: reports[0]?.month || null, retention: { rawArchiveMonths: 60, finalReports: "permanent" }, reports }, null, 2)}\n`, "utf8");
