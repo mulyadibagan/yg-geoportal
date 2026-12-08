@@ -1,0 +1,181 @@
+{
+  "schemaVersion": 2,
+  "month": "2026-11",
+  "period": {
+    "start": "2026-11-01",
+    "end": "2026-11-30"
+  },
+  "province": "Riau",
+  "status": "final",
+  "coverage": {
+    "start": "2026-11-01",
+    "end": "2026-11-30",
+    "sourceStatus": "complete",
+    "provenance": [
+      {
+        "snapshot": "67b51122108c075a13d2dcee29f149c64057aa9b",
+        "generatedAt": "2026-12-08T03:33:18.890Z",
+        "coverageStart": "2026-11-09",
+        "coverageEnd": "2026-12-08",
+        "providers": [
+          "MODIS_NRT",
+          "VIIRS_SNPP_NRT",
+          "VIIRS_NOAA20_NRT",
+          "VIIRS_NOAA21_NRT"
+        ]
+      },
+      {
+        "snapshot": "dcc95a9d5ac05e4c8cf62cf86ff58a361e3da01b",
+        "generatedAt": "2026-11-30T23:21:36.331Z",
+        "coverageStart": "2026-11-01",
+        "coverageEnd": "2026-11-30",
+        "providers": [
+          "MODIS_NRT",
+          "VIIRS_SNPP_NRT",
+          "VIIRS_NOAA20_NRT",
+          "VIIRS_NOAA21_NRT"
+        ]
+      }
+    ]
+  },
+  "generatedAt": "2026-12-08T09:06:11.486Z",
+  "source": "NASA FIRMS",
+  "sources": [
+    "Terra",
+    "N",
+    "N20",
+    "N21",
+    "Aqua"
+  ],
+  "methodology": "Deteksi kategori high confidence di dalam polygon Provinsi Riau; pencocokan batas administrasi desa dilakukan secara spasial.",
+  "disclaimer": "Lokasi hotspot dan kecocokan batas administrasi bukan bukti penyebab kebakaran maupun tanggung jawab pihak tertentu.",
+  "summary": {
+    "hotspots": 0,
+    "villages": 0,
+    "regencies": 0
+  },
+  "daily": [
+    {
+      "date": "2026-11-01",
+      "hotspots": 0
+    },
+    {
+      "date": "2026-11-02",
+      "hotspots": 0
+    },
+    {
+      "date": "2026-11-03",
+      "hotspots": 0
+    },
+    {
+      "date": "2026-11-04",
+      "hotspots": 0
+    },
+    {
+      "date": "2026-11-05",
+      "hotspots": 0
+    },
+    {
+      "date": "2026-11-06",
+      "hotspots": 0
+    },
+    {
+      "date": "2026-11-07",
+      "hotspots": 0
+    },
+    {
+      "date": "2026-11-08",
+      "hotspots": 0
+    },
+    {
+      "date": "2026-11-09",
+      "hotspots": 0
+    },
+    {
+      "date": "2026-11-10",
+      "hotspots": 0
+    },
+    {
+      "date": "2026-11-11",
+      "hotspots": 0
+    },
+    {
+      "date": "2026-11-12",
+      "hotspots": 0
+    },
+    {
+      "date": "2026-11-13",
+      "hotspots": 0
+    },
+    {
+      "date": "2026-11-14",
+      "hotspots": 0
+    },
+    {
+      "date": "2026-11-15",
+      "hotspots": 0
+    },
+    {
+      "date": "2026-11-16",
+      "hotspots": 0
+    },
+    {
+      "date": "2026-11-17",
+      "hotspots": 0
+    },
+    {
+      "date": "2026-11-18",
+      "hotspots": 0
+    },
+    {
+      "date": "2026-11-19",
+      "hotspots": 0
+    },
+    {
+      "date": "2026-11-20",
+      "hotspots": 0
+    },
+    {
+      "date": "2026-11-21",
+      "hotspots": 0
+    },
+    {
+      "date": "2026-11-22",
+      "hotspots": 0
+    },
+    {
+      "date": "2026-11-23",
+      "hotspots": 0
+    },
+    {
+      "date": "2026-11-24",
+      "hotspots": 0
+    },
+    {
+      "date": "2026-11-25",
+      "hotspots": 0
+    },
+    {
+      "date": "2026-11-26",
+      "hotspots": 0
+    },
+    {
+      "date": "2026-11-27",
+      "hotspots": 0
+    },
+    {
+      "date": "2026-11-28",
+      "hotspots": 0
+    },
+    {
+      "date": "2026-11-29",
+      "hotspots": 0
+    },
+    {
+      "date": "2026-11-30",
+      "hotspots": 0
+    }
+  ],
+  "villages": [],
+  "hotspots": []
+}
