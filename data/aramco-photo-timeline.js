@@ -29,7 +29,19 @@ window.YG_ARAMCO_PHOTO_TIMELINE = [
     "date": "2026-02-26",
     "stage": "Monitoring",
     "fileId": "1SxVoLZtfSjqSkQQX_7GLKVFZkLb-hRyL",
-    "caption": "Dokumentasi terbaru area tambak",
+    "caption": "Dokumentasi area tambak pada 26 Februari 2026",
+    "verified": false
+  },
+  {
+    "id": "bb-tambak-2026-12-08",
+    "village": "Buruk Bakul",
+    "phase": "Fase 1",
+    "series": "Tambak",
+    "date": "2026-12-08",
+    "stage": "Monitoring",
+    "imageUrl": "assets/aramco/buruk-bakul-tambak-fase1-2026-12-08.webp",
+    "originalUrl": "https://drive.google.com/file/d/15P7EMtklgysvKR07WA7UAW01JgzJYBYl/view",
+    "caption": "Kondisi mangrove di area Tambak, Buruk Bakul Fase 1, pada 8 Desember 2026.",
     "verified": false
   },
   {
