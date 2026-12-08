@@ -47,22 +47,71 @@
       "target": "Verifikasi awal kelas Gold dan matriks kesenjangan"
     },
     {
-      "title": "Penyusunan dan validasi awal Business Plan",
+      "title": "Targeted Coaching 1 – Perhutanan Sosial, KUPS, dan KPI Gold",
       "months": [
-        1,
         2
       ],
       "progress": {
-        "1": {
-          "status": "in_progress",
-          "evidence": "#business-plan-cba"
-        },
         "2": {
           "status": "completed",
-          "evidence": "#business-plan-cba"
+          "evidence": "#capaian-coaching-1"
         }
       },
-      "code": "3.4.1"
+      "code": "1.2.1"
+    },
+    {
+      "title": "Targeted Coaching 2 – Gambut dan praktik tanpa bakar",
+      "months": [
+        3
+      ],
+      "code": "1.2.2"
+    },
+    {
+      "title": "Targeted Coaching 3 – Administrasi, pembukuan, stok, dan keuangan",
+      "months": [
+        4
+      ],
+      "code": "1.2.3"
+    },
+    {
+      "title": "Targeted Coaching 4 – Mutu, higiene, kemasan, dan legalitas",
+      "months": [
+        6
+      ],
+      "code": "1.2.4"
+    },
+    {
+      "title": "Targeted Coaching 5 – HPP, manajemen usaha, pemasaran, dan buyer engagement",
+      "months": [
+        8
+      ],
+      "code": "1.2.5"
+    },
+    {
+      "title": "Pendampingan Fasdes",
+      "months": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "code": "1.3.1"
+    },
+    {
+      "title": "Asesmen akhir tingkat kemandirian KUPS",
+      "months": [
+        12
+      ],
+      "code": "1.1.2",
+      "target": "Asesmen akhir tingkat kemandirian KUPS"
     },
     {
       "title": "Pemetaan dan register digital kebun nanas",
@@ -97,24 +146,33 @@
       "code": "2.1.2"
     },
     {
-      "title": "Targeted Coaching 1 – Perhutanan Sosial, KUPS, dan KPI Gold",
+      "title": "Supervisi teknis dan monitoring kebun",
       "months": [
+        3,
+        6,
+        9,
+        12
+      ],
+      "code": "2.2.1",
+      "target": "Target: 4 kali supervisi dan pemantauan"
+    },
+    {
+      "title": "Penyusunan dan validasi awal Business Plan",
+      "months": [
+        1,
         2
       ],
       "progress": {
+        "1": {
+          "status": "in_progress",
+          "evidence": "#business-plan-cba"
+        },
         "2": {
           "status": "completed",
-          "evidence": "#capaian-coaching-1"
+          "evidence": "#business-plan-cba"
         }
       },
-      "code": "1.2.1"
-    },
-    {
-      "title": "Targeted Coaching 2 – Gambut dan praktik tanpa bakar",
-      "months": [
-        3
-      ],
-      "code": "1.2.2"
+      "code": "3.4.1"
     },
     {
       "title": "Market mapping dan penetapan produk prioritas",
@@ -137,13 +195,6 @@
       "target": "Formulasi, hasil uji, HPP, dan standar mutu dasar"
     },
     {
-      "title": "Targeted Coaching 3 – Administrasi, pembukuan, stok, dan keuangan",
-      "months": [
-        4
-      ],
-      "code": "1.2.3"
-    },
-    {
       "title": "Kesiapan produksi dan SOP produksi",
       "months": [
         4,
@@ -162,24 +213,6 @@
         9
       ],
       "code": "3.2.2"
-    },
-    {
-      "title": "Targeted Coaching 4 – Mutu, higiene, kemasan, dan legalitas",
-      "months": [
-        6
-      ],
-      "code": "1.2.4"
-    },
-    {
-      "title": "Supervisi teknis dan monitoring kebun",
-      "months": [
-        3,
-        6,
-        9,
-        12
-      ],
-      "code": "2.2.1",
-      "target": "Target: 4 kali supervisi dan pemantauan"
     },
     {
       "title": "Pencatatan produksi, stok, biaya, HPP, dan penjualan",
@@ -220,11 +253,12 @@
       "code": "3.3.3"
     },
     {
-      "title": "Targeted Coaching 5 – HPP, manajemen usaha, pemasaran, dan buyer engagement",
+      "title": "Review dan pembaruan final Business Plan",
       "months": [
-        8
+        11,
+        12
       ],
-      "code": "1.2.5"
+      "code": "3.4.2"
     },
     {
       "code": "4.1.1",
@@ -261,40 +295,6 @@
       ],
       "code": "4.2.2",
       "target": "Target: 2 evaluasi kualitas data"
-    },
-    {
-      "title": "Pendampingan Fasdes",
-      "months": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12
-      ],
-      "code": "1.3.1"
-    },
-    {
-      "title": "Review dan pembaruan final Business Plan",
-      "months": [
-        11,
-        12
-      ],
-      "code": "3.4.2"
-    },
-    {
-      "title": "Asesmen akhir tingkat kemandirian KUPS",
-      "months": [
-        12
-      ],
-      "code": "1.1.2",
-      "target": "Asesmen akhir tingkat kemandirian KUPS"
     },
     {
       "title": "Sustainability plan, uji praktik, dan pengalihan fungsi",
@@ -338,5 +338,51 @@
     }
   ],
   "objects": [],
-  "timelineProgressUpdated": "2026-12-03"
+  "timelineProgressUpdated": "2026-12-03",
+  "timelineObjectives": [
+    {
+      "title": "Tujuan 1 — Penguatan tata kelola KUPS (WP1)",
+      "codes": [
+        "1.1.1",
+        "1.2.1",
+        "1.2.2",
+        "1.2.3",
+        "1.2.4",
+        "1.2.5",
+        "1.3.1",
+        "1.1.2"
+      ]
+    },
+    {
+      "title": "Tujuan 2 — Pengelolaan agroforestri berbasis data (WP2)",
+      "codes": [
+        "2.1.1",
+        "2.1.2",
+        "2.2.1"
+      ]
+    },
+    {
+      "title": "Tujuan 3 — Pengembangan usaha yang berorientasi pasar (WP3)",
+      "codes": [
+        "3.4.1",
+        "3.1.1",
+        "3.1.2",
+        "3.2.1",
+        "3.2.2",
+        "3.3.1",
+        "3.3.2",
+        "3.3.3",
+        "3.4.2"
+      ]
+    },
+    {
+      "title": "Tujuan 4 — Peningkatan kapasitas lokal dan keberlanjutan (WP4)",
+      "codes": [
+        "4.1.1",
+        "4.2.1",
+        "4.2.2",
+        "4.3.1"
+      ]
+    }
+  ]
 }
