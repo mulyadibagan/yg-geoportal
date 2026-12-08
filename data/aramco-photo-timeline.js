@@ -69,6 +69,19 @@ window.YG_ARAMCO_PHOTO_TIMELINE = [
     "objectId": "MANGROVE-BURUK-BAKUL-PHASE-I-2023-004"
   },
   {
+    "id": "bb-udang2-2026-12-08",
+    "village": "Buruk Bakul",
+    "phase": "Fase 1",
+    "series": "Tambak Udang 2",
+    "date": "2026-12-08",
+    "stage": "Monitoring",
+    "imageUrl": "assets/aramco/buruk-bakul-tambak-udang-2-2026-12-08.webp",
+    "originalUrl": "https://drive.google.com/file/d/1pc4kbvvEVEvxk3qGVP7rvR_nHxViEwa-/view",
+    "caption": "Kondisi mangrove di Tambak Udang 2, Plot 4, Buruk Bakul pada 8 Desember 2026.",
+    "verified": true,
+    "objectId": "MANGROVE-BURUK-BAKUL-PHASE-I-2023-004"
+  },
+  {
     "id": "bb-kolam-2024a",
     "village": "Buruk Bakul",
     "phase": "Fase 1",
