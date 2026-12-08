@@ -42,7 +42,9 @@
           "status": "completed",
           "evidence": "#baseline-kpi-gold"
         }
-      }
+      },
+      "code": "1.1.1",
+      "target": "Verifikasi awal kelas Gold dan matriks kesenjangan"
     },
     {
       "title": "Penyusunan dan validasi awal Business Plan",
@@ -59,7 +61,8 @@
           "status": "completed",
           "evidence": "#business-plan-cba"
         }
-      }
+      },
+      "code": "3.4.1"
     },
     {
       "title": "Pemetaan dan register digital kebun nanas",
@@ -76,7 +79,8 @@
           "status": "completed",
           "evidence": "#pemetaan-register-kebun"
         }
-      }
+      },
+      "code": "2.1.1"
     },
     {
       "title": "Panduan/SOP pengelolaan dan monitoring kebun",
@@ -89,7 +93,8 @@
           "status": "in_progress",
           "evidence": "#panduan-sop-kebun"
         }
-      }
+      },
+      "code": "2.1.2"
     },
     {
       "title": "Targeted Coaching 1 – Perhutanan Sosial, KUPS, dan KPI Gold",
@@ -101,20 +106,24 @@
           "status": "completed",
           "evidence": "#capaian-coaching-1"
         }
-      }
+      },
+      "code": "1.2.1"
     },
     {
       "title": "Targeted Coaching 2 – Gambut dan praktik tanpa bakar",
       "months": [
         3
-      ]
+      ],
+      "code": "1.2.2"
     },
     {
       "title": "Market mapping dan penetapan produk prioritas",
       "months": [
         2,
         3
-      ]
+      ],
+      "code": "3.1.1",
+      "target": "Target: satu produk prioritas ditetapkan"
     },
     {
       "title": "Pengembangan dan pengujian produk prioritas",
@@ -123,13 +132,16 @@
         4,
         5,
         6
-      ]
+      ],
+      "code": "3.1.2",
+      "target": "Formulasi, hasil uji, HPP, dan standar mutu dasar"
     },
     {
       "title": "Targeted Coaching 3 – Administrasi, pembukuan, stok, dan keuangan",
       "months": [
         4
-      ]
+      ],
+      "code": "1.2.3"
     },
     {
       "title": "Kesiapan produksi dan SOP produksi",
@@ -137,7 +149,8 @@
         4,
         5,
         6
-      ]
+      ],
+      "code": "3.2.1"
     },
     {
       "title": "Identitas, label, kemasan, dan proses legalitas",
@@ -147,13 +160,15 @@
         7,
         8,
         9
-      ]
+      ],
+      "code": "3.2.2"
     },
     {
       "title": "Targeted Coaching 4 – Mutu, higiene, kemasan, dan legalitas",
       "months": [
         6
-      ]
+      ],
+      "code": "1.2.4"
     },
     {
       "title": "Supervisi teknis dan monitoring kebun",
@@ -162,7 +177,9 @@
         6,
         9,
         12
-      ]
+      ],
+      "code": "2.2.1",
+      "target": "Target: 4 kali supervisi dan pemantauan"
     },
     {
       "title": "Pencatatan produksi, stok, biaya, HPP, dan penjualan",
@@ -176,7 +193,8 @@
         10,
         11,
         12
-      ]
+      ],
+      "code": "3.3.1"
     },
     {
       "title": "Buyer engagement dan tindak lanjut calon pembeli",
@@ -187,7 +205,9 @@
         9,
         10,
         11
-      ]
+      ],
+      "code": "3.3.2",
+      "target": "Target: sedikitnya 2 calon pembeli ditindaklanjuti"
     },
     {
       "title": "Analisis kebutuhan dan pilihan pembiayaan usaha",
@@ -196,30 +216,19 @@
         8,
         9,
         10
-      ]
+      ],
+      "code": "3.3.3"
     },
     {
       "title": "Targeted Coaching 5 – HPP, manajemen usaha, pemasaran, dan buyer engagement",
       "months": [
         8
-      ]
+      ],
+      "code": "1.2.5"
     },
     {
-      "title": "Pelatihan local champions dalam pengelolaan data",
-      "months": [
-        5,
-        8
-      ]
-    },
-    {
-      "title": "Review kualitas data bersama local champions",
-      "months": [
-        7,
-        10
-      ]
-    },
-    {
-      "title": "Pendampingan Fasdes",
+      "code": "4.1.1",
+      "title": "Penataan dan pengelolaan data program (WebGIS YG)",
       "months": [
         1,
         2,
@@ -236,24 +245,64 @@
       ]
     },
     {
+      "title": "Pelatihan local champions dalam pengelolaan data",
+      "months": [
+        5,
+        8
+      ],
+      "code": "4.2.1",
+      "target": "Target: 2 pelatihan dan praktik; sedikitnya 3 kader lokal dikembangkan"
+    },
+    {
+      "title": "Review kualitas data bersama local champions",
+      "months": [
+        7,
+        10
+      ],
+      "code": "4.2.2",
+      "target": "Target: 2 evaluasi kualitas data"
+    },
+    {
+      "title": "Pendampingan Fasdes",
+      "months": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "code": "1.3.1"
+    },
+    {
       "title": "Review dan pembaruan final Business Plan",
       "months": [
         11,
         12
-      ]
+      ],
+      "code": "3.4.2"
     },
     {
-      "title": "Asesmen akhir KPI Gold",
+      "title": "Asesmen akhir tingkat kemandirian KUPS",
       "months": [
         12
-      ]
+      ],
+      "code": "1.1.2",
+      "target": "Asesmen akhir tingkat kemandirian KUPS"
     },
     {
       "title": "Sustainability plan, uji praktik, dan pengalihan fungsi",
       "months": [
         11,
         12
-      ]
+      ],
+      "code": "4.3.1"
     }
   ],
   "layers": [
