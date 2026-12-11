@@ -3,6 +3,7 @@
   const base = 'https://webgis-api.yayasangambut.org';
   const routes = {
     'data/RTRW_RIAU_2018_2038.geojson': '/api/staff/rtrw-riau-2018-2038',
+    'data/PIR_per_KHG_BRG.geojson': '/api/staff/brg-pir-khg-riau',
     'data/FEG_SK130_RIAU.geojson': '/api/staff/feg-sk130-riau',
     'data/PPTPKH_RIAU_2023.geojson': '/api/staff/pptpkh-riau-2023',
     'data/rdtr-bagansiapiapi-analysis.json': '/api/staff/rdtr-bagansiapiapi-analysis',
@@ -21,6 +22,7 @@
   };
   const STAFF_ONLY_PUBLIC_PATHS = new Set([
     '/data/RTRW_RIAU_2018_2038.geojson',
+    '/data/PIR_per_KHG_BRG.geojson',
     '/data/FEG_SK130_RIAU.geojson',
     '/data/PPTPKH_RIAU_2023.geojson',
     '/data/rdtr-bagansiapiapi-analysis.json',
