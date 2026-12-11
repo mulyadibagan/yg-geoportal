@@ -1,3 +1,4 @@
+import { unzipSync } from "fflate";
 import { reconcileAramcoObjects } from './aramco-phase3.js';
 const ROUTES = { "/snapshots/current/dashboard.json": { name: "dashboard", github: "/data/dashboard-summary-snapshot.json" }, "/snapshots/current/objects.json": { name: "objects", github: "/data/master-database-snapshot.json" }, "/research/liberica-morphology-2026.json": { key: "research/liberica-morphology-2026.json", github: "/data/liberica-morphology-2026.json" }, "/references/kph_2019_riau.geojson": { key: "references/kph_2019_riau.geojson" }, "/manifests/current.json": { key: "manifests/current.json" } }, PUBLIC_HEADERS = { "access-control-allow-origin": "*", "access-control-allow-methods": "GET, HEAD, OPTIONS", "access-control-max-age": "86400", "x-content-type-options": "nosniff" }, STAFF_API_HEADERS = { "access-control-allow-origin": "https://webgisyg.id", "access-control-allow-methods": "GET, HEAD, OPTIONS", "access-control-allow-headers": "authorization", "access-control-max-age": "3600", vary: "Origin", "x-content-type-options": "nosniff" }, META = { httpMetadata: { contentType: "application/json; charset=utf-8", cacheControl: "public, max-age=300" } };
 ROUTES["/references/rspo-riau-groups.geojson"] = { key: "references/rspo-riau-groups.geojson" };
@@ -202,6 +203,7 @@ const PRIVATE_DATA_ROUTES = {
   "/api/staff/dayun-workplan": ["internal/dayun/april-2026-2027-workplan.json", "application/json; charset=utf-8"],
   "/api/staff/dayun-member-roster": ["internal/dayun/kwt-mandiri-sejahtera-roster.json", "application/json; charset=utf-8"],
   "/api/staff/rtrw-riau-2018-2038": ["internal/spatial-planning/rtrw-riau-2018-2038.geojson", "application/geo+json; charset=utf-8"],
+  "/api/staff/brg-pir-khg-riau": ["internal/restoration/PIR_per_KHG_BRG.zip", "application/geo+json; charset=utf-8", { kind: "brg-archive" }],
   "/api/staff/feg-sk130-riau": ["internal/peat/feg-sk130-riau.geojson", "application/geo+json; charset=utf-8"],
   "/api/staff/pptpkh-riau-2023": ["internal/land-reform/pptpkh-riau-2023.geojson", "application/geo+json; charset=utf-8"],
   "/api/staff/rdtr-bagansiapiapi-analysis": ["internal/spatial-planning/rdtr-bagansiapiapi-analysis.json", "application/json; charset=utf-8"],
@@ -387,6 +389,17 @@ async function privateDataApi(request, env, url) {
     if ("source" === route[2]?.kind) {
       const suffix = route[2].compression === "gzip" ? ".geojson.gz" : ".geojson";
       headers.set("content-disposition", `attachment; filename="riau-geoportal-${route[2].uuid}${suffix}"`);
+    }
+    if (route[2]?.kind === "brg-archive") {
+      const filename = "PIR_per_KHG_BRG.geojson";
+      if (!(actualBytes > 0 && actualBytes <= 8_000_000)) throw new Error("invalid_brg_archive_size");
+      const entries = unzipSync(new Uint8Array(await object.arrayBuffer()), {
+        filter: entry => entry.name === filename && entry.originalSize <= 12_000_000
+      });
+      const geometry = entries[filename];
+      if (!geometry?.length) throw new Error("brg_geojson_missing");
+      headers.set("content-length", String(geometry.length));
+      return new Response(request.method === "HEAD" ? null : geometry, { headers });
     }
     if (actualBytes > 0) headers.set("content-length", String(actualBytes));
     return new Response("HEAD" === request.method ? null : object.body, { headers });

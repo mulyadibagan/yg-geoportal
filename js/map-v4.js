@@ -99,6 +99,18 @@
       ],
       policyUrl: "https://jdih.riau.go.id/"
     } } : {}),
+    ...(staffSession ? { brg_pir_khg_riau: {
+      id: "brg_pir_khg_riau",
+      label: "Prioritas Indikatif Restorasi per KHG · Data Turunan BRG",
+      file: "data/PIR_per_KHG_BRG.geojson",
+      color: "#9a5217",
+      count: 58,
+      countLabel: "58 dari 59 kode KHG Riau",
+      type: "brg_pir_khg",
+      focusOnEnable: true,
+      section: "peat_environment",
+      sourceLabel: "Arsip BRG · fragmen restorasi historis"
+    } } : {}),
     ...(staffSession ? { feg_sk130_riau: {
       id: "feg_sk130_riau",
       label: "Fungsi Ekosistem Gambut SK.130 · internal staf",
@@ -2480,6 +2492,10 @@ L.control.scale({
       rows += item("Jumlah bagian FEG", props.jml_feg);
       const khgArea = polygonAreaValue(props.luas_ha || props.LUAS_HA);
       rows += item(khgArea.label, khgArea.value);
+    } else if (config.type === "brg_pir_khg") {
+      rows += item("Kode KHG", props.kode_khg);
+      rows += item("Jumlah fragmen BRG", props.fragmen);
+      rows += item("Cakupan", "Fragmen restorasi yang tercatat di arsip BRG");
     } else if (config.type === "peat_function") {
       rows += item("Kode KHG", props.kode_khg);
       rows += item("Nama KHG", props.nama_khg);
