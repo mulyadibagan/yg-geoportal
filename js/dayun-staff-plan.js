@@ -182,11 +182,12 @@
         heading.textContent = 'Realisasi anggaran';
         const note = document.createElement('p');
         note.textContent = actual
-          ? rupiah.format(actual.amount) + ' · Klaim diajukan · Paket ' + actual.group +
+          ? rupiah.format(actual.amount) + ' · ' + (actual.status || 'Klaim diajukan') + ' · Paket ' + actual.group +
             (actual.shared ? '. Subtotal paket bersama, tanpa pembagian per aktivitas pada klaim.' : '.')
           : 'Bukti realisasi biaya belum terverifikasi.';
         cardContent.append(heading, note);
-        if (actual && data.actualSource) addSource(cardContent, data.actualSource);
+        const actualSource = actual?.source || data.actualSource;
+        if (actual && actualSource) addSource(cardContent, actualSource);
       }
     } catch {
       if (card.open && request === requestNumber) message.textContent = 'Rincian belum dapat dimuat. Tutup dan buka kembali kartu untuk mencoba lagi.';
