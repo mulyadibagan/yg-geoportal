@@ -15,7 +15,10 @@
     detail.append(title);
 
     for (const [label, value] of [
-      ['Rancangan kegiatan', activity.description],
+      ['Indikator', activity.description],
+      ['Kondisi awal', activity.baseline],
+      ['Jadwal dalam LFA', activity.schedule],
+      ['Sumber verifikasi', activity.evidence],
       ['Target atau luaran', activity.output],
       ['Rujukan proposal', activity.proposalReference],
       ['Kode paket anggaran', activity.budgetGroup],
@@ -70,12 +73,14 @@
       const data = await response.json();
       if (panel.open && window.YG_AUTH?.readStoredSession()?.token === session.token) {
         const activityHeading = document.createElement('h3');
-        activityHeading.textContent = 'Rancangan kegiatan';
+        activityHeading.textContent = 'Rancangan kegiatan · ' + data.period;
+        const source = document.createElement('p');
+        source.textContent = data.sourceLabel + '. Kode dan jadwal di panel ini mengikuti lampiran email.';
         const budgetHeading = document.createElement('h3');
         budgetHeading.textContent = 'Anggaran per paket · ' + rupiah.format(data.programmeTotal);
         const note = document.createElement('p');
-        note.textContent = 'Beberapa kegiatan memakai paket anggaran yang sama. Cocokkan kode paket pada rincian kegiatan.';
-        activities.replaceChildren(activityHeading, ...data.activities.map(renderActivity), budgetHeading, note, ...data.budgetGroups.map(renderBudget));
+        note.textContent = 'Cocokkan kode kegiatan di LFA dengan kode paket anggaran di bawah ini.';
+        activities.replaceChildren(activityHeading, source, ...data.activities.map(renderActivity), budgetHeading, note, ...data.budgetGroups.map(renderBudget));
         status.textContent = data.activities.length ? '' : 'Rincian kegiatan belum tersedia.';
       }
     } catch {
