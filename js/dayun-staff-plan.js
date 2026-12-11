@@ -132,11 +132,34 @@
       activityDetail.open = true;
       cardContent.append(activityDetail);
       const group = data.budgetGroups.find(item => item.code === activity.budgetGroup);
-      const termMonths = activity.budgetMonths || [];
       const packageCode = activity.code.slice(0, activity.code.lastIndexOf('.'));
       const estimates = data.proposalBudgetGroups || [];
-      const estimate = estimates.find(item => item.code === activity.code) || estimates.find(item => item.code === packageCode);
-      const uncoveredMonths = (activity.months || []).filter(month => !termMonths.includes(month));
+      const proposal = estimates.find(item => item.code === activity.code) || estimates.find(item => item.code === packageCode);
+      const scheduledMonths = activity.months || [];
+      const totalForMonth = (budget, month) => (budget?.budgetLines || [])
+        .reduce((sum, line) => sum + (line.monthly[month - 1] || 0), 0);
+      const termMonths = scheduledMonths.filter(month =>
+        activity.budgetMonths?.includes(month) && totalForMonth(group, month) > 0);
+      const uncoveredMonths = scheduledMonths.filter(month => !termMonths.includes(month));
+      const sharedTerm = data.budgetGroups.find(item => item.code === packageCode);
+      const sharedTermMonths = new Set(data.activities
+        .filter(item => item.code !== code && item.budgetGroup === packageCode)
+        .flatMap(item => (item.budgetMonths || []).filter(month => item.months?.includes(month))));
+      // An identical line funded under another activity in the package is not a separate estimate.
+      const estimate = proposal?.code === packageCode && sharedTerm ? {
+        ...proposal,
+        budgetLines: proposal.budgetLines.map(line => ({
+          ...line,
+          monthly: line.monthly.map((amount, index) =>
+            amount > 0 && sharedTermMonths.has(index + 1) && sharedTerm.budgetLines.some(
+              termLine => termLine.label === line.label && termLine.monthly[index] === amount
+            ) ? 0 : amount),
+        })),
+      } : proposal;
+      const estimateMonths = uncoveredMonths.filter(month => totalForMonth(estimate, month) > 0);
+      const unpricedMonths = uncoveredMonths.filter(month => !estimateMonths.includes(month));
+      const monthFormatter = new Intl.DateTimeFormat('id-ID', {month:'short',year:'numeric',timeZone:'UTC'});
+      const formatMonth = month => monthFormatter.format(new Date(Date.UTC(2026, 8 + month, 1)));
 
       function showBudget(budget, months, label, source) {
         if (!budget || !months.length) return false;
@@ -145,12 +168,18 @@
           amount: months.reduce((sum, month) => sum + (line.monthly[month - 1] || 0), 0),
         })).filter(line => line.amount > 0);
         if (!lines.length) return false;
-        const period = months.map(month => new Intl.DateTimeFormat('id-ID', {month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(Date.UTC(2026, 8 + month, 1)))).join(', ');
+        const period = months.map(formatMonth).join(', ');
         const budgetDetail = renderBudget({
           ...budget, code: label, title: budget.code + ' · ' + period,
           budgetLines: lines, budgetTotal: lines.reduce((sum, line) => sum + line.amount, 0),
         });
         budgetDetail.open = true;
+        if (months.length > 1) {
+          const monthlySummary = document.createElement('p');
+          monthlySummary.textContent = months.map(month =>
+            formatMonth(month) + ' · ' + rupiah.format(totalForMonth(budget, month))).join(' | ');
+          budgetDetail.querySelector('summary').after(monthlySummary);
+        }
         const note = document.createElement('p');
         note.textContent = 'Nilai mengikuti paket dan bulan sumber. Satu paket dapat mencakup beberapa aktivitas.';
         budgetDetail.append(note);
@@ -166,13 +195,15 @@
         container.append(link);
       }
 
-      const hasTerm = showBudget(group, termMonths, 'Anggaran termin · diajukan', data.termBudgetSource);
-      const hasEstimate = showBudget(estimate, uncoveredMonths, estimate?.code === '4.1'
-        ? 'Estimasi proposal · jasa GIS/WebGIS'
+      showBudget(group, termMonths, 'Anggaran termin · diajukan', data.termBudgetSource);
+      showBudget(estimate, estimateMonths, estimate?.code === '4.1'
+        ? 'Estimasi proposal · menunggu termin · jasa GIS/WebGIS'
         : 'Estimasi proposal · menunggu termin', data.proposalBudgetSource);
-      if (!hasTerm && !hasEstimate) {
+      if (unpricedMonths.length || !scheduledMonths.length) {
         const note = document.createElement('p');
-        note.textContent = 'Rincian anggaran yang bisa dipadankan belum tersedia untuk kegiatan ini.';
+        note.textContent = unpricedMonths.length
+          ? unpricedMonths.map(formatMonth).join(', ') + ' · Menunggu termin. Belum ada estimasi RAB proposal yang dapat dipadankan ke kegiatan ini.'
+          : 'Rincian anggaran yang bisa dipadankan belum tersedia untuk kegiatan ini.';
         cardContent.append(note);
       }
 
