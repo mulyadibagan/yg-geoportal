@@ -177,3 +177,62 @@
 .dy-workplan-status-legend i.dy-status-planned{background:#eef3c7;box-shadow:inset 0 0 0 1px #aab86b}
 .dy-workplan-status-legend small{flex-basis:100%;line-height:1.6}
 #capaian-rencana-kerja tr[id]{scroll-margin-top:95px}
+
+.dy-workplan-activity {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dy-workplan-activity:hover > span,
+.dy-workplan-activity:focus-visible > span {
+  text-decoration: underline;
+}
+
+.dy-workplan-activity:focus-visible {
+  outline: 2px solid #235940;
+  outline-offset: 4px;
+}
+
+.dy-activity-card {
+  width: min(680px, calc(100% - 2rem));
+  max-height: 85vh;
+  padding: clamp(18px, 4vw, 32px);
+  border: 1px solid #cbdcd2;
+  border-radius: 18px;
+  background: #fff;
+  color: #203b31;
+}
+
+.dy-activity-card::backdrop {
+  background: rgb(15 32 25 / 58%);
+}
+
+.dy-activity-card > form {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.dy-activity-card h2 {
+  margin: 12px 0;
+}
+
+.dy-activity-card details {
+  margin-block: 10px;
+  padding: 12px;
+  border: 1px solid #dce7e1;
+  border-radius: 8px;
+}
+
+.dy-activity-card summary {
+  cursor: pointer;
+  font-weight: 700;
+}
