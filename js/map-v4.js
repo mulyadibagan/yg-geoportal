@@ -3296,15 +3296,40 @@ L.control.scale({
 
     if (layerIds.length) {
       const bounds = L.latLngBounds([]);
-      layerIds.forEach(id => {
-        const layer = layerObjects[id];
-        if (!layer) return;
+      const rppegView = params.get("view") === "rppeg";
+      if (rppegView && layerIds.some(id => layerObjects[id])) {
+        Object.entries({...layerObjects, ...referenceLayerObjects}).forEach(([id, layer]) => {
+          if (layerIds.includes(id)) return;
+          if (map.hasLayer(layer)) map.removeLayer(layer);
+          const checkbox = document.getElementById("layer-" + id);
+          if (checkbox) checkbox.checked = false;
+        });
+        const psCheckbox = document.getElementById("layer-social_forestry_intervention_yg");
+        if (psCheckbox && !layerIds.includes("social_forestry_intervention_yg")) {
+          psCheckbox.checked = false;
+        }
+      }
+
+      for (const id of layerIds) {
+        const reference = rppegView && REFERENCE_LAYERS[id];
+        let layer = layerObjects[id];
+        if (!layer && reference) {
+          try {
+            layer = await loadReferenceLayer(id);
+          } catch (error) {
+            setStatus(reference.label + " gagal dimuat.", true);
+            console.warn("Tautan RPPEG gagal memuat layer referensi:", id, error);
+          }
+        }
+        if (!layer) continue;
         if (!map.hasLayer(layer)) layer.addTo(map);
         const checkbox = document.getElementById("layer-" + id);
         if (checkbox) checkbox.checked = true;
-        const layerBounds = layer.getBounds();
-        if (layerBounds.isValid()) bounds.extend(layerBounds);
-      });
+        if (!reference) {
+          const layerBounds = layer.getBounds();
+          if (layerBounds.isValid()) bounds.extend(layerBounds);
+        }
+      }
       if (bounds.isValid()) {
         map.fitBounds(bounds, { padding: [30, 30], maxZoom: 15 });
       }
