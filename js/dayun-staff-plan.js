@@ -74,6 +74,7 @@
   let requestNumber = 0;
 
   card.addEventListener('close', () => {
+    if (card.open) return;
     requestNumber++;
     cardContent.replaceChildren();
   });
