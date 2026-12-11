@@ -15,12 +15,12 @@
     detail.append(title);
 
     for (const [label, value] of [
-      ['Indikator', activity.description],
+      ['Ruang lingkup PKS', activity.description],
       ['Kondisi awal', activity.baseline],
-      ['Jadwal dalam LFA', activity.schedule],
+      ['Jadwal pelaksanaan WebGIS', activity.schedule],
       ['Sumber verifikasi', activity.evidence],
       ['Target atau luaran', activity.output],
-      ['Rujukan proposal', activity.proposalReference],
+      ['Rujukan PKS', activity.proposalReference],
       ['Kode paket anggaran', activity.budgetGroup],
     ]) {
       if (!value) continue;
@@ -58,27 +58,14 @@
     if ([401, 403].includes(response.status)) return null;
     if (!response.ok) throw new Error('Workplan unavailable');
     return response.json();
-
   }
-
-  const relatedLfaCodes = {
-    '1.1.1': ['1.1'], '1.1.2': ['1.1'],
-    '1.2.1': ['1.1'], '1.2.3': ['1.4', '3.2'],
-    '1.2.4': ['3.1', '4.1'], '1.2.5': ['3.1', '3.3', '4.1'],
-    '1.3.1': ['1.3'],
-    '2.1.1': ['2.1'], '2.1.2': ['2.1'], '2.2.1': ['2.1', '2.3'],
-    '3.1.1': ['3.1', '3.3'], '3.1.2': ['3.1'],
-    '3.2.1': ['3.1'], '3.2.2': ['3.1'], '3.3.1': ['3.2'],
-    '3.3.2': ['3.3'], '3.3.3': ['3.4'], '3.4.1': ['3.5'], '3.4.2': ['3.5'],
-    '4.1.1': ['Pendukung O2'], '4.2.1': ['4.2'], '4.2.2': ['4.2'], '4.3.1': ['4.5'],
-  };
 
   const timeline = document.getElementById('dayun-timeline');
   const card = document.createElement('dialog');
   card.className = 'dy-activity-card';
   card.setAttribute('aria-labelledby', 'dayun-activity-title');
   card.innerHTML = '<form method="dialog"><button class="dy-btn ghost" type="submit">Tutup</button></form>' +
-    '<h2 id="dayun-activity-title"></h2><p class="dy-activity-target"></p><div class="dy-activity-content"></div>';
+    '<h2 id="dayun-activity-title"></h2><p class="dy-activity-target"></p><p class="dy-activity-schedule"></p><div class="dy-activity-content"></div>';
   document.body.append(card);
 
   const cardTitle = card.querySelector('h2');
@@ -97,6 +84,7 @@
     cardTitle.textContent = code + ' · ' + button.querySelector('span').textContent;
     cardTarget.textContent = button.querySelector('small')?.textContent || '';
     cardTarget.hidden = !cardTarget.textContent;
+    card.querySelector('.dy-activity-schedule').textContent = 'Jadwal WebGIS · ' + button.dataset.dayunSchedule;
     cardContent.replaceChildren();
     if (!card.open) card.showModal();
 
@@ -127,15 +115,35 @@
         return;
       }
 
-      const codes = relatedLfaCodes[code] || [];
-      const matches = data.activities.filter(item => codes.includes(item.code));
-      const budgets = data.budgetGroups.filter(group => codes.includes(group.code));
-      message.textContent = codes.length
-        ? 'Rujukan terkait dari proposal dan LFA · ' + data.period + '. Angka mengikuti paket LFA dan dapat mencakup beberapa kegiatan.'
-        : 'Belum ada kegiatan atau paket anggaran yang dapat dipadankan langsung dengan baris ini pada LFA.';
-      for (const entry of [...matches.map(renderActivity), ...budgets.map(renderBudget)]) {
-        entry.open = true;
-        cardContent.append(entry);
+      if (data.schema !== 'dayun-pks-launch') {
+        message.textContent = 'Data kartu sesuai PKS sedang diperbarui.';
+        return;
+      }
+
+      const activity = data.activities.find(item => item.code === code);
+      if (!activity) {
+        message.textContent = 'Kegiatan ini belum tersedia pada data PKS.';
+        return;
+      }
+
+      message.textContent = data.sourceLabel;
+      const activityDetail = renderActivity({...activity, schedule: null});
+      activityDetail.open = true;
+      cardContent.append(activityDetail);
+      const group = data.budgetGroups.find(item => item.code === activity.budgetGroup);
+      const budgetSource = document.createElement('p');
+      budgetSource.textContent = group
+        ? 'Anggaran operasional terkait dari pengajuan revisi 29 Oktober 2026. Nilai mengikuti paket dan bulan pengajuan, sehingga dapat mencakup lebih dari satu aktivitas.'
+        : 'Rincian biaya operasional untuk kegiatan ini belum tercantum dalam pengajuan revisi Oktober–Desember 2026.';
+      cardContent.append(budgetSource);
+      if (group) {
+        const lines = group.budgetLines.map(line => ({
+          ...line,
+          amount: activity.budgetMonths.reduce((sum, month) => sum + line.monthly[month - 1], 0),
+        })).filter(line => line.amount > 0);
+        const budgetDetail = renderBudget({...group, budgetLines: lines, budgetTotal: lines.reduce((sum, line) => sum + line.amount, 0)});
+        budgetDetail.open = true;
+        cardContent.append(budgetDetail);
       }
     } catch {
       if (card.open && request === requestNumber) message.textContent = 'Rincian belum dapat dimuat. Tutup dan buka kembali kartu untuk mencoba lagi.';
@@ -178,15 +186,19 @@
         status.textContent = 'Sesi staf tidak berlaku. Silakan masuk kembali.';
         return;
       }
+      if (data.schema !== 'dayun-pks-launch') {
+        status.textContent = 'Data sesuai PKS sedang diperbarui.';
+        return;
+      }
       if (panel.open && window.YG_AUTH?.readStoredSession()?.token === session.token) {
         const activityHeading = document.createElement('h3');
         activityHeading.textContent = 'Rancangan kegiatan · ' + data.period;
         const source = document.createElement('p');
-        source.textContent = data.sourceLabel + '. Kode dan jadwal di panel ini mengikuti lampiran email.';
+        source.textContent = data.sourceLabel;
         const budgetHeading = document.createElement('h3');
-        budgetHeading.textContent = 'Anggaran per paket · ' + rupiah.format(data.programmeTotal);
+        budgetHeading.textContent = 'Pengajuan operasional Okt–Des 2026 · ' + rupiah.format(data.programmeTotal);
         const note = document.createElement('p');
-        note.textContent = 'Cocokkan kode kegiatan di LFA dengan kode paket anggaran di bawah ini.';
+        note.textContent = 'Jasa pendampingan PKS sebesar ' + rupiah.format(data.contractFee) + ' di luar pengajuan operasional ini.';
         activities.replaceChildren(activityHeading, source, ...data.activities.map(renderActivity), budgetHeading, note, ...data.budgetGroups.map(renderBudget));
         status.textContent = data.activities.length ? '' : 'Rincian kegiatan belum tersedia.';
       }
