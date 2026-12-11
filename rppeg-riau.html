@@ -19,6 +19,10 @@
     .pillars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.pillar{padding:21px;border-radius:18px;background:var(--soft)}.pillar b{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--green);color:#fff}.pillar h3{margin:12px 0 8px;color:var(--dark)}.pillar p{margin:0;color:var(--muted);line-height:1.55;font-size:14px}
     .district-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.district{padding:19px;border:1px solid var(--line);border-radius:17px}.district.is-focus{border:2px solid var(--green);background:var(--soft)}.district span{color:var(--green);font-size:11px;font-weight:850;letter-spacing:.08em}.district strong{display:block;margin:7px 0 3px;color:var(--dark);font-size:22px}.district small{color:var(--muted)}
     .table-scroll{overflow-x:auto}.matrix{width:100%;min-width:850px;border-collapse:separate;border-spacing:0;overflow:hidden;border:1px solid var(--line);border-radius:16px}.matrix th,.matrix td{padding:15px 16px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;line-height:1.5}.matrix th{background:var(--dark);color:#fff;font-size:13px}.matrix tr:last-child td{border-bottom:0}.matrix td:first-child{font-weight:800;color:var(--dark)}.tag{display:inline-block;margin:2px 3px 2px 0;padding:4px 8px;border-radius:999px;background:var(--soft);color:var(--green);font-size:11px;font-weight:800}.link{color:var(--green);font-weight:800;text-decoration:none}
+    #rppeg-siak .matrix caption{padding:0 0 10px;text-align:left;color:var(--muted);font-weight:700}
+    #rppeg-siak .matrix :is(tbody,tfoot) th{background:#fff;color:var(--dark);font-size:inherit}
+    #rppeg-siak .matrix :is(td,thead th:not(:first-child)){text-align:right;font-variant-numeric:tabular-nums}
+    #rppeg-siak .matrix tfoot :is(th,td){background:var(--soft);border-top:1px solid var(--line);font-weight:800}
     .priority-note{margin-top:16px;padding:17px 19px;border-radius:15px;background:var(--gold);color:#675834;line-height:1.55}.hierarchy{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.hierarchy article,.hierarchy a{padding:18px;border:1px solid var(--line);border-radius:16px;color:inherit;text-decoration:none}.hierarchy span{display:block;color:var(--green);font-size:11px;font-weight:850}.hierarchy strong{display:block;margin-top:6px;color:var(--dark)}.hierarchy small{display:block;margin-top:6px;color:var(--muted);line-height:1.4}
     .boundary{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:center;background:#fff9e9;border-color:#eddbac}.boundary h2{margin:7px 0;color:var(--dark)}.boundary p{margin:0;color:#665633;line-height:1.65}.boundary strong{padding:10px 14px;border-radius:999px;background:#fff;color:#785c0c;white-space:nowrap}.documents{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.document{display:flex;flex-direction:column;padding:20px;border:1px solid var(--line);border-radius:17px;color:inherit;text-decoration:none}.document span{color:var(--green);font-size:11px;font-weight:850;letter-spacing:.08em}.document strong{margin:8px 0;color:var(--dark)}.document small{margin-top:auto;color:var(--muted)}
     @media(max-width:1020px){.stats,.pillars,.hierarchy{grid-template-columns:repeat(2,1fr)}.district-grid{grid-template-columns:repeat(2,1fr)}}
@@ -98,13 +102,49 @@
       <div class="heading"><div><span class="label">PRIORITAS WILAYAH</span><h2 id="district-title">Areal indikatif pemulihan di wilayah kerja YG</h2></div><p>Angka merupakan total kelas Prioritas I–V per kabupaten/kota dalam dokumen RPPEG. Sorotan menunjukkan kabupaten/kota yang beririsan dengan kegiatan Yayasan Gambut.</p></div>
       <div class="district-grid">
         <article class="district is-focus"><span>BENGKALIS · FOKUS YG</span><strong>647.147,86 ha</strong><small>Total areal indikatif pemulihan</small></article>
-        <article class="district is-focus"><span>SIAK · FOKUS YG</span><strong>552.255,38 ha</strong><small>Total areal indikatif pemulihan</small></article>
+        <article class="district is-focus"><span>SIAK · FOKUS YG</span><strong>552.255,38 ha</strong><small>Total areal indikatif dalam RPPEG Provinsi Riau</small><br><a class="link" href="#rppeg-siak">Lihat RPPEG Kabupaten Siak →</a></article>
         <article class="district is-focus"><span>ROKAN HILIR · FOKUS YG</span><strong>623.972,38 ha</strong><small>Total areal indikatif pemulihan</small></article>
         <article class="district is-focus"><span>PELALAWAN · FOKUS YG</span><strong>780.234,67 ha</strong><small>Total areal indikatif pemulihan</small></article>
         <article class="district is-focus"><span>KAMPAR · FOKUS YG</span><strong>225.839,90 ha</strong><small>Total areal indikatif pemulihan</small></article>
         <article class="district is-focus"><span>DUMAI · FOKUS YG</span><strong>217.226,03 ha</strong><small>Total areal indikatif pemulihan</small></article>
       </div>
       <p class="priority-note"><strong>Definisi kelas:</strong> Prioritas I = rusak sangat berat; Prioritas II = rusak berat; Prioritas III = rusak sedang; Prioritas IV = rusak ringan; Prioritas V = tidak rusak. Peta publik menampilkan sebaran gambut BBSDLP 2019. Penentuan kelas Prioritas I–V di lokasi YG memerlukan layer spasial resmi lampiran RPPEG.</p>
+    </section>
+
+    <section class="section" id="rppeg-siak" aria-labelledby="siak-title">
+      <div class="heading">
+        <div><span class="label">KABUPATEN SIAK</span><h2 id="siak-title">RPPEG Kabupaten Siak 2026–2055</h2></div>
+        <p>Keputusan Bupati Siak No. 100.3.3.2/697/HK/KPTS/2026.</p>
+      </div>
+      <p>Tabel 5.5 RPPEG Kabupaten Siak merinci luas areal pemulihan indikatif per kecamatan. Angka mengikuti dokumen kabupaten.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Luas indikatif pemulihan per kecamatan di Kabupaten Siak">
+        <table class="matrix">
+          <caption>Luas indikatif area rencana pemulihan per kecamatan (ha)</caption>
+          <thead><tr><th scope="col">Kecamatan</th><th scope="col">Prioritas I</th><th scope="col">Prioritas II</th><th scope="col">Prioritas III</th><th scope="col">Prioritas IV</th><th scope="col">Non Prioritas Pemulihan</th><th scope="col">Total</th></tr></thead>
+          <tbody>
+          <tr><th scope="row">Bunga Raya</th><td>189,24</td><td>14,97</td><td>—</td><td>—</td><td>16.143,25</td><td>16.347,45</td></tr>
+          <tr><th scope="row">Dayun</th><td>8.323,07</td><td>6.426,95</td><td>—</td><td>—</td><td>82.786,65</td><td>97.536,67</td></tr>
+          <tr><th scope="row">Kandis</th><td>339,66</td><td>6.043,01</td><td>—</td><td>—</td><td>25.919,39</td><td>32.302,05</td></tr>
+          <tr><th scope="row">Kerinci Kanan</th><td>191,81</td><td>—</td><td>—</td><td>—</td><td>1.057,60</td><td>1.249,41</td></tr>
+          <tr><th scope="row">Koto Gasib</th><td>420,29</td><td>0,09</td><td>—</td><td>—</td><td>28.542,91</td><td>28.963,30</td></tr>
+          <tr><th scope="row">Lubuk Dalam</th><td>—</td><td>—</td><td>—</td><td>—</td><td>275,27</td><td>275,27</td></tr>
+          <tr><th scope="row">Mempura</th><td>1.916,35</td><td>9,35</td><td>—</td><td>—</td><td>25.223,90</td><td>27.149,61</td></tr>
+          <tr><th scope="row">Minas</th><td>—</td><td>9,25</td><td>—</td><td>—</td><td>15.834,43</td><td>15.843,68</td></tr>
+          <tr><th scope="row">Pusako</th><td>62,26</td><td>163,01</td><td>—</td><td>—</td><td>25.617,14</td><td>25.842,41</td></tr>
+          <tr><th scope="row">Sabak Auh</th><td>691,59</td><td>122,76</td><td>377,90</td><td>—</td><td>6.983,17</td><td>8.175,42</td></tr>
+          <tr><th scope="row">Siak</th><td>595,18</td><td>103,98</td><td>—</td><td>—</td><td>38.010,00</td><td>38.709,16</td></tr>
+          <tr><th scope="row">Sungai Apit</th><td>3.126,11</td><td>2.441,70</td><td>65,61</td><td>110,19</td><td>137.988,12</td><td>143.731,72</td></tr>
+          <tr><th scope="row">Sungai Mandau</th><td>548,99</td><td>857,10</td><td>372,93</td><td>0,10</td><td>112.905,93</td><td>114.685,05</td></tr>
+          <tr><th scope="row">Tualang</th><td>—</td><td>3,71</td><td>—</td><td>—</td><td>6.525,48</td><td>6.529,19</td></tr>
+          </tbody>
+          <tfoot>
+          <tr><th scope="row">Kabupaten Siak</th><td>16.404,55</td><td>16.195,88</td><td>816,44</td><td>110,28</td><td>523.813,24</td><td>557.340,39</td></tr>
+          </tfoot>
+        </table>
+      </div>
+      <p>— menunjukkan sel kosong pada sumber. Rincian per KHG tersedia pada Tabel 5.5, halaman cetak 163–164.</p>
+      <p class="priority-note">Lampiran 24 memuat peta indikatif pemulihan pada halaman cetak 238 (halaman PDF 261). Penentuan kelas prioritas pada lokasi kegiatan YG memerlukan poligon sumber lampiran.</p>
+      <p><a class="link" href="https://drive.google.com/file/d/16SBcsQuDwryw7HrqBWpce6GGfh_hsEIh/view#page=261" target="_blank" rel="noopener">Buka PDF Lampiran 24 di Google Drive (akses terbatas) ↗</a></p>
     </section>
 
     <section class="section" aria-labelledby="matrix-title">
@@ -132,6 +172,7 @@
       <div class="documents">
         <a class="document" href="https://drive.google.com/file/d/1RTs97A7MtuR0iDjMT2Yu24flKU_0hQq2/view?usp=sharing" target="_blank" rel="noopener"><span>GOOGLE DRIVE · DOKUMEN UTAMA</span><strong>RPPEG Provinsi Riau 2021–2050</strong><small>Buka dokumen lengkap ↗</small></a>
         <a class="document" href="https://drive.google.com/file/d/14poUuOZBKS9YhU5CEGEzG0sal6yqLJ7q/view" target="_blank" rel="noopener"><span>GOOGLE DRIVE · DOKUMEN NASIONAL</span><strong>RPPEG Nasional 2020–2049</strong><small>SK.246/MENLHK/SETJEN/KUM.1/6/2020 ↗</small></a>
+        <a class="document" href="https://drive.google.com/file/d/16SBcsQuDwryw7HrqBWpce6GGfh_hsEIh/view" target="_blank" rel="noopener"><span>GOOGLE DRIVE · DOKUMEN KABUPATEN</span><strong>RPPEG Kabupaten Siak 2026–2055</strong><small>SK dan lampiran · akses Google Drive terbatas ↗</small></a>
         <a class="document" href="https://peraturan.bpk.go.id/Download/27762/PP%20Nomor%2057%20Tahun%202016.pdf" target="_blank" rel="noopener"><span>PERATURAN PEMERINTAH</span><strong>PP 71/2014 jo. PP 57/2016</strong><small>Perlindungan dan Pengelolaan Ekosistem Gambut ↗</small></a>
         <a class="document" href="https://ppid.riau.go.id/berita/3090/gubernur-riau-bertemu-kepala-brgm-ri--ini-yang-disampaikan" target="_blank" rel="noopener"><span>PPID PROVINSI RIAU</span><strong>Penetapan RPPEG Riau</strong><small>Konfirmasi Kepgub No. 803/IV/2022 ↗</small></a>
       </div>
