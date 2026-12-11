@@ -132,19 +132,61 @@
       activityDetail.open = true;
       cardContent.append(activityDetail);
       const group = data.budgetGroups.find(item => item.code === activity.budgetGroup);
-      const budgetSource = document.createElement('p');
-      budgetSource.textContent = group
-        ? 'Anggaran operasional terkait dari pengajuan revisi 29 Oktober 2026. Nilai mengikuti paket dan bulan pengajuan, sehingga dapat mencakup lebih dari satu aktivitas.'
-        : 'Rincian biaya operasional untuk kegiatan ini belum tercantum dalam pengajuan revisi Oktober–Desember 2026.';
-      cardContent.append(budgetSource);
-      if (group) {
-        const lines = group.budgetLines.map(line => ({
+      const termMonths = activity.budgetMonths || [];
+      const packageCode = activity.code.slice(0, activity.code.lastIndexOf('.'));
+      const estimates = data.proposalBudgetGroups || [];
+      const estimate = estimates.find(item => item.code === activity.code) || estimates.find(item => item.code === packageCode);
+      const uncoveredMonths = (activity.months || []).filter(month => !termMonths.includes(month));
+
+      function showBudget(budget, months, label, source) {
+        if (!budget || !months.length) return false;
+        const lines = budget.budgetLines.map(line => ({
           ...line,
-          amount: activity.budgetMonths.reduce((sum, month) => sum + line.monthly[month - 1], 0),
+          amount: months.reduce((sum, month) => sum + (line.monthly[month - 1] || 0), 0),
         })).filter(line => line.amount > 0);
-        const budgetDetail = renderBudget({...group, budgetLines: lines, budgetTotal: lines.reduce((sum, line) => sum + line.amount, 0)});
+        if (!lines.length) return false;
+        const period = months.map(month => new Intl.DateTimeFormat('id-ID', {month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(Date.UTC(2026, 8 + month, 1)))).join(', ');
+        const budgetDetail = renderBudget({
+          ...budget, code: label, title: budget.code + ' · ' + period,
+          budgetLines: lines, budgetTotal: lines.reduce((sum, line) => sum + line.amount, 0),
+        });
         budgetDetail.open = true;
+        const note = document.createElement('p');
+        note.textContent = 'Nilai mengikuti paket dan bulan sumber. Satu paket dapat mencakup beberapa aktivitas.';
+        budgetDetail.append(note);
+        if (source) addSource(budgetDetail, source);
         cardContent.append(budgetDetail);
+        return true;
+      }
+
+      function addSource(container, source) {
+        const link = document.createElement('a');
+        link.textContent = source.title;
+        link.href = source.url;
+        container.append(link);
+      }
+
+      const hasTerm = showBudget(group, termMonths, 'Anggaran termin · diajukan', data.termBudgetSource);
+      const hasEstimate = showBudget(estimate, uncoveredMonths, estimate?.code === '4.1'
+        ? 'Estimasi proposal · jasa GIS/WebGIS'
+        : 'Estimasi proposal · menunggu termin', data.proposalBudgetSource);
+      if (!hasTerm && !hasEstimate) {
+        const note = document.createElement('p');
+        note.textContent = 'Rincian anggaran yang bisa dipadankan belum tersedia untuk kegiatan ini.';
+        cardContent.append(note);
+      }
+
+      const actual = data.actuals?.[code];
+      if (actual || activity.hasProgress) {
+        const heading = document.createElement('h3');
+        heading.textContent = 'Realisasi anggaran';
+        const note = document.createElement('p');
+        note.textContent = actual
+          ? rupiah.format(actual.amount) + ' · Klaim diajukan · Paket ' + actual.group +
+            (actual.shared ? '. Subtotal paket bersama, tanpa pembagian per aktivitas pada klaim.' : '.')
+          : 'Bukti realisasi biaya belum terverifikasi.';
+        cardContent.append(heading, note);
+        if (actual && data.actualSource) addSource(cardContent, data.actualSource);
       }
     } catch {
       if (card.open && request === requestNumber) message.textContent = 'Rincian belum dapat dimuat. Tutup dan buka kembali kartu untuk mencoba lagi.';
