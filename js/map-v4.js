@@ -2188,6 +2188,67 @@ L.control.scale({
     socialForestryDocumentLegend = null;
   }
 
+  const brgKhgNames = Object.freeze({
+    "KHG.12-14.01": "Sungai Barumun - Sungai Kubu",
+    "KHG.14-15.01": "Sungai Batang - Sungai Tungkal",
+    "KHG.14.01-03-06-08.01": "Sungai Rokan Kiri - Sungai Mandau",
+    "KHG.14.01-05-11.01": "Sungai Kiyap - Sungai Kerinci",
+    "KHG.14.01-05.01": "Sungai Kiyap - Sungai Kampar Kiri",
+    "KHG.14.01-05.02": "Sungai Kampar Kiri - Sungai Segati",
+    "KHG.14.01-11.01": "Sungai Tapung Kiri - Sungai Kiyap",
+    "KHG.14.01.01": "Sungai Kampar Kiri - Sungai Lipai",
+    "KHG.14.01.02": "Sungai Lipai - Sungai Bunut",
+    "KHG.14.02-04-05.01": "Sungai Kampar - Sungai Gaung",
+    "KHG.14.02-04.01": "Sungai Gaung - Sungai Batangtuaka",
+    "KHG.14.02-04.02": "Sungai Indragiri - Sungai Batang",
+    "KHG.14.02-04.03": "Sungai Batang - Sungai Keritang 1",
+    "KHG.14.02.01": "Sungai Indragiri - Sungai Belilas",
+    "KHG.14.02.02": "Sungai Indragiri - Sungai Ekok",
+    "KHG.14.02.03": "Sungai Indragiri",
+    "KHG.14.02.04": "Sungai Indragiri - Sungai Cenaku",
+    "KHG.14.03-07-12.01": "Sungai Rokan - Sungai Siak Kecil",
+    "KHG.14.03-08.01": "Sungai Siak Kecil - Sungai Siak",
+    "KHG.14.03-08.02": "Sungai Bunut - Sungai Umban",
+    "KHG.14.03.01": "Pulau Rupat",
+    "KHG.14.03.02": "Pulau Bengkalis",
+    "KHG.14.04.01": "Sungai Pelanduk - Sungai Tumu",
+    "KHG.14.04.02": "Sungai Senama Kecil - Sungai Rajaelok",
+    "KHG.14.04.03": "Sungai Merusi - Sungai Belanak",
+    "KHG.14.04.04": "Sungai Kanan - Sungai Buluh",
+    "KHG.14.04.05": "Sungai Pergam - Sungai Pucuk Besar",
+    "KHG.14.04.06": "Sungai Boang - Sungai Basira",
+    "KHG.14.04.07": "Sungai Rotoh - Sungai Bang",
+    "KHG.14.04.08": "Sungai Indragiri - Sungai Enok",
+    "KHG.14.04.09": "Sungai Indragiri - Sungai Tuana",
+    "KHG.14.04.10": "Sungai Nidir - Sungai Enok",
+    "KHG.14.04.11": "Sungai Enok - Sungai Batang",
+    "KHG.14.04.12": "Sungai Batang - Sungai Keritang 2",
+    "KHG.14.05-08.01": "Sungai Siak - Sungai Kampar",
+    "KHG.14.05.01": "Pulau Mendol",
+    "KHG.14.05.02": "Pulau Serapung",
+    "KHG.14.05.03": "Pulau Labu",
+    "KHG.14.05.04": "Pulau Muda",
+    "KHG.14.05.05": "Sungai Kiyap - Sungai Kerumutan",
+    "KHG.14.05.06": "Sungai Nilo - Sungai Napuh",
+    "KHG.14.05.07": "Sungai Gongan - Sungai Nilo",
+    "KHG.14.06-07.01": "Batang Rokan Kiri - Batang Sosa",
+    "KHG.14.07.01": "Sungai Rokan - Sungai Kubu",
+    "KHG.14.07.02": "Sungai Bangko - Sungai Rokan",
+    "KHG.14.07.03": "Sungai Bangko - Sungai Rokan Kanan",
+    "KHG.14.08.01": "Sungai Belutu - Sungai Leko",
+    "KHG.14.08.02": "Sungai Leko - Sungai Minas",
+    "KHG.14.08.03": "Sungai Minas - Sungai Mandiangin",
+    "KHG.14.08.04": "Sungai Mandiangin - Sungai Siak",
+    "KHG.14.08.05": "Sungai Gasip - Sungai Siak",
+    "KHG.14.08.06": "Sungai Mendawai - Sungai Gasip",
+    "KHG.14.10.01": "Pulau Padang",
+    "KHG.14.10.02": "Pulau Merbau",
+    "KHG.14.10.03": "Pulau Tebing Tinggi",
+    "KHG.14.10.04": "Pulau Rangsang",
+    "KHG.14.10.05": "Pulau Menggung",
+    "KHG.14.10.06": "Pulau Topang",
+  });
+
   function referenceStyle(config, feature) {
     const props = feature.properties || {};
 
@@ -2493,6 +2554,7 @@ L.control.scale({
       const khgArea = polygonAreaValue(props.luas_ha || props.LUAS_HA);
       rows += item(khgArea.label, khgArea.value);
     } else if (config.type === "brg_pir_khg") {
+      rows += item("Nama KHG", brgKhgNames[props.kode_khg]);
       rows += item("Kode KHG", props.kode_khg);
       rows += item("Jumlah fragmen BRG", props.fragmen);
       rows += item("Cakupan", "Fragmen restorasi yang tercatat di arsip BRG");
@@ -2771,6 +2833,7 @@ L.control.scale({
       config.type === "peat" ||
       config.type === "peat_function" ||
       config.type === "khg" ||
+      config.type === "brg_pir_khg" ||
       config.type === "social_forestry" ||
       config.type === "social_forestry_intervention" ||
       config.type === "active_concession" ||
