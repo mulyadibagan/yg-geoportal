@@ -615,6 +615,31 @@
     document.title=name+" · Profil & Analisis Desa | Yayasan Gambut";
     el("profile-type-label").textContent=source==="administrative"?"DESA ADMINISTRASI RIAU":"DESA INTERVENSI YG";
     el("village-name").textContent=name;
+    // Donor-reported Phase III indicators; never counted as new activity records.
+    (async function(){
+      const title=el("village-name");
+      if(!title)return;
+      const existing=document.getElementById("vp-aramco-final");
+      if(existing)existing.remove();
+      try{
+        const response=await fetch("data/aramco-phase3-final.json");
+        if(!response.ok)return;
+        const data=await response.json();
+        const village=data.villages.find(v=>v.name.toLowerCase()===String(name).trim().toLowerCase());
+        if(!village||title.textContent!==name)return;
+        const section=document.createElement("section");
+        section.id="vp-aramco-final";section.className="vp-card";
+        const en=document.documentElement.lang==="en";
+        const heading=document.createElement("h2");heading.textContent=en?"Aramco Phase III — final results":"Aramco Fase III — capaian akhir";section.append(heading);
+        const trees=village.establishmentTrees??village.events.filter(e=>e.kind==="establishment").reduce((n,e)=>n+e.seedlings,0);
+        const p=document.createElement("p");p.textContent=trees.toLocaleString(en?"en-US":"id-ID")+" "+(en?"seedlings planted":"bibit ditanam")+" · "+village.reportedAreaHa.toLocaleString(en?"en-US":"id-ID")+" ha ("+(en?"reported area":"luas dilaporkan")+")";section.append(p);
+        const translations={"Packaged cassava chips":"Keripik singkong kemasan","Resin keychains":"Gantungan kunci resin","Mackerel fish crackers":"Kerupuk ikan tenggiri","Packaged dried fish":"Ikan kering kemasan","Bottled natural honey":"Madu alami dalam botol"};
+        if(village.products.length){const h=document.createElement("h3");h.textContent=en?"Community products":"Produk masyarakat";section.append(h);const list=document.createElement("ul");for(const product of village.products){const li=document.createElement("li");li.textContent=en?product:(translations[product]||product);list.append(li);}section.append(list);}
+        if(village.replacementTrees){const note=document.createElement("p");note.textContent=en?"Replacement planting: 200 seedlings, excluded from new planting.":"Penyulaman: 200 bibit, tidak termasuk penanaman baru.";section.append(note);}
+        const source=document.createElement("p");source.className="vp-caption";source.textContent=en?"Source: Final Report submitted 8 December 2026. Reported area is not a verified unique GIS area.":"Sumber: laporan akhir disampaikan 8 Desember 2026. Luas dilaporkan bukan luas unik GIS terverifikasi.";section.append(source);
+        const first=document.querySelector("section.vp-card");if(first)first.before(section);
+      }catch(error){console.warn("Aramco village summary unavailable",error);}
+    })();
     el("village-location").textContent=[district,regency].filter(Boolean).join(" · ");
     var updated=record.generatedAt||viirs.updatedAt||manifest.generatedAt;
     el("data-updated").textContent=updated?"Pembaruan analisis "+new Date(updated).toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"}):"Tanggal pembaruan belum tersedia";
