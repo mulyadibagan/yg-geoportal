@@ -1,0 +1,21 @@
+name: Aramco audit checks
+on:
+  push:
+    branches: ['staging/aramco-phase3-final-audit']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: node --check js/aramco-dashboard.js
+      - run: node --check js/village-profile.js
+      - run: node scripts/reconcile-aramco-phase3.cjs
+      - run: node --test tests/aramco-phase3-final.test.cjs
