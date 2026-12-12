@@ -3,9 +3,11 @@
   "asOf": "2026-10-28",
   "reviewedAt": "2026-12-08",
   "source": {
-    "title": "Final Report Aramco Phase III (July 2025–December 2026), 2 December 2026",
+    "title": "Final Report Aramco Phase III (July 2025–December 2026) — submitted 8 December 2026",
     "url": "https://drive.google.com/file/d/1MdaMKhdu5DnGG7ufxi6gx-0Bld7sTdWF/view",
-    "submissionStatus": "In preparation / being finalized"
+    "submissionStatus": "Submitted",
+    "submittedAt": "2026-12-08",
+    "areaDefinition": "Reported planting area, not verified unique GIS polygon area"
   },
   "audit": {
     "previousInventoryTanjungKuras": 4210,
@@ -19,19 +21,42 @@
       "name": "Buruk Bakul",
       "target": 4000,
       "establishmentTrees": 4100,
-      "includedEventTrees": 100
+      "includedEventTrees": 100,
+      "reportedAreaHa": 2,
+      "targetAreaHa": 2,
+      "products": [
+        "Packaged cassava chips"
+      ]
     },
     {
       "name": "Kelapa Pati",
       "target": 6000,
-      "establishmentTrees": 6270
+      "establishmentTrees": 6270,
+      "reportedAreaHa": 3.135,
+      "targetAreaHa": 3,
+      "products": [
+        "Resin keychains",
+        "Mackerel fish crackers",
+        "Packaged dried fish"
+      ],
+      "waveBreakerMetres": 100
     },
     {
       "name": "Sepahat",
       "target": 4000,
       "establishmentTrees": 4000,
       "replacementTrees": 200,
-      "replacementDate": "2026-07-09"
+      "replacementDate": "2026-07-09",
+      "reportedAreaHa": 2,
+      "targetAreaHa": 2,
+      "products": [
+        "Bottled natural honey"
+      ],
+      "nursery": {
+        "units": 1,
+        "areaM2": 170,
+        "estimatedCapacityPerCycle": 27000
+      }
     },
     {
       "name": "Tanjung Kuras",
@@ -68,7 +93,13 @@
           "seedlings": 1283,
           "kind": "establishment"
         }
-      ]
+      ],
+      "reportedAreaHa": 2,
+      "targetAreaHa": 2,
+      "products": [],
+      "nursery": {
+        "units": 1
+      }
     }
   ],
   "activity": {
@@ -151,8 +182,15 @@
     "protectionRecordId": "MONITORING-YG-20260721-012602-224"
   },
   "reporting": {
-    "status": "In preparation / being finalized",
-    "plannedCompletion": "Late November 2026",
-    "submitted": false
+    "status": "Submitted",
+    "submitted": true,
+    "submittedAt": "2026-12-08"
+  },
+  "trainingSummary": {
+    "restorationAndMonitoringParticipants": 85,
+    "bengkalisParticipants": 54,
+    "siakParticipants": 31,
+    "peerExchangeParticipants": 25,
+    "uniqueParticipants": null
   }
 }
