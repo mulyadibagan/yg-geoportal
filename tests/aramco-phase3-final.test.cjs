@@ -1,10 +1,10 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),cp=require('node:child_process');
 const api=require('../js/aramco-phase3-reconciliation.js'),data=require('../data/aramco-phase3-final.json');
-const json=f=>JSON.parse(fs.readFileSync(f)),old=f=>JSON.parse(cp.execFileSync('git',['show','HEAD:'+f],{maxBuffer:30e6,encoding:'utf8'}));
+const json=f=>JSON.parse(fs.readFileSync(f)),old=f=>JSON.parse(cp.execFileSync('git',['show','2ea991ea9d565c70627a590a214bc9ff3a342205:'+f],{maxBuffer:30e6,encoding:'utf8'}));
 test('canonical establishment ledger reconciles all phases and excludes replacements and duplicate events',()=>{
  assert.deepEqual(api.totals(data),{trees:18460,target:18000});const tk=data.villages.at(-1);assert.equal(api.villageCount(tk),4090);assert.equal(tk.events.slice(0,-1).reduce((n,e)=>n+e.seedlings,0),2807);
  assert.equal(api.villageCount({...tk,events:tk.events.concat(tk.events)}),4090);assert.equal(api.cumulative(json('data/donors.json').find(d=>d.id==='DNR-ARAMCO')),44105);
- assert.equal(api.totals(data).trees/data.villages.reduce((n,v)=>n+v.target,0)*100,102.55555555555556);
+ assert.ok(Math.abs(api.totals(data).trees/18000*100-102.55555555555556)<1e-9); assert.equal(Math.round(data.villages.reduce((n,v)=>n+v.reportedAreaHa,0)*1000),9135);
 });
 test('other donors and Phase I/II are identical; milestone tags link existing training IDs',()=>{
  const before=old('data/donors.json'),after=json('data/donors.json');for(const d of before){const updated=after.find(a=>a.id===d.id);if(d.id!=='DNR-ARAMCO')assert.deepEqual(updated,d);else{assert.deepEqual(updated.programs.slice(0,2),d.programs.slice(0,2));for(const id of ['CB-2026-007','CB-2026-009',data.training.evidenceId])assert(updated.verifiedEvidence.some(e=>e.evidenceId===id&&e.programmeId==='PRG-ARAMCO-PHASE-03'));}}
