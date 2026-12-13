@@ -10,3 +10,8 @@ assert.equal((await run('statistik',false,b)).status,403)
 assert.equal((await run('statistik',true,b)).status,200)
 assert.equal((await run('statistik',true,b)).status,409)
 assert.deepEqual((await (await run('statistik',false)).json()).data,{counts:b.counts,date:b.date})
+
+const sexes=[[25,30],[30,40],[50,49],[40,40]]
+assert.equal((await run('statistik',true,{...b,revision:'abc',sexes:[[99,30],...sexes.slice(1)]})).status,422)
+assert.equal((await run('statistik',true,{...b,revision:'abc',sexes})).status,200)
+assert.deepEqual((await (await run('statistik',false)).json()).data,{counts:b.counts,date:b.date,sexes})
