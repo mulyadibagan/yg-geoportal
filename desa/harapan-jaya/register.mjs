@@ -178,18 +178,20 @@ function show(d,saved){
  $('writePass').value='';$('writePass').parentElement.hidden=saved
  $('save').disabled=saved;$('publish').disabled=!saved
  $('notice').textContent=saved?'Register terbuka.':'Pratinjau pada perangkat ini. Periksa tanggal sebelum menyimpan.'
- $('search').value='';$('missing').checked=false;dashboard();find()
+ page=0;$('departure').value='';$('search').value='';$('missing').checked=false;dashboard();find()
 }
 function find(){
+ const departure=$('departure').value
+ $('prev').disabled=$('next').disabled=true
  const q=$('search').value.trim().toLowerCase(),area=$('area').value
  $('focus').hidden=true;$('focus').replaceChildren();$('hits').replaceChildren()
  if(q.length>0&&q.length<3){$('hits').textContent='Masukkan minimal tiga karakter.';return}
- const hits=db.people.filter(p=>(!area||p.dusun===area)&&(!$('missing').checked||!byId.has(p.kk))&&[p.nama,p.nik,byId.get(p.kk)?.no_kk].some(x=>!q||x?.toLowerCase().includes(q)))
+ const hits=db.people.filter(p=>(!area||String(p.dusun)===area)&&(!departure||(departure==='none'?!p.out:p.out?.kind===departure))&&(!$('missing').checked||!byId.has(p.kk))&&[p.nama,p.nik,byId.get(p.kk)?.no_kk].some(x=>!q||String(x??'').toLowerCase().includes(q)))
  page=Math.max(0,Math.min(page,Math.ceil(hits.length/25)-1))
  $('prev').disabled=page===0;$('next').disabled=(page+1)*25>=hits.length
  $('hits').textContent=hits.length+' hasil · Halaman '+(page+1)+' / '+Math.max(1,Math.ceil(hits.length/25))
  for(const p of hits.slice(page*25,page*25+25)){
- const b=document.createElement('button');b.textContent=p.nama+' · '+names[p.dusun-1]+' · NIK '+numberText(p.nik)+' · KK '+numberText(byId.get(p.kk)?.no_kk)
+ const b=document.createElement('button');b.textContent=p.nama+' · '+names[p.dusun-1]+' · NIK '+numberText(p.nik)+' · KK '+numberText(byId.get(p.kk)?.no_kk)+(p.out?' · '+p.out.kind:'')
  b.onclick=()=>{
  const f=byId.get(p.kk),el=$('focus');el.hidden=false
  el.innerHTML='<h2>'+esc(p.nama)+'</h2><p>'+names[p.dusun-1]+' · RT '+esc(p.rt)+' / RW '+esc(p.rw)+'</p><p>NIK '+esc(numberText(p.nik))+' · KK '+esc(numberText(f?.no_kk))+' · Lahir '+esc(p.tanggal_lahir)+'</p><h3>Anggota keluarga</h3>'+(f?db.people.filter(x=>x.kk===f.id).map(x=>'<p>'+esc(x.nama)+' · '+esc(numberText(x.nik))+'</p>').join(''):'Belum terhubung ke KK.')
@@ -201,7 +203,12 @@ function find(){
  };$('hits').append(b)
  }
 }
-$('search').oninput=$('area').onchange=()=>{page=0;find()}
+$('resetFilters').onclick=()=>{
+ $('search').value=$('area').value=$('departure').value=''
+ $('missing').checked=false
+ page=0;find();$('search').focus()
+}
+$('departure').onchange=$('search').oninput=$('area').onchange=()=>{page=0;find()}
 function action(id,fn){
  $(id).onclick=async()=>{try{await fn()}catch(e){$('msg').textContent=e.name==='OperationError'?'Frasa sandi tidak sesuai atau data rusak.':e.message;$('msg').scrollIntoView()}}
 }
