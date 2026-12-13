@@ -18,7 +18,7 @@ const lock=(event)=>{if(event?.type==='click'&&dirty&&!confirm('Kunci register d
 $('lock').onclick=lock
 if(window.top!==window.self)throw Error()
 async function call(route,body){
- if(token?.startsWith('hj-view-')&&(body||route!=='register'))throw Error('Akses Pemdes hanya untuk membaca.')
+ if(token?.startsWith('hj-view-')&&((body&&body.mode!=='resident')||route!=='register'))throw Error('Akses Pemdes hanya untuk membaca.')
  const r=await fetch(base+route,{method:body?'POST':'GET',redirect:'error',cache:'no-store',credentials:'omit',headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined})
  if(!r.ok)throw Error(({403:'Masuk dengan akun Pemdes atau akun staf YG yang terdaftar.',409:'Register berubah. Buka kembali sebelum menyimpan.',422:'Periksa data, identitas dan hubungan keluarga. Perubahan belum disimpan.'})[r.status]||'Layanan tidak tersedia.')
  return r.json()
@@ -117,7 +117,7 @@ function dashboard(){
 function display(content){
  $('records').hidden=false;$('records').innerHTML=content;$('records').scrollIntoView({block:'nearest'})
 }
-$('changes').onclick=()=>display('<h3>Riwayat pencatatan</h3>'+((db.events||[]).slice().reverse().map(x=>'<p>'+esc(x.date)+' · '+esc(x.kind)+' · '+(x.kind===archiveKind?'4 dusun · 1.590 catatan':x.kind==='Perbaikan tautan KK'?esc(x.ref)+' · '+esc(x.reason)+' · '+esc(x.operator)+' ('+esc(x.source)+') · '+esc(new Date(x.recorded).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta'}))+' WIB<br>'+esc(reviewStates[x.previousReview?.result]||reviewStates.pending)+' → Belum diperiksa':x.kind==='Pemeriksaan arsip KK'?esc(x.ref)+' · '+esc(reviewStates[x.result])+' · '+esc(x.operator)+' ('+esc(x.source)+')':x.kind==='Referensi arsip KK'?esc(x.ref)+' · '+esc(x.operator):esc(byPerson(x.person)?.nama))+(x.kind==='Hubungkan KK'?'<br>KK …'+esc(x.last4)+' · Operator ('+esc(x.operatorSource)+') '+esc(x.operator)+' · '+esc(new Date(x.recorded).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'}))+' WIB':'')+'</p>').join('')||'Belum ada perubahan.'))
+$('changes').onclick=()=>display('<h3>Riwayat pencatatan</h3>'+((db.events||[]).slice().reverse().map(x=>'<p>'+esc(x.date)+' · '+esc(x.kind)+(x.operator==='Pemdes Harapan Jaya'?' · Pemdes Harapan Jaya':'')+' · '+(x.kind===archiveKind?'4 dusun · 1.590 catatan':x.kind==='Perbaikan tautan KK'?esc(x.ref)+' · '+esc(x.reason)+' · '+esc(x.operator)+' ('+esc(x.source)+') · '+esc(new Date(x.recorded).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta'}))+' WIB<br>'+esc(reviewStates[x.previousReview?.result]||reviewStates.pending)+' → Belum diperiksa':x.kind==='Pemeriksaan arsip KK'?esc(x.ref)+' · '+esc(reviewStates[x.result])+' · '+esc(x.operator)+' ('+esc(x.source)+')':x.kind==='Referensi arsip KK'?esc(x.ref)+' · '+esc(x.operator):esc(byPerson(x.person)?.nama))+(x.kind==='Hubungkan KK'?'<br>KK …'+esc(x.last4)+' · Operator ('+esc(x.operatorSource)+') '+esc(x.operator)+' · '+esc(new Date(x.recorded).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'}))+' WIB':'')+'</p>').join('')||'Belum ada perubahan.'))
 $('family').onclick=()=>{
  const personIndex=new Map(db.people.map((p,i)=>[p,i]))
  const members=new Map()
@@ -357,7 +357,9 @@ function linkHousehold(p){
  }
  el.scrollIntoView({block:'center'});field.focus()
 }
+let residentAction=null
 function edit(kind,p){
+ if(vault.readOnly&&(!vault.canEditResidents||kind!=='Perbaikan'||dirty))return alert('Simpan perubahan terlebih dahulu.')
  const f=byId.get(p?.kk),el=$('edit')
  let body=''
  if(['Kelahiran','Datang','Pindah dusun','Perbaikan'].includes(kind)){
@@ -370,12 +372,14 @@ function edit(kind,p){
  else if(kind==='Bidang')body=input('number','Nomor surat tanah')+input('area','Luas pada dokumen (m²)')+input('location','Lokasi bidang')+'<label>Batas bidang · satu pasang bujur dan lintang per baris<textarea name="coords" rows="6" placeholder="102.7848, -0.4530"></textarea></label>'
  el.hidden=false;el.innerHTML='<h3>'+esc(kind)+' · '+esc(p?.nama||'Penduduk baru')+'</h3><form autocomplete="off"><div class="pair">'+input('date','Tanggal pencatatan',today(),'date')+body+'</div><p role="status"></p><button>Catat perubahan</button> <button type="button">Batal</button></form>'
  const form=el.querySelector('form')
+ if(vault.readOnly){form.elements.newKK.closest('label').remove();form.elements.dusun.disabled=true;form.elements.date.readOnly=true}
  if(p&&form.elements.dusun){form.elements.dusun.value=p.dusun;form.elements.sex.value=p.sex;for(const k of Object.keys(labels))form.elements[k].value=p[k]||''}
  el.querySelector('[type=button]').onclick=()=>{el.hidden=true;el.replaceChildren()}
  form.onsubmit=async ev=>{
  ev.preventDefault()
  try{
  const v=Object.fromEntries([...new FormData(form)].map(([k,x])=>[k,x.trim()]))
+ if(vault.readOnly){v.dusun=p.dusun;if(dirty||p.nik&&!v.nik||p.tanggal_lahir&&!v.lahir)throw Error('Simpan perubahan sebelumnya dan pertahankan NIK serta tanggal lahir yang sudah tercatat.')}
  if(kind==='Bidang'){v.area=Number(v.area);v.ring=polygon(v.coords,await geodata())}
  const next=change(db,{...v,kind,person:p?.id})
  if(form.elements.dusun){
@@ -384,6 +388,7 @@ function edit(kind,p){
  }
  if(p&&['Perbaikan','Pindah dusun'].includes(kind))delete next.people.find(x=>x.id===p.id).verifiedAt
  if(!confirm('Catat '+kind+' dalam register? Pilih Simpan perubahan setelah memeriksa hasilnya.'))return
+ if(vault.readOnly){delete v.date;residentAction={mode:'resident',person:p.id,kind,fields:v}}
  dirty=true;show(next,false);$('notice').textContent='Perubahan belum tersimpan. Gunakan Simpan perubahan.';$('save').scrollIntoView({block:'center'})
  }catch(e){el.querySelector('p').textContent=e.message}
  }
@@ -518,22 +523,28 @@ function openResident(p,origin){
   el.append(details)
  }
  const log=document.createElement('details')
- log.innerHTML='<summary>Riwayat warga · '+history.length+'</summary>'+(history.map(x=>'<p>'+esc(x.date)+' · '+esc(x.kind)+'</p>').join('')||'<p>Belum ada perubahan tercatat.</p>')
+ log.innerHTML='<summary>Riwayat warga · '+history.length+'</summary>'+(history.map(x=>'<p>'+esc(x.date)+' · '+esc(x.kind)+(x.operator==='Pemdes Harapan Jaya'?' · Pemdes Harapan Jaya':'')+'</p>').join('')||'<p>Belum ada perubahan tercatat.</p>')
  const back=document.createElement('button')
  back.textContent='Kembali ke daftar'
  back.onclick=()=>{el.hidden=true;el.replaceChildren();const target=origin.isConnected?origin:$('search');target.focus();target.scrollIntoView({block:'center'})}
  el.append(log,back)
 
- if(!vault.readOnly&&!p.out){
+ if((!vault.readOnly||vault.canEditResidents)&&!p.out){
+  if(vault.readOnly){
+   const correct=document.createElement('button')
+   correct.textContent='Perbaikan';correct.onclick=()=>edit('Perbaikan',p);el.append(correct)
+  }
   const verify=document.createElement('button')
   verify.textContent=p.verifiedAt?'Sudah diverifikasi':'Verifikasi penduduk'
   verify.disabled=!!p.verifiedAt
   verify.onclick=()=>{
+   if(vault.readOnly&&dirty)return alert('Simpan perubahan terlebih dahulu.')
    if(!f||!/^\d{16}$/.test(p.nik)||!/^\d{16}$/.test(f.no_kk)||String(p.dusun)!==String(f.dusun)||db.people.filter(x=>x.nik===p.nik).length!==1||db.families.filter(x=>x.no_kk===f.no_kk).length!==1)return alert('Periksa NIK, hubungan KK, duplikasi dan dusun terlebih dahulu.')
    if(!confirm('Sudah mencocokkan identitas, alamat dan status domisili '+p.nama+' dengan data terkini Pemdes?'))return
    const next=structuredClone(db)
    next.people.find(x=>x.id===p.id).verifiedAt=new Date().toISOString()
    next.date=today();next.events??=[]
+   if(vault.readOnly)residentAction={mode:'resident',person:p.id,kind:'Verifikasi penduduk'}
    next.events.push({person:p.id,kind:'Verifikasi penduduk',date:next.date})
    dirty=true;show(next,false);$('save').scrollIntoView({block:'center'})
   }
@@ -566,7 +577,7 @@ function projection(tables){
  }).join('\n')
 }
 function activate(result){
- vault=result;dirty=false
+ vault=result;dirty=false;residentAction=null
  $('file').value='';$('importer').hidden=true
  show(result.data,true)
 }
@@ -585,7 +596,7 @@ action('save',async()=>{
  const pending=db
  $('workspace').inert=true
  try{
-  const result=await call('register',{revision:vault.revision,data:pending})
+  const result=await call('register',vault.readOnly?{revision:vault.revision,...residentAction}:{revision:vault.revision,data:pending})
   activate(result)
   $('notice').textContent='Tersimpan di database desa · revisi '+result.revision
   $('msg').textContent='Perubahan tersimpan.'
@@ -609,7 +620,8 @@ try{
  if(token.startsWith('hj-view-')&&!vault.readOnly)throw Error('Akses Pemdes tidak valid.')
  if(vault.readOnly)document.body.classList.add('viewer')
  $('login').hidden=true;loadSummary();$('workspace').hidden=false;$('msg').textContent='Sesi internal · Terkunci setelah 5 menit tanpa aktivitas.'
- if(vault.readOnly)$('msg').textContent='Pemdes Harapan Jaya · Hanya baca · Terkunci setelah 5 menit tanpa aktivitas.'
+ if(vault.canEditResidents){document.body.classList.add('residentEditor');$('msg').textContent='Pemdes Harapan Jaya · Perbaiki atau verifikasi satu warga, lalu pilih Simpan perubahan.'}
+ else if(vault.readOnly)$('msg').textContent='Pemdes Harapan Jaya · Hanya baca · Terkunci setelah 5 menit tanpa aktivitas.'
  if(vault.data)activate(vault)
  else{
   $('state').textContent='Data awal belum dimuat'
