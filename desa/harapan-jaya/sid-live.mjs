@@ -1,3 +1,4 @@
+import {agendaKind,recordOutgoing} from './agenda.mjs'
 import {draft,letterTypes,currentLetter} from './surat.mjs'
 import {household,familyKinds} from './keluarga.mjs'
 import {mutation,types} from './mutasi.mjs'
@@ -178,29 +179,72 @@ $('family').onclick=()=>{
  $('fClear').onclick=()=>filter('','')
  $('fq').oninput=$('fArea').onchange=$('fState').onchange=list;list()
 }
-function letterBody(v){
+function letterBody(v,info={}){
  const date=x=>/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.parse(x))?new Date(x).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Jakarta'}):'Belum tercatat'
  const rows=[['Nama',v.nama],['NIK',v.nik],['Tanggal lahir',date(v.lahir)],['Jenis kelamin',({1:'Laki-laki',2:'Perempuan'})[v.sex]],['Alamat','Dusun '+names[v.dusun-1]+', RT '+(v.rt||'—')+' / RW '+(v.rw||'—')+', Desa Harapan Jaya']]
  const label=['Keterangan domisili','Nama, jenis dan lokasi usaha','Tujuan pengantar','Hal yang diterangkan'][letterTypes.indexOf(v.type)]
- return '<div class="letterSheet"><center><strong>PEMERINTAH DESA HARAPAN JAYA</strong><br>Kecamatan Tempuling, Kabupaten Indragiri Hilir<hr><h3>'+esc(v.type.toUpperCase())+'</h3>'+esc(v.number)+'<p>DRAF · BELUM DISAHKAN</p></center><p>Berdasarkan register Desa Harapan Jaya, tercatat penduduk berikut.</p><dl>'+rows.map(([k,x])=>'<dt>'+k+'</dt><dd>'+esc(x||'Belum tercatat')+'</dd>').join('')+'</dl>'+
+ return '<div class="letterSheet"><center>PEMERINTAH KABUPATEN INDRAGIRI HILIR<br>KECAMATAN TEMPULING<br><strong>DESA HARAPAN JAYA</strong>'+(info.address?'<br>'+esc(info.address):'')+'<hr><h3>'+esc(v.type.toUpperCase())+'</h3>'+esc(v.number)+'<p>DRAF · BELUM DISAHKAN</p></center><p>Berdasarkan register Desa Harapan Jaya, tercatat penduduk berikut.</p><dl>'+rows.map(([k,x])=>'<dt>'+k+'</dt><dd>'+esc(x||'Belum tercatat')+'</dd>').join('')+'</dl>'+
  (v.type===letterTypes[0]?'<p>Yang bersangkutan tercatat berdomisili di alamat tersebut.</p>':'')+
- (v.detail?'<p><b>'+esc(label)+'</b><br>'+esc(v.detail)+'</p>':'')+'<p><b>Keperluan</b><br>'+esc(v.purpose)+'</p><p>Harapan Jaya, '+date(v.date)+'</p><hr><small>Bahan pemeriksaan Pemerintah Desa. Nomor draf ini hanya untuk pencatatan internal.</small></div>'
+ (v.detail?'<p><b>'+esc(label)+'</b><br>'+esc(v.detail)+'</p>':'')+'<p><b>Keperluan</b><br>'+esc(v.purpose)+'</p><p>Harapan Jaya, '+date(info.issued||v.date)+'</p>'+(info.office||info.signer?'<p>'+esc(info.office)+'<br><br>'+esc(info.signer)+'</p>':'')+'<hr><small>Bahan pemeriksaan Pemerintah Desa. Nomor draf ini hanya untuk pencatatan internal.</small></div>'
+}
+function agenda(){
+ const letters=new Map(db.letters.map((v,i)=>[v.id,{v,i}]))
+ const rows=db.events.filter(x=>x.kind===agendaKind).reverse()
+ display('<button id="draftList">Daftar draf</button><h3>Buku agenda surat keluar</h3>'+input('query','Cari nomor, nama, tujuan atau penandatangan')+'<label>Bulan surat<input type="month" id="agMonth"></label><p id="agCount"></p><div id="agRows"></div>')
+ $('draftList').onclick=()=>$('letters').click()
+ const q=$('records').querySelector('[name=query]')
+ function render(){
+  const hits=rows.filter(x=>x.issued.startsWith($('agMonth').value)&&[x.ref,x.number,x.to,x.signer,letters.get(x.letter)?.v.nama,letters.get(x.letter)?.v.type].join(' ').toLowerCase().includes(q.value.toLowerCase().trim()))
+  $('agCount').textContent=hits.length+' surat keluar'
+  $('agRows').innerHTML=hits.map(x=>{
+   const {v,i}=letters.get(x.letter)
+   return '<article><strong>Agenda '+esc(x.ref)+' · '+esc(x.issued)+'</strong><p>'+esc(x.number)+' · '+esc(v.type)+' · '+esc(v.nama)+'</p><p>Tujuan · '+esc(x.to)+'<br>'+esc(x.office)+' · '+esc(x.signer)+'<br>Dicatat oleh '+esc(x.operator)+'</p><button data-show="'+i+'">Lihat draf asal</button></article>'
+  }).join('')||'<p>Belum ada surat yang cocok.</p>'
+  $('agRows').querySelectorAll('button').forEach(b=>b.onclick=()=>previewLetter(db.letters[b.dataset.show]))
+ }
+ q.oninput=$('agMonth').onchange=render;render()
 }
 function previewLetter(v){
+ const entry=db.events.find(x=>x.kind===agendaKind&&x.letter===v.id)
  const valid=currentLetter(v,byPerson(v.person))&&!dirty
- display('<button id="backLetters">Daftar surat</button> '+(valid?'<button id="printDraft">Cetak draf / Simpan PDF</button>':'<p>Draf lama atau biodata berubah. Periksa data dan buat draf baru sebelum mencetak.</p>')+letterBody(v))
+ const enabled=valid&&!entry&&(!vault.readOnly||vault.canAgenda)
+ const controls=enabled?'<details id="agDetails"><summary>Kop, penandatangan dan nomor surat keluar</summary><form id="agForm" autocomplete="off"><p>Alamat dan penandatangan dapat ditinjau pada draf. Catat nomor resmi setelah surat disahkan Pemdes.</p><div class="pair">'+input('address','Alamat kantor pada kop (opsional)')+input('office','Jabatan penandatangan')+input('signer','Nama penandatangan')+input('to','Tujuan surat')+input('number','Nomor resmi dari Pemdes')+input('issued','Tanggal surat',today(),'date')+'</div><label><input type="checkbox" required> Saya sudah memeriksa surat yang disahkan Pemdes dan mencocokkan nomor resminya.</label><p role="alert"></p><button>Catat surat keluar</button></form></details>':''
+ display('<button id="backLetters">Daftar surat</button> <button id="agenda">Agenda surat keluar</button> '+(valid?'<button id="printDraft">Cetak draf / Simpan PDF</button>':'<p>Draf lama atau biodata berubah. Periksa data dan buat draf baru sebelum mencetak.</p>')+(entry?'<p>Agenda '+esc(entry.ref)+' · Nomor resmi '+esc(entry.number)+' · '+esc(entry.issued)+'</p>':'')+controls+'<div id="draftBody"></div>')
+ $('agenda').onclick=agenda
+ const fields=()=>enabled?Object.fromEntries(new FormData($('agForm'))):entry||{}
+ const body=()=>letterBody(v,fields())
+ const render=()=>{$('draftBody').innerHTML=body()}
+ render()
+ if(enabled){
+  const form=$('agForm')
+  form.oninput=render
+  form.onsubmit=async e=>{
+   e.preventDefault()
+   try{
+    const action={mode:'resident',kind:agendaKind,person:v.person,fields:{...fields(),letter:v.id}}
+    recordOutgoing(db,action)
+    if(dirty||!confirm('Catat nomor '+action.fields.number+' pada agenda surat keluar?'))return
+    $('workspace').inert=true
+    const result=await call('register',{revision:vault.revision,...action})
+    if(!token)return
+    activate(result);agenda()
+   }catch(err){form.querySelector('[role=alert]').textContent=err.message}
+   finally{$('workspace').inert=false}
+  }
+ }
  $('backLetters').onclick=()=>$('letters').click()
  if(valid)$('printDraft').onclick=async()=>{
   try{
    const saved=await call('register')
    if(!token||dirty||saved.revision!==vault.revision||!currentLetter(v,saved.data.people.find(x=>x.id===v.person)))return alert('Register berubah. Buka kembali sebelum mencetak.')
-   $('paper').innerHTML=letterBody(v);$('paper').hidden=false;window.print()
+   $('paper').innerHTML=body();$('paper').hidden=false;window.print()
   }catch{alert('Data belum dapat diperiksa. Coba lagi.')}
   finally{$('paper').hidden=true;$('paper').replaceChildren()}
  }
 }
 $('letters').onclick=()=>{
- display('<h3>Draf surat</h3>'+((db.letters||[]).map((v,i)=>'<button data-letter="'+i+'">'+esc(v.number)+' · '+esc(v.type)+' · '+esc(v.nama)+'</button> ').reverse().join('')||'Buka profil warga terverifikasi dan pilih Surat.'))
+ display('<button id="agenda">Agenda surat keluar</button><h3>Draf surat</h3>'+((db.letters||[]).map((v,i)=>'<button data-letter="'+i+'">'+esc(v.number)+' · '+esc(v.type)+' · '+esc(v.nama)+'</button> ').reverse().join('')||'Buka profil warga terverifikasi dan pilih Surat.'))
+ $('agenda').onclick=agenda
  document.querySelectorAll('[data-letter]').forEach(b=>b.onclick=()=>previewLetter(db.letters[b.dataset.letter]))
 }
 function letterForm(p){
