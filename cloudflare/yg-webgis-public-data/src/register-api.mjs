@@ -49,19 +49,21 @@ const today=()=>new Date(Date.now()+25200000).toISOString().slice(0,10)
 
 async function villageViewer(token){
  try{
-  const r=await fetch('https://staff.yayasangambut.org/api/webgis/hj-register',{headers:{Authorization:'Bearer '+token},redirect:'error',signal:AbortSignal.timeout(8000)})
+  const r=await fetch('https://staff.yayasangambut.org/api/webgis/hj-register',{headers:{Authorization:'Bearer '+token},redirect:'manual',signal:AbortSignal.timeout(8000)})
+  if(r.status>=500||r.status===429)throw Error()
   if(!r.ok)return false
   const user=await r.json()
   return user.ok===true&&user.scope==='hj-register'&&user.role==='viewer'&&Number(user.expiresAt)>Date.now()
- }catch{return false}
+ }catch{return null}
 }
 export async function staffIdentity(token){
  try{
-  const r=await fetch('https://staff.yayasangambut.org/api/webgis/introspect',{headers:{Authorization:'Bearer '+token},redirect:'error',signal:AbortSignal.timeout(8000)})
+  const r=await fetch('https://staff.yayasangambut.org/api/webgis/introspect',{headers:{Authorization:'Bearer '+token},redirect:'manual',signal:AbortSignal.timeout(8000)})
+  if(r.status>=500||r.status===429)throw Error()
   if(!r.ok)return null
   const user=await r.json()
   return user.ok===true&&user.scope==='webgis-staff'&&Number(user.expiresAt)>Date.now()?String(user.email||'').trim().toLowerCase():null
- }catch{return null}
+ }catch{return undefined}
 }
 export async function registerApi(req,env,auth=staffIdentity,viewer=villageViewer){
  if(req.method==='OPTIONS')return new Response(null,{headers,status:204})
@@ -69,8 +71,11 @@ export async function registerApi(req,env,auth=staffIdentity,viewer=villageViewe
  const token=/^Bearer ((?:yg-google-|hj-view-)\S+)$/i.exec(req.headers.get('Authorization')||'')?.[1]
  if(!token)return reply({},403)
  const village=token.startsWith('hj-view-')
+ if(village&&req.method==='POST'&&!req.headers.get('content-type')?.startsWith('application/json'))return reply({},403)
  const email=village?null:await auth(token)
- if(village?((req.method==='POST'&&!req.headers.get('content-type')?.startsWith('application/json'))||!await viewer(token)):!(/^[^\s@]+@yayasangambut\.org$/.test(email)))return reply({},403)
+ const grant=village?await viewer(token):false
+ if(village?grant===null:email===undefined)return reply({},503)
+ if(village?!grant:!(/^[^\s@]+@yayasangambut\.org$/.test(email)))return reply({},403)
  const readOnly=village||email!=='mulyadi@yayasangambut.org'
  if(req.method==='POST'&&(!req.headers.get('content-type')?.startsWith('application/json')||Number(req.headers.get('content-length'))>16000000))return reply({},400)
  try{
