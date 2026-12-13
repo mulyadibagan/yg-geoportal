@@ -1,27 +1,66 @@
 <!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Harapan Jaya · Portal Desa WebGIS YG</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<style>body{margin:0;font:15px system-ui;color:#103e35}#map{position:fixed;inset:0;background:#ecf1eb}header,footer{position:fixed;z-index:1000;left:12px;background:#074539;color:white;padding:12px 16px;border-radius:13px;box-shadow:0 3px 15px #1233;max-width:calc(100vw - 108px)}header{top:12px}a{color:inherit}strong{display:block;font-size:20px}footer{bottom:30px;font-size:12px;background:#fffffff5;color:#17493e}button{padding:7px 11px;color:white;background:#07574a;border:0;border-radius:7px;margin-right:8px;cursor:pointer}select{padding:5px;max-width:100%}.leaflet-control-layers{font-size:14px}.leaflet-control-layers-expanded{max-width:44vw}@media(max-width:600px){header{font-size:12px}strong{font-size:17px}footer{left:6px;max-width:calc(100vw - 48px)}select{font-size:12px}}#base{display:flex;gap:3px;background:#04352f;border-radius:9px;padding:3px;margin-top:7px}#base button{flex:1;margin:0;min-height:32px;background:transparent}#base button[aria-pressed=true]{color:#073f38;background:#d9f6af;font-weight:bold}#base[hidden]{display:none}.leaflet-control-attribution{max-width:95vw;font-size:10px}@media(max-width:600px){header{padding:9px 12px}footer{bottom:40px}.leaflet-control-layers-expanded{max-width:38vw}.leaflet-top.leaflet-right{z-index:1100}}</style>
+<style>body{margin:0;font:15px system-ui;color:#103e35}#map{position:fixed;inset:0;background:#ecf1eb}header,footer{position:fixed;z-index:1000;left:12px;background:#074539;color:white;padding:12px 16px;border-radius:13px;box-shadow:0 3px 15px #1233;max-width:calc(100vw - 108px)}header{top:12px}a{color:inherit}strong{display:block;font-size:20px}footer{bottom:30px;font-size:12px;background:#fffffff5;color:#17493e}button{padding:7px 11px;color:white;background:#07574a;border:0;border-radius:7px;margin-right:8px;cursor:pointer}select{padding:5px;max-width:100%}.leaflet-control-layers{font-size:14px}.leaflet-control-layers-expanded{max-width:44vw}@media(max-width:600px){header{font-size:12px}strong{font-size:17px}footer{left:6px;max-width:calc(100vw - 48px)}select{font-size:12px}}#base{display:flex;gap:3px;background:#04352f;border-radius:9px;padding:3px;margin-top:7px}#base button{flex:1;margin:0;min-height:32px;background:transparent}#base button[aria-pressed=true]{color:#073f38;background:#d9f6af;font-weight:bold}#base[hidden]{display:none}.leaflet-control-attribution{max-width:95vw;font-size:10px}@media(max-width:600px){header{padding:9px 12px}footer{bottom:40px}.leaflet-control-layers-expanded{max-width:38vw}.leaflet-top.leaflet-right{z-index:1100}}summary{cursor:pointer;margin-top:6px;font-weight:700}#legend{max-height:36vh;overflow:auto;max-width:270px}#legend b{display:block;margin-top:6px}.leaflet-control-layers-expanded{max-height:65vh;overflow:auto}.leaflet-top.leaflet-right{z-index:1100}.leaflet-control-layers label{padding:3px 0}.leaflet-popup-content{line-height:1.55}</style>
 <div id="map" aria-label="Peta interaktif Harapan Jaya"></div><header><a href="/desa/harapan-jaya/">← Beranda Desa</a><strong>Harapan Jaya</strong>Tempuling · Indragiri Hilir<div id="base" role="group" aria-label="Peta dasar" hidden><button id="sat" aria-pressed="true">Satelit</button><button id="street" aria-pressed="false">Jalan</button></div></header>
-<footer><div id="status">Memuat peta desa…</div><div id="tools" hidden><button id="home">Seluruh desa</button><select aria-label="Pilih dusun" id="pick"><option value="">Pilih dusun</option></select></div></footer>
+<footer><div id="status">Memuat peta desa…</div><div id="tools" hidden><button id="home">Seluruh desa</button><select aria-label="Pilih dusun" id="pick"><option value="">Pilih dusun</option></select></div><details><summary>Legenda &amp; sumber</summary><div id="legend"></div></details></footer>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 (async()=>{
 const status=document.querySelector('#status'),pick=document.querySelector('#pick');
 try{
 const json=async url=>{const r=await fetch(url,{cache:'no-cache'});if(!r.ok)throw Error(r.status);return r.json()};
-const [fc,d]=await Promise.all([json('/data/desa_intervensi.geojson'),json('/desa/harapan-jaya/layers.json')]);
+const [fc,d,e]=await Promise.all([json('/data/desa_intervensi.geojson'),json('/desa/harapan-jaya/layers.json'),json('/desa/harapan-jaya/lingkungan.json')]);
 const village=fc.features.find(f=>f.properties.WADMKD==='Harapan Jaya'&&f.properties.WADMKC==='Tempuling');
 if(!village)throw Error('Batas desa belum tersedia');
 const m=L.map('map',{zoomControl:false,zoomSnap:.25});
 const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'});
 const imagery=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:17,maxZoom:19,attribution:'Citra © <a href="https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9">Esri</a>, Maxar, Earthstar Geographics, GIS User Community'});
 const names=['Sungai Makam','Sumber Harum','Tunas Baru','Sukajadi'];
-const dusun=d.dusun.map((coordinates,i)=>{pick.add(new Option('Dusun '+names[i],i));return L.geoJSON({type:'Polygon',coordinates},{style:{color:'#367859',weight:1.4,fillColor:['#60bc98','#f2bc47','#64bddd','#a9c75a'][i],fillOpacity:.42}}).bindPopup('Dusun '+names[i])});
+const dusun=d.dusun.map((coordinates,i)=>{pick.add(new Option('Dusun '+names[i],i));return L.geoJSON({type:'Polygon',coordinates},{style:{color:'#367859',weight:1.4,fillColor:['#60bc98','#f2bc47','#64bddd','#a9c75a'][i],fillOpacity:.42}})});
 const areas=L.featureGroup(dusun).addTo(m);
-const line=(coordinates,color,title)=>L.geoJSON({type:'MultiLineString',coordinates:coordinates.flat()},{style:{color,weight:2.4}}).bindPopup(title).addTo(m);
-const river=line(d.sungai,'#007ac4','Sungai'),road=line(d.jalan,'#ae5214','Jalan');
 const boundary=L.geoJSON(village,{style:{color:'#663784',weight:3,fill:false}}).bindPopup('Batas kerja Desa Harapan Jaya').addTo(m);
-L.control.layers(null,{'Batas kerja desa':boundary,'Dusun':areas,'Jalan':road,'Sungai':river}).addTo(m);
+const overlays={'Batas kerja desa':boundary,'Dusun':areas};
+const fmt=m=>m>=1000?(m/1000).toLocaleString('id-ID',{maximumFractionDigits:2})+' km':Math.round(m)+' m';
+const colors={'Jalan Poros':'#e44e22','Jalan Pemda':'#ff8c29','Jalan Desa':'#ffba42','Lorong':'#ffd482','Belum diklasifikasi':'#c49a72','Sungai':'#068aff','Parit':'#00d6cf','Saluran Sekunder':'#62c5ff'};
+const groups={};
+for(const [key,rows] of [['jalan',e.roads],['sungai',e.water]]){
+ rows.forEach(([type,name,length],i)=>{
+ const label=type==='Belum diklasifikasi'?'Jalan tanpa kelas':type;
+ if(!groups[label])groups[label]=L.layerGroup().addTo(m);
+ L.geoJSON({type:'MultiLineString',coordinates:d[key][i]},{style:{color:colors[type],weight:type==='Sungai'?4:2.6,dashArray:type==='Belum diklasifikasi'?'5 4':null}}).bindPopup('<b>'+(name||label)+'</b><br>'+type+' · Segmen '+(i+1)+'<br>Panjang garis '+fmt(length)).addTo(groups[label])
+ })}
+const layers={},legend=document.querySelector('#legend');
+const swatch=c=>'<i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:'+c+'"></i> ';
+const palette={peat:['#f4d498','#eeb149','#b86f3b','#713631'],forest:['#caed92','#00835d','#b481d9','#bfc2c5'],khg:['#18f5f2']};
+const titles={peat:'Gambut · BBSDLP 2019',khg:'KHG · BIG',forest:'Fungsi kawasan · SK 903',dem:'Elevasi · ASTER DEM',slope:'Kemiringan · turunan DEM'};
+const labels={peat:['50–<100 cm','100–<200 cm','200–<300 cm','300–<500 cm'],forest:['APL · Areal penggunaan lain','HP · Hutan produksi','HPK · Hutan produksi yang dapat dikonversi','Tanpa klasifikasi'],khg:[e.khg[0][0]],dem:['<10 m','10–<20 m','20–<30 m','30–<50 m','≥50 m'],slope:['<2%','2–<5%','5–<10%','10–<20%','≥20%']};
+palette.dem=palette.slope=['#1c7087','#56bc94','#eedf7e','#ec8b46','#9d3639'];
+function cls(k,n){return k==='peat'?[50,100,200,300].indexOf(parseInt(n)):k==='forest'?['APL','HP','HPK','Tanpa klasifikasi'].indexOf(n):0}
+for(const k of ['peat','forest','khg']){
+ m.createPane(k).style.zIndex={peat:355,forest:360,khg:370}[k];
+ layers[k]=L.layerGroup(e[k].map(([n,g])=>L.geoJSON(g,{pane:k,interactive:false,style:{color:palette[k][cls(k,n)],fillOpacity:k==='peat'?0.34:k==='forest'?0.14:0.025,weight:k==='khg'?3:1.6,dashArray:k==='khg'?'9 5':k==='forest'?'4 3':null}}))).addTo(m);
+}
+for(const k of ['dem','slope'])layers[k]=L.imageOverlay(e[k],e.bounds,{opacity:.86,interactive:false});
+for(const k of ['peat','khg','forest','dem','slope'])overlays[titles[k]]=layers[k];
+const fac=L.layerGroup(e.fac.map(([name,x,y])=>L.circleMarker([y,x],{radius:6,color:'#fff',weight:2,fillColor:'#a32457',fillOpacity:1}).bindPopup('<b>'+name+'</b><br>Titik arsip · perlu verifikasi lapangan'))).addTo(m);
+overlays['Fasilitas · arsip (13)']=fac;
+for(const [label,grp] of Object.entries(groups))overlays[swatch(colors[label]||colors['Belum diklasifikasi'])+label+' ('+grp.getLayers().length+')']=grp;
+L.control.layers(null,overlays).addTo(m);
+function keyView(){legend.innerHTML=Object.keys(titles).filter(k=>m.hasLayer(layers[k])).map(k=>'<b>'+titles[k]+'</b>'+labels[k].map((n,i)=>'<div>'+swatch(palette[k][i])+n.replaceAll('<','&lt;')+'</div>').join('')).join('')+'<p>Garis putus biru menunjukkan batas irisan KHG. <a href="https://kspservices.big.go.id/satupeta/rest/services/PUBLIK/SUMBER_DAYA_ALAM_DAN_LINGKUNGAN/MapServer/37" target="_blank" rel="noopener">Sumber KHG · BIG</a>. Nama KHG dari WebGIS YG. Titik merah muda menunjukkan fasilitas arsip. Cakupan dipotong pada batas kerja. Data indikatif, bukan penetapan hak tanah. Elevasi dan lereng berasal dari arsip ASTER, bukan pengukuran muka air.</p>'}
+m.on('overlayadd overlayremove',keyView);keyView();
+function inside([x,y],r){let yes=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const [a,b]=r[i],[u,v]=r[j];if((b>y)!=(v>y)&&x<(u-a)*(y-b)/(v-b)+a)yes=!yes}return yes}
+function contains(pt,g){return (g.type==='Polygon'?[g.coordinates]:g.coordinates).some(r=>inside(pt,r[0])&&!r.slice(1).some(h=>inside(pt,h)))}
+function inspect(ev){
+ const pt=[ev.latlng.lng,ev.latlng.lat];if(!contains(pt,village.geometry))return;
+ const i=d.dusun.findIndex(r=>inside(pt,r[0]));
+ let html=i<0?'Harapan Jaya':'<b>Dusun '+names[i]+'</b>';
+ for(const k of ['peat','khg','forest'])if(m.hasLayer(layers[k])){
+ const found=e[k].find(([n,g])=>contains(pt,g));
+ html+='<br>'+titles[k]+'<br><strong style="font-size:14px">'+(found?labels[k][cls(k,found[0])].replaceAll('<','&lt;'):'Tidak terpetakan di titik ini')+'</strong>'}
+ L.popup().setLatLng(ev.latlng).setContent(html).openOn(m)
+}
+m.on('click',inspect);
+
 L.control.zoom({position:'topright'}).addTo(m);
 const sat=document.querySelector('#sat'),street=document.querySelector('#street');
 function base(aerial){
@@ -31,19 +70,17 @@ function base(aerial){
  m.removeLayer(aerial?osm:imagery);
  sat.setAttribute('aria-pressed',String(aerial));
  street.setAttribute('aria-pressed',String(!aerial));
- areas.setStyle({fillOpacity:aerial ? .1 : .42,color:aerial?'#f8ffef':'#367859'});
+ areas.setStyle({fillOpacity:aerial ? .035 : .08,color:aerial?'#f8ffef':'#367859'});
  boundary.setStyle({color:aerial?'#fcf37d':'#663784'});
- road.setStyle({color:aerial?'#ffa54c':'#ae5214'});
- river.setStyle({color:aerial?'#4bdfff':'#007ac4'});
 }
 sat.onclick=()=>base(true);street.onclick=()=>base(false);
 document.querySelector('#base').hidden=false;
 base(true);
 const fit=l=>m.fitBounds(l.getBounds(),{paddingTopLeft:[22,154],paddingBottomRight:[44,130]});
 const reset=()=>{pick.value='';m.closePopup();fit(boundary)};
-pick.onchange=()=>{if(pick.value==='')return reset();areas.addTo(m);const l=dusun[+pick.value];fit(l);l.openPopup()};
+pick.onchange=()=>{if(pick.value==='')return reset();areas.addTo(m);const l=dusun[+pick.value];fit(l);L.popup().setLatLng(l.getBounds().getCenter()).setContent("<b>Dusun "+names[+pick.value]+"</b><br>"+e.profiles[+pick.value][0]+" titik fasilitas arsip<br>"+e.profiles[+pick.value][1].join(", ")).openOn(m)};
 document.querySelector('#home').onclick=reset;
-status.textContent='Batas kerja · Sumber data desa · 4 dusun';status.style.marginBottom='7px';document.querySelector('#tools').hidden=false;reset();
+status.textContent='Klik wilayah untuk melihat informasi titik';status.style.marginBottom='7px';document.querySelector('#tools').hidden=false;reset();const requested=new URLSearchParams(location.search).get('dusun');if(names.includes(requested)){pick.value=String(names.indexOf(requested));pick.onchange()}
 }catch(e){status.textContent='Peta belum dapat dimuat. Coba muat ulang halaman.';console.error(e)}
 })();
 </script></html>

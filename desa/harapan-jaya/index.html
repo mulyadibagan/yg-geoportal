@@ -4,22 +4,22 @@
 @media(max-width:760px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr;gap:8px}article,section{padding:16px}nav{padding-bottom:12px}nav a{padding:6px 9px;border-radius:8px}.bar{font-size:14px}.place{grid-template-columns:1fr 34%}small{font-size:12px}}
 </style>
 <header><div class="bar"><strong><a href="/">WebGIS YG</a>　/　Harapan Jaya</strong><a href="/desa/">← Portal Desa</a></div>
-<nav aria-label="Menu desa"><a href="#beranda">Beranda</a><a href="/desa/harapan-jaya/peta/">Peta Interaktif</a><a href="#tma">Muka Air</a><a href="#sekat">Sekat Kanal</a><a href="#keuangan">Keuangan Desa</a><a href="#penduduk">Kependudukan</a></nav></header>
+<nav aria-label="Menu desa"><a href="#beranda">Beranda</a><a href="/desa/harapan-jaya/peta/">Peta Interaktif</a><a href="#dusun">Profil Dusun</a><a href="#tma">Muka Air</a><a href="#sekat">Sekat Kanal</a><a href="#keuangan">Keuangan Desa</a><a href="#penduduk">Kependudukan</a></nav></header>
 <main><small>KEC. TEMPULING　/　KAB. INDRAGIRI HILIR　/　RIAU</small><h1>Desa Harapan Jaya</h1>
 <div id="beranda">
-<div class="stats"><article><small>Dusun</small><b>4</b></article><article><small>Fitur jalan</small><b id="roads">—</b></article><article><small>Fitur sungai</small><b id="rivers">—</b></article><article><small>Jumlah penduduk</small><b>—</b><small>Belum dipublikasikan</small></article></div>
+<div class="stats"><article><small>Dusun</small><b>4</b></article><article><small>Segmen jalan</small><b id="roads">—</b></article><article><small>Segmen tata air</small><b id="rivers">—</b></article><article><small>Titik fasilitas arsip</small><b id="fasilitas">—</b></article></div>
 <div class="grid"><article class="place"><div><h2>Wilayah desa</h2><p>Dusun Sungai Makam, Sumber Harum, Tunas Baru dan Sukajadi.</p><p>Jelajahi batas kerja, jalan dan sungai di setiap dusun.</p><a class="btn" href="/desa/harapan-jaya/peta/">Buka peta →</a></div><svg viewBox="0 0 200 320" aria-label="Batas kerja empat dusun" role="img" id="shape"></svg></article>
 <div class="stack"><article><h2>Tinggi muka air gambut</h2><p>Harapan Jaya menjadi lokasi percontohan yang direncanakan untuk pemasangan sensor. Data pengukuran belum dipublikasikan.</p><a href="#tma">Pemantauan muka air →</a></article>
 <article><h2>Sekat kanal</h2><p>Lokasi dan kondisi sekat kanal menunggu verifikasi lapangan.</p><a href="#sekat">Inventaris sekat →</a></article></div></div>
-<section><h2>Transparansi keuangan desa</h2><p>Dokumen anggaran dan laporan realisasi APBDes belum dipublikasikan di portal ini.</p><a href="#keuangan">Keuangan desa →</a></section></div>
-<section id="tma" hidden><h2>Pemantauan tinggi muka air</h2><p>Belum ada pembacaan sensor atau pengukuran manual yang dipublikasikan. Rekap akan disajikan per titik pantau dalam sentimeter terhadap permukaan gambut.</p></section>
+<section><h2>Jaringan jalan dan tata air</h2><p id="lengths"></p><p>Angka merupakan penjumlahan panjang garis dalam arsip, termasuk bagian di luar batas kerja dan segmen yang mungkin bertumpang tindih.</p><a href="#dusun">Profil empat dusun →</a></section><section><h2>Gambut dan fungsi kawasan</h2><p>Wilayah desa beririsan dengan KHG Sungai Gaung – Sungai Batangtuaka (KHG.14.02-04.01). Pilih titik pada peta untuk melihat kelas ketebalan gambut BBSDLP 2019 dan fungsi kawasan menurut SK 903.</p><a href="/desa/harapan-jaya/peta/">Lihat peta lingkungan →</a></section><section><h2>Transparansi keuangan desa</h2><p>Dokumen anggaran dan laporan realisasi APBDes belum dipublikasikan di portal ini.</p><a href="#keuangan">Keuangan desa →</a></section></div>
+<section id="dusun" hidden><h2>Profil empat dusun</h2><p>Jumlah titik berasal dari arsip prasarana yang berada di dalam batas kerja. Satu saluran dapat melintasi beberapa dusun. Kode SK di daftar ini merujuk pada saluran sekunder.</p><div class="grid" id="profiles"></div><p>Lokasi dan kondisi fasilitas perlu diperiksa kembali di lapangan.</p></section><section id="tma" hidden><h2>Pemantauan tinggi muka air</h2><p>Belum ada pembacaan sensor atau pengukuran manual yang dipublikasikan. Rekap akan disajikan per titik pantau dalam sentimeter terhadap permukaan gambut.</p></section>
 <section id="sekat" hidden><h2>Inventaris sekat kanal</h2><p>Jumlah unit, posisi, tanggal inspeksi dan kondisi sekat belum tersedia untuk publik. Garis sungai pada peta tidak menunjukkan lokasi sekat.</p></section>
 <section id="keuangan" hidden><h2>Keuangan desa</h2><p>APBDes dan laporan realisasi belanja per tahun anggaran belum tersedia di portal ini.</p></section>
 <section id="penduduk" hidden><h2>Kependudukan</h2><p>Jumlah penduduk dan keluarga per dusun belum dipublikasikan. Portal publik hanya akan menampilkan statistik agregat.</p></section>
 <footer>Yayasan Gambut · Data spasial desa menggunakan batas kerja. Tanda — berarti data belum tersedia.</footer></main>
 <script>
 function show(){
- const pages=['beranda','tma','sekat','keuangan','penduduk'],key=pages.includes(location.hash.slice(1))?location.hash.slice(1):'beranda';
+ const pages=['beranda','dusun','tma','sekat','keuangan','penduduk'],key=pages.includes(location.hash.slice(1))?location.hash.slice(1):'beranda';
  pages.forEach(id=>document.getElementById(id).hidden=id!==key);
  document.querySelectorAll('nav a').forEach(a=>{if(a.hash==='#'+key)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
  document.title=(key==='beranda'?'Beranda':document.querySelector('nav [aria-current]').textContent)+' · Desa Harapan Jaya | WebGIS YG';
@@ -30,4 +30,13 @@ fetch('/desa/harapan-jaya/layers.json').then(r=>r.json()).then(d=>{
  document.querySelector('#roads').textContent=d.jalan.length;document.querySelector('#rivers').textContent=d.sungai.length;
  d.dusun.forEach((rings,i)=>{const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',rings.map(r=>'M'+r.map(([x,y])=>[(x-102.755)*3350,(-.413-y)*3350].join(',')).join(' ')+'Z').join(' '));p.setAttribute('fill',['#6fb895','#e3bc65','#4f9da6','#23715d'][i]);p.setAttribute('stroke','white');document.querySelector('#shape').append(p)})
 }).catch(()=>document.querySelector('#shape').remove())
+fetch('/desa/harapan-jaya/lingkungan.json').then(r=>r.json()).then(e=>{
+ const km=rows=>(rows.reduce((s,t)=>s+t[2],0)/1000).toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2})+' km';
+ document.querySelector('#fasilitas').textContent=e.fac.length;
+ document.querySelector('#lengths').textContent='Jalan '+km(e.roads)+' ('+e.roads.filter(r=>r[0]==='Belum diklasifikasi').length+' segmen belum diklasifikasi). Jaringan tata air '+km(e.water)+' mencakup '+['Sungai','Saluran Sekunder','Parit'].map(t=>t.toLowerCase()+' '+km(e.water.filter(r=>r[0]===t))).join(', ')+'.';
+ document.querySelector('#profiles').innerHTML=e.profiles.map(([count,lines],i)=>{
+ const n=['Sungai Makam','Sumber Harum','Tunas Baru','Sukajadi'][i];
+ return '<article><h2>'+n+'</h2><p>'+(count?count+' titik fasilitas tercatat':'Belum ada titik fasilitas dalam arsip')+'</p><p>Jaringan bernama yang beririsan<br>'+lines.join(', ')+'</p><a href="/desa/harapan-jaya/peta/?dusun='+encodeURIComponent(n)+'">Buka peta dusun →</a></article>'
+ }).join('')
+}).catch(()=>document.querySelector('#profiles').textContent='Profil belum dapat dimuat. Silakan muat ulang.')
 </script></html>
