@@ -154,7 +154,9 @@ toggle.onclick=()=>{
 let resizing
 m.on('resize',()=>{clearTimeout(resizing);resizing=setTimeout(()=>{if(!m.getContainer().querySelector('.leaflet-popup')&&m.getZoom()<15)fitSelection()},150)})
 const reset=()=>{legendBox.open=false;pick.value='';m.closePopup();fit(boundary)};
-pick.onchange=()=>{legendBox.open=false;if(pick.value==='')return reset();areas.addTo(m);const l=dusun[+pick.value];fit(l);L.popup({offset:[0,-19]}).setLatLng(centers[+pick.value]).setContent("<b>Dusun "+names[+pick.value]+"</b>"+(e?"<br>"+e.profiles[+pick.value][0]+" titik fasilitas terpetakan<br>"+e.profiles[+pick.value][1].join(", "):"")).openOn(m)};
+let selectedPopup
+const popupText=i=>"<b>Dusun "+names[i]+"</b>"+(e?"<br>"+e.profiles[i][0]+" titik fasilitas terpetakan<br>"+e.profiles[i][1].join(", "):"")
+pick.onchange=()=>{legendBox.open=false;if(pick.value==='')return reset();areas.addTo(m);const l=dusun[+pick.value];fit(l);selectedPopup=L.popup({offset:[0,-19]}).setLatLng(centers[+pick.value]).setContent(popupText(+pick.value)).openOn(m)};
 document.querySelector('#home').onclick=reset;
 status.textContent='Klik wilayah untuk melihat informasi titik';status.style.marginBottom='7px';document.querySelector('#tools').hidden=false;reset();const locate=document.querySelector('#locate');
 if(window.YGUserLocation){
@@ -180,7 +182,7 @@ async function loadExtra(){
  try{
   const data=await json('/desa/harapan-jaya/lingkungan.json?v=khg-yg2')
   addEnvironment(data);e=data;keyView();notice.hidden=true
-  if(pick.value!==''&&m.getContainer().querySelector('.leaflet-popup'))pick.onchange()
+  if(pick.value!==''&&selectedPopup?.isOpen())selectedPopup.setContent(popupText(+pick.value))
  }catch{
   notice.querySelector('span').textContent='Lapisan tambahan belum tersedia. Batas desa dan dusun tetap aktif.'
   retry.hidden=false
