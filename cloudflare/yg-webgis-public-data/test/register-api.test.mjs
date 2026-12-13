@@ -86,4 +86,24 @@ test('Pemdes edits and verifies a single resident with server attribution',async
  assert.equal(sid.read().data.events.at(-1).operator,'Pemdes Harapan Jaya')
  assert.equal((await post({...edit,revision:4,fields:{...fields,nama:'Baru'}})).status,200)
  assert.ok(!sid.read().data.people.find(x=>x.id==='40').verifiedAt)
+
+ const birth={revision:5,mode:'resident',kind:'Kelahiran',fields:{...fields,nama:'Anak',nik:'',lahir:'2026-01-01'}}
+ assert.equal((await post({...birth,person:'40'})).status,422)
+ assert.equal((await post({...birth,fields:{...birth.fields,no:'9999999999999999'}})).status,422)
+ assert.equal((await post({...birth,fields:{...birth.fields,dusun:'2'}})).status,422)
+ assert.equal((await post(birth)).status,200)
+ assert.equal((await post({...birth,revision:6})).status,422)
+ const arrival={...birth,revision:6,kind:'Datang',fields:{...fields,nama:'Datang'}}
+ assert.equal((await post(arrival)).status,422)
+ arrival.fields.nik='1234567890123457'
+ assert.equal((await post(arrival)).status,200)
+ const d=sid.read().data
+ assert.equal(d.people.length,1592)
+ assert.equal(d.families.length,427)
+ for(const event of d.events.slice(-2)){
+  const person=d.people.find(x=>x.id===event.person)
+  assert.equal(person.kk,'1')
+  assert.ok(!person.verifiedAt)
+  assert.equal(event.operator,'Pemdes Harapan Jaya')
+ }
 })

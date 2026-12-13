@@ -4,7 +4,8 @@ function updateResident(data,b){
  valid(data&&b.mode==='resident'&&Object.keys(b).every(k=>['revision','mode','person','kind','fields'].includes(k)))
  const {person,kind,fields}=b,date=today()
  const p=data.people.find(x=>x.id===person)
- valid(p&&!p.out)
+ const adding=['Kelahiran','Datang'].includes(kind)
+ valid(adding?!Object.hasOwn(b,'person'):p&&!p.out)
  if(kind==='Verifikasi penduduk'){
   valid(!fields&&!p.verifiedAt)
   const next=structuredClone(data)
@@ -13,13 +14,17 @@ function updateResident(data,b){
   next.events.push({person,kind,date})
   return next
  }
- valid(kind==='Perbaikan'&&fields)
+ valid((adding||kind==='Perbaikan')&&fields)
  const keys=['nama','nik','lahir','sex','dusun','no','rt','rw',...Object.keys(labels)]
  valid(Object.keys(fields).length===keys.length&&keys.every(k=>typeof fields[k]==='string'&&fields[k].length<=120))
- valid(['','1','2'].includes(fields.sex)&&(!p.nik||fields.nik)&&(!p.tanggal_lahir||fields.lahir))
+ if(adding){
+  valid(fields.nama.trim()&&fields.lahir&&['1','2'].includes(fields.sex))
+  valid(kind==='Kelahiran'||fields.nik)
+  valid(!data.people.some(x=>x.tanggal_lahir===fields.lahir&&data.families.some(f=>f.id===x.kk&&f.no_kk===fields.no)&&x.nama?.trim().toLowerCase()===fields.nama.trim().toLowerCase()))
+ }else valid(['','1','2'].includes(fields.sex)&&(!p.nik||fields.nik)&&(!p.tanggal_lahir||fields.lahir))
  valid(data.families.filter(f=>f.no_kk===fields.no).length===1)
  const next=change(data,{...fields,kind,person,date})
- const row=next.people.find(x=>x.id===person)
+ const row=adding?next.people.at(-1):next.people.find(x=>x.id===person)
  for(const k of Object.keys(labels)){
   valid(!fields[k]||Object.hasOwn(labels[k],fields[k]))
   row[k]=fields[k]
@@ -61,7 +66,7 @@ export async function registerApi(req,env,auth,viewer=villageViewer){
     delete row.previousFileId;delete row.fileId;delete row.previousReview
    }
   }
-  return reply({...result,readOnly:true,canEditResidents:true})
+  return reply({...result,readOnly:true,canEditResidents:true,canAddResidents:true})
  }catch{return reply({},503)}
 }
 export function baseline(sql){
