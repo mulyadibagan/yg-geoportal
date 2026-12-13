@@ -32,21 +32,21 @@ for(const [key,rows] of [['jalan',e.roads],['sungai',e.water]]){
 const layers={},legend=document.querySelector('#legend');
 const swatch=c=>'<i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:'+c+'"></i> ';
 const palette={peat:['#f4d498','#eeb149','#b86f3b','#713631'],forest:['#caed92','#00835d','#b481d9','#bfc2c5'],khg:['#18f5f2']};
-const titles={peat:'Gambut · BBSDLP 2019',khg:'KHG · BIG',forest:'Fungsi kawasan · SK 903',dem:'Elevasi · ASTER DEM',slope:'Kemiringan · turunan DEM'};
-const labels={peat:['50–<100 cm','100–<200 cm','200–<300 cm','300–<500 cm'],forest:['APL · Areal penggunaan lain','HP · Hutan produksi','HPK · Hutan produksi yang dapat dikonversi','Tanpa klasifikasi'],khg:[e.khg[0][0]],dem:['<10 m','10–<20 m','20–<30 m','30–<50 m','≥50 m'],slope:['<2%','2–<5%','5–<10%','10–<20%','≥20%']};
-palette.dem=palette.slope=['#1c7087','#56bc94','#eedf7e','#ec8b46','#9d3639'];
+const titles={peat:'Gambut · BBSDLP 2019',khg:'KHG · BIG',forest:'Fungsi kawasan · SK 903'};
+const labels={peat:['50–<100 cm','100–<200 cm','200–<300 cm','300–<500 cm'],forest:['APL · Areal penggunaan lain','HP · Hutan produksi','HPK · Hutan produksi yang dapat dikonversi','Tanpa klasifikasi'],khg:[e.khg[0][0]]};
+
 function cls(k,n){return k==='peat'?[50,100,200,300].indexOf(parseInt(n)):k==='forest'?['APL','HP','HPK','Tanpa klasifikasi'].indexOf(n):0}
 for(const k of ['peat','forest','khg']){
  m.createPane(k).style.zIndex={peat:355,forest:360,khg:370}[k];
  layers[k]=L.layerGroup(e[k].map(([n,g])=>L.geoJSON(g,{pane:k,interactive:false,style:{color:palette[k][cls(k,n)],fillOpacity:k==='peat'?0.34:k==='forest'?0.14:0.025,weight:k==='khg'?3:1.6,dashArray:k==='khg'?'9 5':k==='forest'?'4 3':null}}))).addTo(m);
 }
-for(const k of ['dem','slope'])layers[k]=L.imageOverlay(e[k],e.bounds,{opacity:.86,interactive:false});
-for(const k of ['peat','khg','forest','dem','slope'])overlays[titles[k]]=layers[k];
+
+for(const k of ['peat','khg','forest'])overlays[titles[k]]=layers[k];
 const fac=L.layerGroup(e.fac.map(([name,x,y])=>L.circleMarker([y,x],{radius:6,color:'#fff',weight:2,fillColor:'#a32457',fillOpacity:1}).bindPopup('<b>'+name+'</b><br>Titik arsip · perlu verifikasi lapangan'))).addTo(m);
 overlays['Fasilitas · arsip (13)']=fac;
 for(const [label,grp] of Object.entries(groups))overlays[swatch(colors[label]||colors['Belum diklasifikasi'])+label+' ('+grp.getLayers().length+')']=grp;
 L.control.layers(null,overlays).addTo(m);
-function keyView(){legend.innerHTML=Object.keys(titles).filter(k=>m.hasLayer(layers[k])).map(k=>'<b>'+titles[k]+'</b>'+labels[k].map((n,i)=>'<div>'+swatch(palette[k][i])+n.replaceAll('<','&lt;')+'</div>').join('')).join('')+'<p>Garis putus biru menunjukkan batas irisan KHG. <a href="https://kspservices.big.go.id/satupeta/rest/services/PUBLIK/SUMBER_DAYA_ALAM_DAN_LINGKUNGAN/MapServer/37" target="_blank" rel="noopener">Sumber KHG · BIG</a>. Nama KHG dari WebGIS YG. Titik merah muda menunjukkan fasilitas arsip. Cakupan dipotong pada batas kerja. Data indikatif, bukan penetapan hak tanah. Elevasi dan lereng berasal dari arsip ASTER, bukan pengukuran muka air.</p>'}
+function keyView(){legend.innerHTML=Object.keys(titles).filter(k=>m.hasLayer(layers[k])).map(k=>'<b>'+titles[k]+'</b>'+labels[k].map((n,i)=>'<div>'+swatch(palette[k][i])+n.replaceAll('<','&lt;')+'</div>').join('')).join('')+'<p>Garis putus biru menunjukkan batas irisan KHG. <a href="https://kspservices.big.go.id/satupeta/rest/services/PUBLIK/SUMBER_DAYA_ALAM_DAN_LINGKUNGAN/MapServer/37" target="_blank" rel="noopener">Sumber KHG · BIG</a>. Nama KHG dari WebGIS YG. Titik merah muda menunjukkan fasilitas arsip. Cakupan dipotong pada batas kerja. Data indikatif, bukan penetapan hak tanah.</p>'}
 m.on('overlayadd overlayremove',keyView);keyView();
 function inside([x,y],r){let yes=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const [a,b]=r[i],[u,v]=r[j];if((b>y)!=(v>y)&&x<(u-a)*(y-b)/(v-b)+a)yes=!yes}return yes}
 function contains(pt,g){return (g.type==='Polygon'?[g.coordinates]:g.coordinates).some(r=>inside(pt,r[0])&&!r.slice(1).some(h=>inside(pt,h)))}
