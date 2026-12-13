@@ -1,0 +1,384 @@
+name: SID synthetic layout
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  layout:
+    if: github.head_ref == 'hj-profil-kk-1213'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: desa/harapan-jaya
+      - run: |
+          pip install playwright
+          cd desa/harapan-jaya
+          python -m http.server 8133 --bind 127.0.0.1 >/dev/null 2>&1 &
+          python - <<'PY'
+          import json
+          from playwright.sync_api import sync_playwright
+          origin='http://127.0.0.1:8133'
+          headers={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'Authorization, Content-Type','Access-Control-Allow-Methods':'GET, POST, OPTIONS'}
+          def route(r):
+           if r.request.url.startswith(origin):return r.continue_()
+           if r.request.method=='OPTIONS':return r.fulfill(status=204,headers=headers)
+           if r.request.method=='POST':
+            payload=r.request.post_data_json
+            if payload.get('mode')=='resident':
+             assert 'data' not in payload
+             state['last']=payload['kind']
+             if payload['kind']=='Surat':
+              who=state['data']['people'][2]
+              state['data']['letters'].append(dict(**payload['fields'],id='mock',person=who['id'],nama=who['nama'],nik=who['nik'],sex=who['sex'],dusun=who['dusun'],kk=who['kk'],lahir=who['tanggal_lahir'],checked=who['verifiedAt'],number='DRAF/HJ/2026/0001',date='2026-12-13'))
+             if payload['kind']=='Profil keluarga':
+              state['data']['events'].append(dict(**payload['fields'],kind=payload['kind'],operator='Simulasi',date='2026-12-13'))
+             if payload['kind']=='Agenda surat keluar':
+              state['data']['events'].append(dict(**payload['fields'],person=payload['person'],kind=payload['kind'],operator='Simulasi',ref='2026/0001',date='2026-12-13'))
+             state['revision']+=1
+            else:state.update(revision=2,data=payload['data'])
+           r.fulfill(json=state if r.request.url.endswith('/register') else dict(reports=[],rows=[],data=None),headers=headers)
+          with sync_playwright() as p:
+           b=p.chromium.launch(channel='chrome')
+           for w in [320,390,1366]:
+            state=dict(revision=1,data=dict(date='2014-01-09',people=[dict(id=i+1,nama='Contoh '+str(i),tanggal_lahir='2011-12-13' if i==1 else '',nik=str(1000000000000000+i),dusun=None if i==30 else '2' if i==29 else 1,kk=1 if i==28 else 0,out={'kind':'Meninggal'} if i==0 else None) for i in range(31)],families=[dict(id=1,dusun=1,no_kk='1234567890123456'),dict(id=2,dusun=2,no_kk='1111111111111111')],events=[dict(kind='Rekap demografi 2014',groups=[{k:{'1':3,'0':1} for k in ['age','sex','agama','pendidikan_terakhir','usaha','status_kawin']} for _ in range(4)])],plots=[],letters=[]))
+            t=b.new_page(viewport=dict(width=w,height=800),is_mobile=w<500,has_touch=w<500)
+            t.route('**/*',route)
+            t.add_init_script("localStorage.setItem('ygEditorSessionV1',JSON.stringify({token:'simulation',expiresAt:Date.now()+300000,email:'demo@example.org'}))")
+            t.on('pageerror',lambda e:print(e))
+            t.set_default_timeout(4000)
+            from datetime import datetime, timezone
+            t.clock.install(time=datetime(2026,12,12,16,59,30,tzinfo=timezone.utc))
+            state['data']['events'].extend(dict(kind=k,date='2026-12-01') for k in ['Kelahiran','Datang','Datang','Pindah keluar','Meninggal','Pindah dusun','Perbaikan'])
+            state['data']['events'].append(dict(kind='Meninggal',date='2026-11-30'))
+            t.goto(origin+'/register.html')
+            t.wait_for_selector('#loaded')
+            assert '+1 jiwa' in t.inner_text('#flowTotal')
+            assert t.locator('#flowKinds b').all_text_contents()==['1','2','1','1','1']
+            assert '30' in t.inner_text('#verifiedShare')
+            assert '30' in t.inner_text('#sexChart')
+            t.click('#flow summary')
+            assert t.locator('#flowChart progress').count()==12
+            assert t.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            t.fill('#flowMonth','2026-11')
+            assert '-1 jiwa' in t.inner_text('#flowTotal')
+            t.fill('#flowMonth','2014-01')
+            assert 'Belum ada mutasi' in t.inner_text('#flowTotal')
+            t.click('#flowNow')
+            assert '+1 jiwa' in t.inner_text('#flowTotal')
+            assert not t.is_visible('#importer') and not t.is_visible('#publish')
+            assert t.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            assert t.locator('#demoSource').input_value()=='auto'
+            assert '1 dari 30' in t.inner_text('#demoInfo')
+            assert '5–14 tahun' in t.inner_text('#demoRows')
+            t.locator('#hits button').nth(1).click()
+            assert '14 tahun · 5–14 tahun' in t.inner_text('#residentAge')
+            t.clock.fast_forward(31000)
+            assert '15–24 tahun' in t.inner_text('#demoRows')
+            assert '15 tahun · 15–24 tahun' in t.inner_text('#residentAge')
+            t.select_option('#demoSource','archive')
+            for metric in ['age','sex','agama','pendidikan_terakhir','usaha','status_kawin']:
+             t.select_option('#demoMetric',metric)
+             t.select_option('#demoSource','archive')
+             t.select_option('#demoArea','')
+             assert '16 orang' in t.inner_text('#demoInfo')
+             t.select_option('#demoArea','1')
+             assert '4 orang' in t.inner_text('#demoInfo') and '25%' in t.inner_text('#demoRows')
+             assert t.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            t.select_option('#demoSource','verified')
+            assert 'Belum ada warga' in t.inner_text('#demoInfo')
+            t.click('#kkSummary')
+            assert t.inner_text('#kkSummary').endswith('30 catatan')
+            for i,n in [(4,1),(1,1),(0,25)]:
+             t.locator('#kkRows button').nth(i).click()
+             assert t.locator('#hits button').count()==n
+             assert t.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            t.click('#next')
+            assert t.locator('#hits button').count()==3
+            t.select_option('#departure',label='Meninggal')
+            assert t.locator('#hits button').count()==1
+            t.click('#resetFilters')
+            assert not t.is_checked('#missing') and t.locator('#hits button').count()==25
+            t.on('dialog',lambda dialog:dialog.accept())
+            t.locator('#hits button').nth(1).click()
+            t.click('#focus button:text-is("Hubungkan KK")')
+            for no in ['123','9999999999999999','1111111111111111','1234567890123456']:
+             t.fill('#edit input[name=no]',no)
+             t.click('#edit button:text-is("Periksa KK")')
+             assert t.locator('#edit input[type=checkbox]').is_visible()==(no=='1234567890123456')
+            assert t.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            t.click('#edit button:text-is("Hubungkan ke KK")')
+            assert t.is_visible('#edit')
+            t.check('#edit input[type=checkbox]')
+            t.click('#edit button:text-is("Hubungkan ke KK")')
+            assert t.inner_text('#kkSummary').endswith('29 catatan')
+            t.click('#changes')
+            assert 'demo@example.org' in t.inner_text('#records') and '…3456' in t.inner_text('#records')
+            assert t.is_enabled('#save') and t.is_disabled('#publish')
+            t.click('#family')
+            t.locator('#fl summary').first.click()
+            t.locator('[data-archive]').first.click()
+            t.fill('[name=ref]','HJ-001')
+            t.fill('[name=issued]','2026-01-01')
+            t.check('[name=checkedDoc]')
+            for link in ['https://drive.google.com/drive/folders/testingabcd','https://invalid.example/file/d/testingabcd/view','https://drive.google.com/file/d/testingabcd/view?usp=sharing']:
+             t.fill('[name=drive]',link)
+             t.click('#edit button:text-is("Catat referensi")')
+             assert t.is_visible('#edit')==('testingabcd/view?' not in link)
+            t.click('#family')
+            t.fill('#fq','hj-001')
+            t.locator('#fl summary').first.click()
+            assert t.get_attribute('#fl a','href')=='https://drive.google.com/file/d/testingabcd/view'
+            assert t.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            for before,after in [('pending','sharing'),('sharing','verified')]:
+             t.select_option('#fState',before)
+             assert t.locator('#fl summary').count()==1
+             t.locator('#fl summary').first.click()
+             t.click('[data-review]')
+             t.select_option('#edit select',after)
+             assert t.evaluate('document.documentElement.scrollWidth<=innerWidth')
+             t.click('#edit button:text-is("Catat hasil")')
+             assert t.is_enabled('#save') and t.is_disabled('#publish')
+             t.click('#family')
+             t.select_option('#fState',before)
+             assert t.locator('#fl summary').count()==0
+            t.select_option('#fState','verified')
+            assert t.locator('#fl summary').count()==1
+            t.click('#changes')
+            assert 'Izin perlu diperbaiki' in t.inner_text('#records')
+            assert 'Sesuai dan akses terbatas' in t.inner_text('#records')
+            t.click('#family')
+            t.select_option('#fState','verified')
+            t.locator('#fl summary').first.click()
+            t.click('[data-review]')
+            t.click('#edit button:text-is("Perbaiki tautan")')
+            assert t.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            t.select_option('[name=reason]',label='Tautan salah')
+            t.check('[name=checkedDoc]')
+            for link in ['https://drive.google.com/drive/folders/testingabcd','https://drive.google.com/file/d/testingabcd/view','https://drive.google.com/file/d/replacement12345/view']:
+             t.fill('[name=drive]',link)
+             t.click('#edit button:text-is("Ganti tautan")')
+             assert t.is_visible('#edit')==('replacement' not in link)
+            assert t.is_enabled('#save') and t.is_disabled('#publish')
+            t.click('#family')
+            t.select_option('#fState','verified')
+            assert t.locator('#fl summary').count()==0
+            t.select_option('#fState','pending')
+            t.locator('#fl summary').first.click()
+            assert t.get_attribute('#fl a','href')=='https://drive.google.com/file/d/replacement12345/view'
+            t.click('#changes')
+            assert 'Tautan salah' in t.inner_text('#records') and 'Izin perlu diperbaiki' in t.inner_text('#records')
+            t.click('#save')
+            t.wait_for_selector('#save',state='hidden')
+            t.reload()
+            t.wait_for_selector('#loaded')
+            assert 'revisi 2' in t.inner_text('#state')
+            assert '29 catatan' in t.inner_text('#kkSummary')
+            t.select_option('#checkState','checked')
+            assert t.locator('#hits button').count()==0
+            t.locator('#stats button').first.click()
+            assert t.locator('#area').input_value()=='1'
+            assert t.locator('#checkState').input_value()=='pending'
+            t.locator('#hits button').first.click()
+            assert t.locator('#houseMembers button').count()==2
+            t.locator('#houseMembers button:enabled').first.click()
+            assert 'Contoh 28' in t.inner_text('#focus h2')
+            assert t.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            t.click('#focus button:text-is("Kembali ke daftar")')
+            assert not t.is_visible('#focus')
+            t.click('#family')
+            t.locator('#fl summary').first.click()
+            t.locator('#fl .member').first.click()
+            assert 'Contoh 1' in t.inner_text('#focus h2')
+            t.click('#focus button:text-is("Verifikasi penduduk")')
+            t.click('#save')
+            t.wait_for_selector('#save',state='hidden')
+            assert t.locator('#area').input_value()=='1' and t.locator('#checkState').input_value()=='pending'
+            assert '1 dari 28' in t.inner_text('#stats')
+            t.select_option('#demoSource','verified')
+            assert '1 orang' in t.inner_text('#demoInfo')
+            assert '15–24 tahun' in t.inner_text('#demoRows')
+            t.click('#arrival')
+            assert t.locator('#edit select[name=usaha] option').count()==87
+            assert t.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            state['readOnly']=True
+            t.add_init_script("sessionStorage.setItem('hjViewer',JSON.stringify({token:'hj-view-simulation',expiresAt:Date.now()+300000}))")
+            t.reload()
+            t.wait_for_selector('#loaded')
+            assert 'Hanya baca' in t.inner_text('#msg')
+            assert not t.is_visible('#arrival') and not t.is_visible('#save')
+            t.locator('#hits button').nth(2).click()
+            assert not t.get_by_text('Verifikasi penduduk',exact=True).is_visible()
+            assert not t.get_by_text('Perbaikan',exact=True).is_visible()
+            t.click('#family')
+            t.locator('#fl summary').first.click()
+            assert not t.is_visible('[data-archive]') and not t.is_visible('[data-review]')
+            state['canEditResidents']=True
+            state['canAddResidents']=True
+            state['canMutate']=True
+            state['canManageFamilies']=True
+            state['data']['people'][2].update(kk=1,dusun='1',sex='1')
+            state['data']['families'][0]['dusun']='1'
+            t.reload()
+            t.wait_for_selector('#loaded')
+            assert t.is_disabled('#save') and not t.is_visible('#publish')
+            t.locator('#hits button').nth(2).click()
+            t.click('#focus button:text-is("Perbaikan")')
+            assert not t.is_visible('[name=newKK]')
+            assert t.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            t.fill('#edit input[name=nama]','Simulasi')
+            t.click('#edit button:text-is("Catat perubahan")')
+            t.click('#save',timeout=4000)
+            t.wait_for_selector('#save',state='hidden',timeout=5000)
+            assert state['last']=='Perbaikan'
+            t.locator('#hits button').nth(2).click()
+            t.click('#focus button:text-is("Verifikasi penduduk")')
+            t.click('#save',timeout=4000)
+            t.wait_for_selector('#save',state='hidden',timeout=5000)
+            assert state['last']=='Verifikasi penduduk'
+            for btn,kind in [('born','Kelahiran'),('arrival','Datang')]:
+             t.click('#'+btn,timeout=4000)
+             assert not t.is_visible('[name=newKK]')
+             assert t.evaluate('document.documentElement.scrollWidth<=innerWidth')
+             t.fill('#edit input[name=nama]',kind)
+             t.fill('#edit input[name=lahir]','2026-01-01')
+             t.select_option('#edit select[name=sex]','1')
+             t.select_option('#edit select[name=dusun]','1')
+             t.fill('#edit input[name=no]','1234567890123456')
+             if btn=='arrival':t.fill('#edit input[name=nik]','9999999999999999')
+             t.click('#edit button:text-is("Catat perubahan")')
+             t.click('#save',timeout=4000)
+             t.wait_for_selector('#save',state='hidden',timeout=5000)
+             assert state['last']==kind
+            for kind in ['Pindah dusun','Pindah keluar','Meninggal']:
+             t.locator('#hits button').nth(2).click()
+             t.click('#focus button:text-is("'+kind+'")',timeout=5000)
+             if kind=='Pindah dusun':
+              t.fill('#edit input[name=no]','1111111111111111')
+              t.fill('#edit input[name=rt]','01')
+              t.fill('#edit input[name=rw]','02')
+             assert t.evaluate('document.documentElement.scrollWidth<=innerWidth')
+             t.check('#edit input[type=checkbox]')
+             t.click('#edit button:text-is("Catat mutasi")')
+             assert ('30' if kind=='Pindah dusun' else '29') in t.inner_text('#metrics')
+             t.click('#save',timeout=4000)
+             t.wait_for_selector('#save',state='hidden',timeout=5000)
+             assert state['last']==kind
+            for kind,i in [('KK baru',3),('Tambahkan ke KK',3),('Tetapkan kepala keluarga',2),('Pecah KK',2)]:
+             t.locator('#hits button').nth(i).click()
+             t.click('#focus button:text-is("'+kind+'")',timeout=5000)
+             if kind!='Tetapkan kepala keluarga':
+              t.fill('#edit input[name=no]','1234567890123456' if kind=='Tambahkan ke KK' else '9999999999999999')
+             if kind=='Pecah KK':t.locator('#edit [name=member]').first.check()
+             assert t.evaluate('document.documentElement.scrollWidth<=innerWidth')
+             t.check('#edit input[required]')
+             t.click('#edit button:text-is("Catat perubahan KK")')
+             t.click('#save',timeout=4000)
+             t.wait_for_selector('#save',state='hidden',timeout=5000)
+             assert state['last']==kind
+            state['canDraft']=True
+            state['canAgenda']=True
+            state['data']['people'][2]['verifiedAt']='2026-12-13'
+            t.reload()
+            t.wait_for_selector('#loaded')
+            t.locator('#hits button').nth(2).click()
+            t.click('#focus button:text-is("Surat")',timeout=5000)
+            for i in range(4):
+             t.select_option('#edit select[name=type]',index=i)
+             t.fill('#edit textarea[name=detail]','Contoh')
+             t.fill('#edit textarea[name=purpose]','Simulasi')
+             t.click('#edit button:text-is("Pratinjau draf")')
+             assert 'DRAF/HJ/' in t.inner_text('#letterReview') and 'Contoh 2' in t.inner_text('#letterReview')
+             assert t.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            t.click('#keepDraft',timeout=5000)
+            t.wait_for_selector('#printDraft',timeout=5000)
+            t.evaluate("window.print=()=>{window.printed=document.querySelector('#paper').innerText}")
+            t.click('#printDraft')
+            t.wait_for_selector('#backLetters')
+            t.click('#backLetters')
+            t.click('[data-letter]',timeout=5000)
+            assert 'BELUM DISAHKAN' in t.evaluate("window.printed")
+            t.click('#agDetails summary',timeout=5000)
+            for key,value in [('office','Kepala Desa'),('signer','Simulasi'),('to','Contoh'),('number','001/HJ'),('address','Alamat simulasi')]:
+             t.fill('#agForm input[name='+key+']',value)
+            assert 'Alamat simulasi' in t.inner_text('#draftBody')
+            assert t.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            t.check('#agForm input[type=checkbox]')
+            t.click('#agForm button')
+            t.wait_for_selector('#agRows',timeout=5000)
+            assert '001/HJ' in t.inner_text('#agRows')
+            t.fill('#records [name=query]','tidak ada')
+            assert '0 surat' in t.inner_text('#agCount')
+            t.fill('#records [name=query]','Simulasi')
+            t.fill('#agMonth','2026-12')
+            assert '1 surat' in t.inner_text('#agCount')
+            assert 'Desember 2026' in t.inner_text('#agSummary')
+            assert t.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            t.click('#agTotals')
+            report=t.evaluate('window.printed')
+            assert 'Desember 2026' in report and 'Contoh 2' not in report and 'Simulasi' not in report
+            t.click('#agBook')
+            report=t.evaluate('window.printed')
+            assert '001/HJ' in report and 'Contoh 2' in report
+            assert '1000000000000002' not in report and '1234567890123456' not in report
+            assert t.evaluate("document.querySelector('#paper').innerHTML===''")
+            t.fill('#agMonth','2025-01')
+            assert t.is_disabled('#agTotals') and t.is_disabled('#agBook')
+            t.click('#agReset')
+            assert t.is_enabled('#agBook')
+            t.click('#agRows button')
+            assert not t.is_visible('#agForm')
+            state['canProfile']=True
+            state['data']['families'][0]['headId']=3
+            t.reload()
+            t.wait_for_selector('#loaded')
+            t.click('#family')
+            t.locator('#fl summary').first.click()
+            t.locator('[data-profile]').first.click()
+            t.locator('[data-rel]').first.select_option(label='Anak',timeout=5000)
+            t.select_option('#familyProfile select[name=condition]',label='Kebutuhan dasar terpenuhi')
+            t.check('#addBenefit')
+            t.fill('#familyProfile input[name=program]','Bantuan simulasi')
+            t.fill('#familyProfile input[name=received]','2025-10-01')
+            assert t.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            t.click('#familyProfile button')
+            t.wait_for_selector('text=Profil tersimpan',timeout=5000)
+            assert 'Bantuan simulasi' in t.inner_text('#familyProfile')
+            assert t.locator('[data-rel]').first.input_value()=='Anak'
+            t.goto(origin+'/login.html')
+            assert t.is_visible('#google') and t.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            from urllib.parse import urlparse,parse_qs
+            def auth(r):
+             if r.request.method=='OPTIONS':return r.fulfill(status=204,headers=headers)
+             if '/auth/hj-register?' in r.request.url:
+              nonce=parse_qs(urlparse(r.request.url).query)['state'][0]
+              return r.fulfill(status=302,headers={'Location':origin+'/login.html#googleCode=test&state='+nonce})
+             if r.request.url.endswith('/exchange'):
+              return r.fulfill(json=dict(ok=True,scope='hj-register' if village else 'webgis-staff',role='viewer' if village else 'admin',sessionToken=('hj-view-' if village else 'yg-google-')+'mock',email=mail,expiresAt=4102444800000),headers=headers)
+             if r.request.url.endswith('/register'):
+              assert r.request.headers['authorization']=='Bearer '+('hj-view-' if village else 'yg-google-')+'mock'
+              return r.fulfill(json=dict(revision=1,data=state['data'],readOnly=restricted,canEditResidents=restricted,canAddResidents=restricted,staff=not village),headers=headers)
+             return route(r)
+            for village,mail in [(True,'village@example.org'),(False,'mulyadi@yayasangambut.org'),(False,'support@yayasangambut.org'),(False,'other@example.org')]:
+             restricted=mail!='mulyadi@yayasangambut.org'
+             z=b.new_page(viewport=dict(width=w,height=800))
+             z.set_default_timeout(6000)
+             z.route('**/*',auth)
+             z.goto(origin+'/register.html')
+             z.click('#login')
+             z.click('#google')
+             if mail=='other@example.org':
+              z.wait_for_selector('text=Sesi tidak dapat dibuka')
+              assert not z.evaluate("sessionStorage.getItem('hjViewer')")
+             else:
+              z.wait_for_selector('#loaded')
+              assert bool(z.locator('body.viewer').count())==restricted
+              assert z.is_visible('#born')
+              assert not restricted or not z.is_visible('#publish')
+              assert ('Pemdes Harapan Jaya' if village else 'Staf YG' if restricted else 'Administrator SID') in z.inner_text('#msg')
+              assert not z.evaluate("localStorage.getItem('ygEditorSessionV1')")
+              assert z.evaluate('document.documentElement.scrollWidth<=innerWidth')
+             z.close()
+            print(w,'passed')
+          PY
