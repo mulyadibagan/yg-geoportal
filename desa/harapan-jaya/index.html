@@ -87,4 +87,4 @@ fetch('/desa/harapan-jaya/lingkungan.json?v=khg-yg2').then(r=>r.json()).then(e=>
  
  document.querySelector('#lengths').textContent='Jalan '+km(e.roads)+' ('+e.roads.filter(r=>r[0]==='Belum diklasifikasi').length+' segmen belum diklasifikasi). Jaringan tata air '+km(e.water)+' mencakup '+['Sungai','Saluran Sekunder','Parit'].map(t=>t.toLowerCase()+' '+km(e.water.filter(r=>r[0]===t))).join(', ')+'.';
 }).catch(()=>document.querySelector('#lengths').textContent='Rincian jaringan belum dapat dimuat.')
-</script><script src="/desa/harapan-jaya/planning.js?v=1"></script></html>
+</script><script src="/desa/harapan-jaya/planning.js?v=2"></script></html>
