@@ -95,16 +95,17 @@ function dashboard(){
 function display(content){
  $('records').hidden=false;$('records').innerHTML=content;$('records').scrollIntoView({block:'nearest'})
 }
-$('changes').onclick=()=>display('<h3>Riwayat pencatatan</h3>'+((db.events||[]).slice().reverse().map(x=>'<p>'+esc(x.date)+' · '+esc(x.kind)+' · '+esc(byPerson(x.person)?.nama)+(x.kind==='Hubungkan KK'?'<br>KK …'+esc(x.last4)+' · Operator ('+esc(x.operatorSource)+') '+esc(x.operator)+' · '+esc(new Date(x.recorded).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'}))+' WIB':'')+'</p>').join('')||'Belum ada perubahan.'))
+$('changes').onclick=()=>display('<h3>Riwayat pencatatan</h3>'+((db.events||[]).slice().reverse().map(x=>'<p>'+esc(x.date)+' · '+esc(x.kind)+' · '+(x.kind==='Referensi arsip KK'?esc(x.ref)+' · '+esc(x.operator):esc(byPerson(x.person)?.nama))+(x.kind==='Hubungkan KK'?'<br>KK …'+esc(x.last4)+' · Operator ('+esc(x.operatorSource)+') '+esc(x.operator)+' · '+esc(new Date(x.recorded).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'}))+' WIB':'')+'</p>').join('')||'Belum ada perubahan.'))
 $('family').onclick=()=>{
- display('<h3>Daftar keluarga</h3><input id="fq" placeholder="Nama anggota atau nomor KK" autocomplete="off"><div id="fl"></div>')
+ display('<h3>Daftar keluarga</h3><input id="fq" placeholder="Nama, nomor KK atau kode arsip" autocomplete="off"><div id="fl"></div>')
  const list=()=>{
  const v=$('fq').value.trim().toLowerCase()
- $('fl').innerHTML=db.families.map(f=>{
+ $('fl').innerHTML=db.families.map((f,index)=>{
  const a=db.people.filter(p=>p.kk===f.id)
- if(v&&!f.no_kk?.includes(v)&&!a.some(x=>x.nama.toLowerCase().includes(v)))return ''
- return '<details><summary>'+esc(numberText(f.no_kk))+' · '+names[f.dusun-1]+' · '+a.length+' anggota</summary>'+a.map(p=>'<p>'+esc(p.nama)+' · '+esc(p.out?.kind||numberText(p.nik))+'</p>').join('')+'</details>'
+ if(v&&!String(f.no_kk||'').includes(v)&&!f.kkArchives?.some(d=>d.ref.toLowerCase().includes(v))&&!a.some(x=>x.nama.toLowerCase().includes(v)))return ''
+ return '<details><summary>'+esc(numberText(f.no_kk))+' · '+names[f.dusun-1]+' · '+a.length+' anggota</summary>'+a.map(p=>'<p>'+esc(p.nama)+' · '+esc(p.out?.kind||numberText(p.nik))+'</p>').join('')+archiveList(f)+'<button type="button" data-archive="'+index+'">Catat referensi arsip</button></details>'
  }).join('')||'Tidak ada hasil.'
+ $('fl').querySelectorAll('[data-archive]').forEach(b=>b.onclick=()=>archiveForm(db.families[+b.dataset.archive]))
  };$('fq').oninput=list;list()
 }
 $('letters').onclick=()=>{
@@ -143,9 +144,55 @@ function verifyHousehold(data,person,no){
  if(!/^[1-4]$/.test(String(f.dusun))||String(person.dusun)!==String(f.dusun))throw Error('Dusun berbeda atau belum dikenali. Periksa alamat terlebih dahulu.')
  return f
 }
+function operatorName(){
+ const user=session()
+ return [user?.email,user?.user?.email,user?.name,user?.user?.name].find(x=>typeof x==='string'&&x.trim())?.trim()
+}
+function driveId(value){
+ try{
+  const url=new URL(value)
+  if(url.origin!=='https://drive.google.com'||url.username||url.password)return ''
+  const id=url.pathname==='/open'?url.searchParams.get('id'):url.pathname.match(/^\/file\/d\/([\w-]+)(?:\/view|\/preview)?\/?$/)?.[1]
+  return /^[\w-]{10,200}$/.test(id||'')?id:''
+ }catch{return ''}
+}
+function archiveList(f){
+ const docs=[...(f.kkArchives||[])].sort((a,b)=>b.issued.localeCompare(a.issued))
+ return '<h4>Referensi arsip KK ('+docs.length+')</h4>'+docs.map(d=>'<p>Terbit '+esc(d.issued)+' · '+esc(d.ref)+'<br>Dicatat oleh '+esc(d.operator)+' ('+esc(d.source)+')'+(/^[\w-]{10,200}$/.test(d.fileId||'')?'<br><a target="_blank" rel="noopener noreferrer" href="https://drive.google.com/file/d/'+d.fileId+'/view">Buka KK di Google Drive ↗</a>':'')+'</p>').join('')
+}
+function archiveForm(f){
+ const source=db,account=operatorName(),el=$('edit')
+ el.hidden=false
+ el.innerHTML='<h3>Referensi arsip · KK …'+esc(String(f.no_kk).slice(-4))+'</h3><p>Gunakan kode penyimpanan internal tanpa NIK, nomor KK atau tautan. Simpan PDF di folder privat Google Drive. Periksa akses file di Drive sebelum menyalin tautan. SID hanya menyimpan referensi.</p><form autocomplete="off">'+input('ref','Kode arsip')+input('issued','Tanggal terbit','','date')+input('drive','Tautan file Google Drive','','url')+(account?'<p>Operator · '+esc(account)+'</p>':input('operator','Nama operator'))+'<label><input name="checkedDoc" type="checkbox"> Saya sudah mencocokkan KK dan tanggal terbit serta memeriksa bahwa akses Drive dibatasi untuk pihak berwenang.</label><p role="status"></p><button>Catat referensi</button> <button type="button">Batal</button></form>'
+ const form=el.querySelector('form')
+ form.elements.drive.maxLength=2048
+ form.querySelector('[type=button]').onclick=()=>{el.hidden=true;el.replaceChildren()}
+ form.onsubmit=async e=>{
+  e.preventDefault()
+  const msg=form.querySelector('p[role=status]'),ref=form.elements.ref.value.trim().toUpperCase(),issued=form.elements.issued.value,operator=account||form.elements.operator.value.trim(),fileId=driveId(form.elements.drive.value.trim())
+  try{
+   if(!/^[A-Z0-9_-]{3,48}$/.test(ref)||/\d{16}/.test(ref))throw Error('Gunakan 3–48 huruf, angka, tanda hubung atau garis bawah tanpa nomor identitas.')
+   if(!issued||issued>today()||!operator||!form.elements.checkedDoc.checked)throw Error('Periksa tanggal terbit, nama operator dan konfirmasi dokumen.')
+   if(!f.id||!/^\d{16}$/.test(String(f.no_kk))||source.families.some(x=>x!==f&&(x.id===f.id||String(x.no_kk)===String(f.no_kk))))throw Error('Periksa identitas keluarga dan nomor KK.')
+   if(!fileId)throw Error('Gunakan tautan file Google Drive, bukan tautan folder.')
+   if(!form.isConnected||db!==source||!token||session()?.token!==token||!(session()?.expiresAt>Date.now()))throw Error('Sesi atau register berubah.')
+   if(db.families.some(x=>x.kkArchives?.some(d=>d.ref===ref||fileId===d.fileId)))throw Error('Kode arsip atau PDF sudah tercatat.')
+   if(!confirm('Catat '+ref+' untuk KK …'+String(f.no_kk).slice(-4)+' terbit '+issued+'?'))return
+   const next=structuredClone(db),target=next.families.find(x=>x.id===f.id),recorded=new Date().toISOString()
+   target.kkArchives??=[]
+   target.kkArchives.push({ref,issued,fileId,operator,source:account?'sesi':'manual',recorded})
+   next.events??=[]
+   next.events.push({kind:'Referensi arsip KK',date:today(),familyId:f.id,operator,ref,recorded})
+   dirty=true;show(next,false)
+   $('notice').textContent='Referensi belum tersimpan. Pilih Simpan register terenkripsi.'
+   $('save').scrollIntoView({block:'center'})
+  }catch(err){msg.textContent=err.message}
+ }
+ el.scrollIntoView({block:'center'})
+}
 function linkHousehold(p){
  const source=db,el=$('edit')
- const user=session(),account=[user?.email,user?.user?.email,user?.name,user?.user?.name].find(x=>typeof x==='string'&&x.trim())?.trim()
+ const account=operatorName()
  el.hidden=false
  el.innerHTML='<h3>Hubungkan KK · '+esc(p.nama)+'</h3><p>Cocokkan nama dan alamat dengan dokumen KK.</p><form autocomplete="off">'+input('no','Nomor KK tujuan')+'<button>Periksa KK</button><p role="status"></p><div hidden></div><button type="button">Batal</button></form>'
  const form=el.querySelector('form'),field=form.elements.no,preview=form.querySelector('div'),msg=form.querySelector('p')
@@ -159,7 +206,7 @@ function linkHousehold(p){
    const no=field.value.trim(),family=verifyHousehold(source,p,no)
    const members=source.people.filter(x=>x.kk===family.id)
    preview.hidden=false
-   preview.innerHTML='<h4>'+esc(names[family.dusun-1])+' · KK …'+no.slice(-4)+'</h4><p>Anggota tercatat ('+members.length+') · '+(members.map(m=>esc(m.nama)).join(', ')||'Belum ada')+'</p>'+(account?'<p>Operator · '+esc(account)+'</p>':input('operator','Nama operator'))+'<label><input type="checkbox"> Saya telah mencocokkan penduduk dan KK dengan dokumen.</label><button type="button">Hubungkan ke KK</button>'
+   preview.innerHTML='<h4>'+esc(names[family.dusun-1])+' · KK …'+no.slice(-4)+'</h4>'+archiveList(family)+'<p>Anggota tercatat ('+members.length+') · '+(members.map(m=>esc(m.nama)).join(', ')||'Belum ada')+'</p>'+(account?'<p>Operator · '+esc(account)+'</p>':input('operator','Nama operator'))+'<label><input type="checkbox"> Saya telah mencocokkan penduduk dan KK dengan dokumen.</label><button type="button">Hubungkan ke KK</button>'
    preview.querySelector('button').onclick=()=>{
     try{
      const operator=account||form.elements.operator.value.trim()
