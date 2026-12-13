@@ -1,3 +1,4 @@
+import {labels,titles,summarize,distribution} from './demografi.mjs'
 import {today,change,polygon} from './services.mjs'
 import {parseSid} from './sid-parser.mjs'
 const $=id=>document.getElementById(id),base='https://webgis-api.yayasangambut.org/api/harapan-jaya/'
@@ -25,7 +26,47 @@ async function loadSummary(){
  $('overview').innerHTML='<a href="./#keuangan">Belanja kegiatan · '+esc(report?.period||'Belum ada laporan')+'</a><p>'+(report?'Pagu Rp'+sum.toLocaleString('id-ID')+' · Realisasi '+(real==null?'belum lengkap':'Rp'+real.toLocaleString('id-ID')):'Menunggu laporan APB Desa')+'</p><a href="./#musrenbang">'+b.rows.length+' usulan publik</a> · <a href="./#tma">Muka air</a> · <a href="./#karhutla">Karhutla</a><p>Rekap publik · '+esc(c.data?.date||'Arsip 9 Januari 2014')+'</p>'
  }catch{$('overview').textContent='Ringkasan pembangunan belum dapat dimuat.'}
 }
+const archiveKind='Rekap demografi 2014'
+const archiveEvent=()=>db.events?.find(e=>e.kind===archiveKind&&Array.isArray(e.groups))
+function drawDemo(){
+ const historic=$('demoSource').value==='archive',area=$('demoArea').value,k=$('demoMetric').value
+ const file=archiveEvent()
+ $('demoSetup').hidden=!!file||!historic
+ const rows=$('demoRows')
+ rows.replaceChildren()
+ if(historic&&!file){$('demoInfo').textContent='Rekap arsip belum tersedia.';return}
+ const date=today()
+ const groups=historic?file.groups.filter((_,i)=>!area||String(i+1)===area):
+  [summarize(db.people.filter(p=>!p.out&&p.verifiedAt&&(!area||String(p.dusun)===area)),date)]
+ const values=distribution(groups,k),total=values.reduce((s,[,n])=>s+n,0)
+ const unknown=values.find(([label])=>label==='Belum tercatat')?.[1]||0
+ $('demoInfo').textContent=total?(historic?'Arsip 9 Januari 2014':'Terverifikasi · '+date)+' · '+total.toLocaleString('id-ID')+' orang · '+(total-unknown).toLocaleString('id-ID')+' dengan data '+titles[k].toLowerCase()+(k==='age'?' · Umur dihitung pada tanggal laporan.':''):'Belum ada warga terverifikasi untuk pilihan ini.'
+ for(const [label,n] of values){
+  const line=document.createElement('div'),num=document.createElement('strong'),bar=document.createElement('progress')
+  num.textContent=n.toLocaleString('id-ID')+' · '+(100*n/total).toLocaleString('id-ID',{maximumFractionDigits:1})+'%'
+  bar.max=total;bar.value=n;bar.setAttribute('aria-label',label)
+  line.append(label,num,bar)
+  if(label==='Belum tercatat')line.className='unknown'
+  rows.append(line)
+ }
+}
+for(const [k,v] of Object.entries(titles))$('demoMetric').add(new Option(v,k))
+names.forEach((n,i)=>$('demoArea').add(new Option(n,i+1)))
+$('demoArea').onchange=$('demoSource').onchange=$('demoMetric').onchange=drawDemo
+$('demoLoad').onclick=async()=>{
+ const file=$('demoFile').files[0],source=db
+ if(!file||file.size>30000||dirty||archiveEvent())return alert('Pilih rekap awal setelah menyimpan perubahan lain.')
+ const raw=await file.arrayBuffer()
+ const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)),b=>b.toString(16).padStart(2,'0')).join('')
+ if(digest!=='1de22eba5175878b4e76d0f5326e5e6b65e8928185de1bd2f5cf855db5170609'||db!==source||dirty)return alert('Berkas tidak cocok dengan rekap SID 2014.')
+ if(!confirm('Tambahkan rekap agregat 2014 ke riwayat internal tanpa mengubah biodata warga?'))return
+ const next=structuredClone(db)
+ next.events??=[]
+ next.events.push({kind:archiveKind,date:today(),groups:JSON.parse(new TextDecoder().decode(raw))})
+ dirty=true;show(next,false);$('demoFile').value='';$('save').scrollIntoView({block:'center'})
+}
 function dashboard(){
+ drawDemo()
  page=0
  $('edit').hidden=true;$('edit').replaceChildren()
  $('records').innerHTML=''
@@ -40,7 +81,7 @@ function dashboard(){
 function display(content){
  $('records').hidden=false;$('records').innerHTML=content;$('records').scrollIntoView({block:'nearest'})
 }
-$('changes').onclick=()=>display('<h3>Riwayat pencatatan</h3>'+((db.events||[]).slice().reverse().map(x=>'<p>'+esc(x.date)+' · '+esc(x.kind)+' · '+(x.kind==='Perbaikan tautan KK'?esc(x.ref)+' · '+esc(x.reason)+' · '+esc(x.operator)+' ('+esc(x.source)+') · '+esc(new Date(x.recorded).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta'}))+' WIB<br>'+esc(reviewStates[x.previousReview?.result]||reviewStates.pending)+' → Belum diperiksa':x.kind==='Pemeriksaan arsip KK'?esc(x.ref)+' · '+esc(reviewStates[x.result])+' · '+esc(x.operator)+' ('+esc(x.source)+')':x.kind==='Referensi arsip KK'?esc(x.ref)+' · '+esc(x.operator):esc(byPerson(x.person)?.nama))+(x.kind==='Hubungkan KK'?'<br>KK …'+esc(x.last4)+' · Operator ('+esc(x.operatorSource)+') '+esc(x.operator)+' · '+esc(new Date(x.recorded).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'}))+' WIB':'')+'</p>').join('')||'Belum ada perubahan.'))
+$('changes').onclick=()=>display('<h3>Riwayat pencatatan</h3>'+((db.events||[]).slice().reverse().map(x=>'<p>'+esc(x.date)+' · '+esc(x.kind)+' · '+(x.kind===archiveKind?'4 dusun · 1.590 catatan':x.kind==='Perbaikan tautan KK'?esc(x.ref)+' · '+esc(x.reason)+' · '+esc(x.operator)+' ('+esc(x.source)+') · '+esc(new Date(x.recorded).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta'}))+' WIB<br>'+esc(reviewStates[x.previousReview?.result]||reviewStates.pending)+' → Belum diperiksa':x.kind==='Pemeriksaan arsip KK'?esc(x.ref)+' · '+esc(reviewStates[x.result])+' · '+esc(x.operator)+' ('+esc(x.source)+')':x.kind==='Referensi arsip KK'?esc(x.ref)+' · '+esc(x.operator):esc(byPerson(x.person)?.nama))+(x.kind==='Hubungkan KK'?'<br>KK …'+esc(x.last4)+' · Operator ('+esc(x.operatorSource)+') '+esc(x.operator)+' · '+esc(new Date(x.recorded).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'}))+' WIB':'')+'</p>').join('')||'Belum ada perubahan.'))
 $('family').onclick=()=>{
  const personIndex=new Map(db.people.map((p,i)=>[p,i]))
  const members=new Map()
@@ -287,12 +328,13 @@ function edit(kind,p){
  body=input('nama','Nama lengkap',p?.nama)+input('nik','NIK',p?.nik)+input('lahir','Tanggal lahir',p?.tanggal_lahir,'date')+
  '<label>Jenis kelamin<select name="sex"><option value="">Belum tercatat</option><option value="1">Laki-laki</option><option value="2">Perempuan</option></select></label>'+
  '<label>Dusun<select name="dusun">'+names.map((n,i)=>'<option value="'+(i+1)+'">'+n+'</option>').join('')+'</select></label>'+
+ Object.entries(labels).map(([key,options])=>'<label>'+titles[key]+'<select name="'+key+'"><option value="">Belum tercatat</option>'+Object.entries(options).map(([code,label])=>'<option value="'+code+'">'+esc(label)+'</option>').join('')+'</select></label>').join('')+
  input('no','Nomor KK tujuan',f?.no_kk)+input('rt','RT',p?.rt)+input('rw','RW',p?.rw)+'<label><input type="checkbox" name="newKK"> Buat KK jika belum terdaftar</label>'
  }else if(kind==='Surat')body='<label>Jenis surat<select name="type">'+opts(['Keterangan domisili','Keterangan usaha','Surat pengantar','Surat keterangan'])+'</select></label>'+input('number','Nomor draf')+input('purpose','Keperluan')
  else if(kind==='Bidang')body=input('number','Nomor surat tanah')+input('area','Luas pada dokumen (m²)')+input('location','Lokasi bidang')+'<label>Batas bidang · satu pasang bujur dan lintang per baris<textarea name="coords" rows="6" placeholder="102.7848, -0.4530"></textarea></label>'
  el.hidden=false;el.innerHTML='<h3>'+esc(kind)+' · '+esc(p?.nama||'Penduduk baru')+'</h3><form autocomplete="off"><div class="pair">'+input('date','Tanggal pencatatan',today(),'date')+body+'</div><p role="status"></p><button>Catat perubahan</button> <button type="button">Batal</button></form>'
  const form=el.querySelector('form')
- if(p&&form.elements.dusun){form.elements.dusun.value=p.dusun;form.elements.sex.value=p.sex}
+ if(p&&form.elements.dusun){form.elements.dusun.value=p.dusun;form.elements.sex.value=p.sex;for(const k of Object.keys(labels))form.elements[k].value=p[k]||''}
  el.querySelector('[type=button]').onclick=()=>{el.hidden=true;el.replaceChildren()}
  form.onsubmit=async ev=>{
  ev.preventDefault()
@@ -300,6 +342,10 @@ function edit(kind,p){
  const v=Object.fromEntries([...new FormData(form)].map(([k,x])=>[k,x.trim()]))
  if(kind==='Bidang'){v.area=Number(v.area);v.ring=polygon(v.coords,await geodata())}
  const next=change(db,{...v,kind,person:p?.id})
+ if(form.elements.dusun){
+  const target=p?next.people.find(x=>x.id===p.id):next.people.at(-1)
+  for(const k of Object.keys(labels))target[k]=v[k]||''
+ }
  if(p&&['Perbaikan','Pindah dusun'].includes(kind))delete next.people.find(x=>x.id===p.id).verifiedAt
  if(!confirm('Catat '+kind+' dalam register? Pilih Simpan perubahan setelah memeriksa hasilnya.'))return
  dirty=true;show(next,false);$('notice').textContent='Perubahan belum tersimpan. Gunakan Simpan perubahan.';$('save').scrollIntoView({block:'center'})
@@ -414,7 +460,7 @@ function openResident(p,origin){
  const status=p.out?.kind||(p.verifiedAt?'Terverifikasi':'Belum diverifikasi')
  el.innerHTML='<small>PROFIL PENDUDUK · '+esc(status)+'</small><h2>'+esc(p.nama)+'</h2>'+
   '<p>'+esc(names[p.dusun-1]||'Dusun belum dikenali')+' · RT '+esc(p.rt||'—')+' / RW '+esc(p.rw||'—')+'</p>'+
-  '<dl class="facts">'+[['NIK',numberText(p.nik)],['Nomor KK',numberText(f?.no_kk)],['Tanggal lahir',p.tanggal_lahir||'Belum tercatat'],['Jenis kelamin',({1:'Laki-laki',2:'Perempuan'})[p.sex]||'Belum tercatat']].map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+esc(v)+'</dd></div>').join('')+'</dl>'+
+  '<dl class="facts">'+[['NIK',numberText(p.nik)],['Nomor KK',numberText(f?.no_kk)],['Tanggal lahir',p.tanggal_lahir||'Belum tercatat'],['Jenis kelamin',({1:'Laki-laki',2:'Perempuan'})[p.sex]||'Belum tercatat'],...Object.keys(labels).map(k=>[titles[k],labels[k][p[k]]||'Belum tercatat'])].map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+esc(v)+'</dd></div>').join('')+'</dl>'+
   '<h3>Anggota keluarga · '+members.length+'</h3><div id="houseMembers"></div>'
  if(!f)$('houseMembers').textContent='Belum terhubung ke KK.'
  for(const member of members){
