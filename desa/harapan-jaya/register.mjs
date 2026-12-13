@@ -95,7 +95,7 @@ function dashboard(){
 function display(content){
  $('records').hidden=false;$('records').innerHTML=content;$('records').scrollIntoView({block:'nearest'})
 }
-$('changes').onclick=()=>display('<h3>Riwayat pencatatan</h3>'+((db.events||[]).slice().reverse().map(x=>'<p>'+esc(x.date)+' · '+esc(x.kind)+' · '+(x.kind==='Pemeriksaan arsip KK'?esc(x.ref)+' · '+esc(reviewStates[x.result])+' · '+esc(x.operator)+' ('+esc(x.source)+')':x.kind==='Referensi arsip KK'?esc(x.ref)+' · '+esc(x.operator):esc(byPerson(x.person)?.nama))+(x.kind==='Hubungkan KK'?'<br>KK …'+esc(x.last4)+' · Operator ('+esc(x.operatorSource)+') '+esc(x.operator)+' · '+esc(new Date(x.recorded).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'}))+' WIB':'')+'</p>').join('')||'Belum ada perubahan.'))
+$('changes').onclick=()=>display('<h3>Riwayat pencatatan</h3>'+((db.events||[]).slice().reverse().map(x=>'<p>'+esc(x.date)+' · '+esc(x.kind)+' · '+(x.kind==='Perbaikan tautan KK'?esc(x.ref)+' · '+esc(x.reason)+' · '+esc(x.operator)+' ('+esc(x.source)+') · '+esc(new Date(x.recorded).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta'}))+' WIB<br>'+esc(reviewStates[x.previousReview?.result]||reviewStates.pending)+' → Belum diperiksa':x.kind==='Pemeriksaan arsip KK'?esc(x.ref)+' · '+esc(reviewStates[x.result])+' · '+esc(x.operator)+' ('+esc(x.source)+')':x.kind==='Referensi arsip KK'?esc(x.ref)+' · '+esc(x.operator):esc(byPerson(x.person)?.nama))+(x.kind==='Hubungkan KK'?'<br>KK …'+esc(x.last4)+' · Operator ('+esc(x.operatorSource)+') '+esc(x.operator)+' · '+esc(new Date(x.recorded).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'}))+' WIB':'')+'</p>').join('')||'Belum ada perubahan.'))
 $('family').onclick=()=>{
  const members=new Map()
  for(const person of db.people){
@@ -200,11 +200,45 @@ function driveId(value){
  }catch{return ''}
 }
 const reviewStates={pending:'Belum diperiksa',verified:'Sesuai dan akses terbatas',access:'File tidak dapat dibuka',unknown:'Izin belum dapat diperiksa',sharing:'Izin perlu diperbaiki',mismatch:'Dokumen tidak sesuai'}
+function correctArchiveLink(f,d){
+ const source=db,account=operatorName(),el=$('edit')
+ el.innerHTML='<h3>Perbaiki tautan · '+esc(d.ref)+'</h3><p>KK …'+esc(String(f.no_kk).slice(-4))+' · Terbit '+esc(d.issued)+'</p><p>Gunakan untuk salinan dokumen yang sama. Jika tanggal terbit berubah, catat arsip baru. File dan izin di Drive tetap seperti semula.</p>'+
+ '<form autocomplete="off"><label>Tautan file Google Drive pengganti<input name="drive" type="url" maxlength="2048" required></label>'+
+ '<label>Alasan<select name="reason" required><option value="">Pilih alasan</option><option>Tautan salah</option><option>File lama tidak tersedia</option><option>Salinan lebih jelas</option></select></label>'+
+ (account?'<p>Operator · '+esc(account)+'</p>':input('operator','Nama operator'))+
+ '<label><input type="checkbox" name="checkedDoc" required> Saya sudah mencocokkan nomor KK, tanggal terbit dan akses terbatas file pengganti.</label><p role="status"></p><button>Ganti tautan</button> <button type="button">Batal</button></form>'
+ const form=el.querySelector('form')
+ form.querySelector('[type=button]').onclick=()=>reviewArchive(f,d)
+ form.onsubmit=e=>{
+  e.preventDefault()
+  const warn=msg=>form.querySelector('[role=status]').textContent=msg
+  const fileId=driveId(form.elements.drive.value.trim()),operator=account||form.elements.operator.value.trim(),reason=form.elements.reason.value
+  if(!fileId)return warn('Gunakan tautan file Google Drive.')
+  if(fileId===d.fileId)return warn('Tautan mengarah ke file yang sama.')
+  if(!reason||!operator||!form.elements.checkedDoc.checked)return warn('Lengkapi alasan, operator dan konfirmasi.')
+  if(db!==source||!token||session()?.token!==token||!(session()?.expiresAt>Date.now()))return warn('Buka kembali register.')
+  if(db.families.some(x=>x.kkArchives?.some(a=>a.fileId===fileId)))return warn('File sudah tercatat pada arsip lain.')
+  if(!confirm('Ganti tautan '+d.ref+' dan kembalikan status ke Belum diperiksa?'))return
+  const next=structuredClone(db)
+  const doc=next.families[db.families.indexOf(f)].kkArchives[f.kkArchives.indexOf(d)]
+  next.events??=[]
+  next.events.push({kind:'Perbaikan tautan KK',date:today(),recorded:new Date().toISOString(),familyId:f.id,ref:d.ref,operator,source:account?'sesi':'manual',reason,previousFileId:d.fileId,fileId,previousReview:d.review||null})
+  doc.fileId=fileId
+  delete doc.review
+  dirty=true;show(next,false)
+  $('notice').textContent='Tautan diperbarui. Simpan register terenkripsi, lalu periksa ulang dokumen.'
+  $('save').scrollIntoView({block:'center'})
+ }
+ el.scrollIntoView({block:'center'})
+}
 function reviewArchive(f,d){
  const source=db,account=operatorName(),el=$('edit')
  const link=/^[\w-]{10,200}$/.test(d.fileId||'')?'<a href="https://drive.google.com/file/d/'+d.fileId+'/view" target="_blank" rel="noopener noreferrer">Buka file di Drive ↗</a>':''
  el.hidden=false
  el.innerHTML=link+'<h3>Periksa arsip '+esc(d.ref)+'</h3><p>KK …'+esc(String(f.no_kk).slice(-4))+' · Terbit '+esc(d.issued)+'</p><p>Buka PDF di Drive. Cocokkan nomor KK dan tanggal terbit. Periksa akses umum serta daftar orang yang memiliki akses. Jika izin tidak dapat diperiksa, jangan tandai sesuai.</p><form autocomplete="off"><label>Hasil pemeriksaan <select required name="result"><option value="">Pilih hasil</option>'+Object.entries(reviewStates).slice(1).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')+'</select></label>'+(account?'<p>Operator · '+esc(account)+'</p>':input('operator','Nama operator'))+'<p role="status"></p><button>Catat hasil</button> <button type="button">Batal</button></form>'
+ const repair=document.createElement('button')
+ repair.type='button';repair.textContent='Perbaiki tautan';repair.onclick=()=>correctArchiveLink(f,d)
+ el.append(repair)
  const form=el.querySelector('form')
  form.querySelector('[type=button]').onclick=()=>{el.hidden=true;el.replaceChildren()}
  form.onsubmit=e=>{
