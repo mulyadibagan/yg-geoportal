@@ -239,9 +239,10 @@ jobs:
               return r.fulfill(json=dict(ok=True,scope='hj-register' if village else 'webgis-staff',role='viewer' if village else 'admin',sessionToken=('hj-view-' if village else 'yg-google-')+'mock',email=mail,expiresAt=4102444800000),headers=headers)
              if r.request.url.endswith('/register'):
               assert r.request.headers['authorization']=='Bearer '+('hj-view-' if village else 'yg-google-')+'mock'
-              return r.fulfill(json=dict(revision=1,data=state['data'],readOnly=village,canEditResidents=village,canAddResidents=village),headers=headers)
+              return r.fulfill(json=dict(revision=1,data=state['data'],readOnly=restricted,canEditResidents=restricted,canAddResidents=restricted,staff=not village),headers=headers)
              return route(r)
-            for village,mail in [(True,'village@example.org'),(False,'mulyadi@yayasangambut.org'),(False,'other@example.org')]:
+            for village,mail in [(True,'village@example.org'),(False,'mulyadi@yayasangambut.org'),(False,'support@yayasangambut.org'),(False,'other@example.org')]:
+             restricted=mail!='mulyadi@yayasangambut.org'
              z=b.new_page(viewport=dict(width=w,height=800))
              z.set_default_timeout(6000)
              z.route('**/*',auth)
@@ -253,7 +254,10 @@ jobs:
               assert not z.evaluate("sessionStorage.getItem('hjViewer')")
              else:
               z.wait_for_selector('#loaded')
-              assert z.is_visible('#publish')== (not village)
+              assert bool(z.locator('body.viewer').count())==restricted
+              assert z.is_visible('#born')
+              assert not restricted or not z.is_visible('#publish')
+              assert ('Pemdes Harapan Jaya' if village else 'Staf YG' if restricted else 'Administrator SID') in z.inner_text('#msg')
               assert not z.evaluate("localStorage.getItem('ygEditorSessionV1')")
               assert z.evaluate('document.documentElement.scrollWidth<=innerWidth')
              z.close()
