@@ -67,7 +67,16 @@
     }
     var d=result[0],villageGeo=result[1],permitGeo=emptyGeo(),rspoGeo=emptyGeo();
     document.getElementById('fm-title').textContent=year?'Laporan tahunan '+year:monthLabel(d.month);
-    document.getElementById('fm-description').textContent='Deteksi hotspot high confidence NASA FIRMS periode '+d.period.start+'–'+d.period.end+', dipadankan dengan batas administrasi desa di Provinsi Riau.'+(staffSession?' Analisis PBPH, perkebunan anggota RSPO, dan Perhutanan Sosial dimuat terpisah untuk sesi staf.':'');
+    var zeroMonth=!year && !d.unavailable && d.status==='final' &&
+      d.coverage && d.coverage.sourceStatus==='complete' &&
+      d.summary && d.summary.hotspots===0 && Array.isArray(d.hotspots) && !d.hotspots.length;
+    if(zeroMonth){
+      document.getElementById('fm-description').textContent='Sepanjang '+monthLabel(d.month)+', NASA FIRMS tidak mendeteksi hotspot dengan tingkat keyakinan tinggi (high confidence) di Provinsi Riau. Hasil ini tidak memastikan bahwa tidak terjadi kebakaran. Luas terbakar diestimasi secara terpisah.';
+      var caption=document.getElementById('fm-map-caption');
+      if(caption)caption.textContent='Tidak ada titik hotspot dengan tingkat keyakinan tinggi untuk ditampilkan.';
+    }else{
+      document.getElementById('fm-description').textContent='Deteksi hotspot high confidence NASA FIRMS periode '+d.period.start+'–'+d.period.end+', dipadankan dengan batas administrasi desa di Provinsi Riau.'+(staffSession?' Analisis PBPH, perkebunan anggota RSPO, dan Perhutanan Sosial dimuat terpisah untuk sesi staf.':'');
+    }
     var s=d.summary||{};
     document.getElementById('fm-hotspots').textContent=Number(s.hotspots||0).toLocaleString('id-ID');
     document.getElementById('fm-villages').textContent=Number(s.villages||0).toLocaleString('id-ID');
