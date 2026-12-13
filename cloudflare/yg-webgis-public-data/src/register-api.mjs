@@ -1,3 +1,4 @@
+import {sites,validateVisit,distance} from '../../../desa/harapan-jaya/fasilitas-data.mjs'
 import {familyProfile,profileKind} from '../../../desa/harapan-jaya/profil-kk.mjs'
 import {agendaKind,recordOutgoing} from '../../../desa/harapan-jaya/agenda.mjs'
 import {draft} from '../../../desa/harapan-jaya/surat.mjs'
@@ -82,6 +83,11 @@ export async function registerApi(req,env,auth=staffIdentity,viewer=villageViewe
  if(req.method==='POST'&&(!req.headers.get('content-type')?.startsWith('application/json')||Number(req.headers.get('content-length'))>16000000))return reply({},400)
  try{
   const ns=env.HJ_REGISTER
+  if(new URL(req.url).pathname==='/api/harapan-jaya/fasilitas'){
+   const body=req.method==='POST'?await req.text():undefined
+   if(body&&body.length>4096)return reply({},413)
+   return await ns.get(ns.idFromName('harapan-jaya')).fetch('https://sid.internal/facilities',{method:req.method,body,headers:{'X-Operator':encodeURIComponent(village?'Pemdes Harapan Jaya':email)}})
+  }
   const stub=ns.get(ns.idFromName('harapan-jaya'))
   const response=await stub.fetch('https://sid.internal/'+(readOnly?'pemdes':'register'),{method:req.method,headers:readOnly&&!village?{'X-SID-Staff':encodeURIComponent(email)}:{},body:req.method==='POST'?await req.text():undefined})
   if(!readOnly||!response.ok)return response
@@ -175,8 +181,30 @@ export class HarapanRegister{
   this.sql.exec('INSERT INTO journal VALUES(?,?,?,?)',version,stamp,actor,data.date)
   return reply({revision:version,data})
  }
+ facilities(v,actor){
+  const q=this.sql
+  q.exec('CREATE TABLE IF NOT EXISTS hj_facilities (site INTEGER, version INTEGER, body TEXT, PRIMARY KEY(site,version))')
+  if(v===undefined){
+   const rows=q.exec('SELECT body FROM (SELECT body,row_number() OVER(PARTITION BY site ORDER BY version DESC) AS rank FROM hj_facilities) WHERE rank<=10 ORDER BY rank').toArray()
+   return reply({visits:rows.map(r=>JSON.parse(r.body))})
+  }
+  const issue=validateVisit(v,Date.now())
+  if(issue)return reply({issue},422)
+  const version=q.exec('SELECT COALESCE(MAX(version),0) AS version FROM hj_facilities WHERE site=?',v.id).toArray()[0].version
+  if(version!==v.version)return reply({},409)
+  const site=sites[v.id-1]
+  const visit={...v,note:v.note.trim(),site,operator:actor,recorded:new Date().toISOString(),version:version+1,meters:distance(site,v.lat,v.lon)}
+  q.exec('INSERT INTO hj_facilities VALUES(?,?,?)',v.id,visit.version,JSON.stringify(visit))
+  return reply({visit})
+ }
  async fetch(req){
   try{
+   if(new URL(req.url).pathname==='/facilities'){
+    const v=req.method==='GET'?undefined:await req.json()
+    const actor=decodeURIComponent(req.headers.get('X-Operator')||'')
+    valid(actor)
+    return this.storage.transactionSync(()=>this.facilities(v,actor))
+   }
    if(req.method==='GET')return reply(this.read())
    const b=await req.json()
    return this.storage.transactionSync(()=>this.commit(b,new URL(req.url).pathname==='/pemdes',decodeURIComponent(req.headers.get('X-SID-Staff')||'')))
