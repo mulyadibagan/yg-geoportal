@@ -205,12 +205,12 @@ jobs:
             t.fill('#edit input[name=nama]','Simulasi')
             t.click('#edit button:text-is("Catat perubahan")')
             t.click('#save',timeout=4000)
-            t.wait_for_function("document.querySelector('#save').disabled")
+            t.wait_for_selector('#save',state='hidden',timeout=5000)
             assert state['last']=='Perbaikan'
             t.locator('#hits button').nth(2).click()
             t.click('#focus button:text-is("Verifikasi penduduk")')
             t.click('#save',timeout=4000)
-            t.wait_for_function("document.querySelector('#save').disabled")
+            t.wait_for_selector('#save',state='hidden',timeout=5000)
             assert state['last']=='Verifikasi penduduk'
             t.goto(origin+'/login.html')
             assert t.is_visible('#google') and t.evaluate('document.documentElement.scrollWidth<=innerWidth')
