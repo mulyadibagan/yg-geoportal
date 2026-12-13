@@ -106,4 +106,12 @@ test('Pemdes edits and verifies a single resident with server attribution',async
   assert.ok(!person.verifiedAt)
   assert.equal(event.operator,'Pemdes Harapan Jaya')
  }
+
+ const via=(email,b)=>registerApi(new Request('https://test/',{method:'POST',headers:{Authorization:'Bearer yg-google-test','Content-Type':'application/json','X-SID-Staff':'forged'},body:JSON.stringify(b)}),env,async()=>email)
+ const verify={revision:7,mode:'resident',person:d.events.at(-1).person,kind:'Verifikasi penduduk'}
+ assert.equal((await via('outside@example.org',verify)).status,403)
+ assert.equal((await via('support@yayasangambut.org',{revision:7,data:d})).status,403)
+ assert.equal((await via('support@yayasangambut.org',verify)).status,200)
+ assert.equal(sid.read().data.events.at(-1).operator,'support@yayasangambut.org')
+ assert.equal((await via('mulyadi@yayasangambut.org',{revision:0,data:d})).status,409)
 })
