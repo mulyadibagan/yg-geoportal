@@ -197,7 +197,7 @@ jobs:
             state['data']['families'][0]['dusun']='1'
             t.reload()
             t.wait_for_selector('#loaded')
-            assert t.is_visible('#save') and not t.is_visible('#publish')
+            assert t.is_disabled('#save') and not t.is_visible('#publish')
             t.locator('#hits button').nth(2).click()
             t.click('#focus button:text-is("Perbaikan")')
             assert not t.is_visible('[name=newKK]')
