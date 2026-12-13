@@ -10,7 +10,7 @@
 const status=document.querySelector('#status'),pick=document.querySelector('#pick');
 try{
 const json=async url=>{const r=await fetch(url,{cache:'no-cache'});if(!r.ok)throw Error(r.status);return r.json()};
-const [fc,d,e]=await Promise.all([json('/data/desa_intervensi.geojson'),json('/desa/harapan-jaya/layers.json'),json('/desa/harapan-jaya/lingkungan.json')]);
+const [fc,d,e]=await Promise.all([json('/data/desa_intervensi.geojson'),json('/desa/harapan-jaya/layers.json'),json('/desa/harapan-jaya/lingkungan.json?v=khg-yg2')]);
 const village=fc.features.find(f=>f.properties.WADMKD==='Harapan Jaya'&&f.properties.WADMKC==='Tempuling');
 if(!village)throw Error('Batas desa belum tersedia');
 const m=L.map('map',{zoomControl:false,zoomSnap:.25});
@@ -39,7 +39,7 @@ for(const [key,rows] of [['jalan',e.roads],['sungai',e.water]]){
 const layers={},legend=document.querySelector('#legend');
 const swatch=c=>'<i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:'+c+'"></i> ';
 const palette={peat:['#f4d498','#eeb149','#b86f3b','#713631'],forest:['#caed92','#00835d','#b481d9','#bfc2c5'],khg:['#18f5f2']};
-const titles={peat:'Gambut · BBSDLP 2019',khg:'KHG · BIG',forest:'Fungsi kawasan · SK 903'};
+const titles={peat:'Gambut · BBSDLP 2019',khg:'KHG · WebGIS YG',forest:'Fungsi kawasan · SK 903'};
 const labels={peat:['50–<100 cm','100–<200 cm','200–<300 cm','300–<500 cm'],forest:['APL · Areal penggunaan lain','HP · Hutan produksi','HPK · Hutan produksi yang dapat dikonversi','Tanpa klasifikasi'],khg:[e.khg[0][0]]};
 
 function cls(k,n){return k==='peat'?[50,100,200,300].indexOf(parseInt(n)):k==='forest'?['APL','HP','HPK','Tanpa klasifikasi'].indexOf(n):0}
@@ -52,8 +52,26 @@ for(const k of ['peat','khg','forest'])overlays[titles[k]]=layers[k];
 const fac=L.layerGroup(e.fac.map(([name,x,y])=>L.circleMarker([y,x],{radius:6,color:'#fff',weight:2,fillColor:'#a32457',fillOpacity:1}).bindPopup('<b>'+name+'</b><br>Titik arsip · perlu verifikasi lapangan')));
 overlays['Fasilitas · arsip (13)']=fac;
 for(const [label,grp] of Object.entries(groups))overlays[swatch(colors[label]||colors['Belum diklasifikasi'])+label+' ('+grp.getLayers().length+')']=grp;
+const fields=L.layerGroup(e.sawah.map((coordinates,i)=>L.geoJSON({type:'Polygon',coordinates},{style:{color:'#ffffff',weight:2,fillColor:'#adff5b',fillOpacity:.63}}).bindPopup('<b>Sawah terpetakan</b><br>'+['67,08','49,94'][i]+' ha · Peta pemanfaatan lahan desa<br>Luas tanam saat ini belum tersedia.')));
+overlays['Sawah terpetakan']=fields;
+const cover=L.tileLayer('https://tiles.globalforestwatch.org/idn_land_cover_2017/latest/dynamic/{z}/{x}/{y}.png',{bounds:boundary.getBounds(),maxNativeZoom:12,maxZoom:19,opacity:.72,attribution:'Global Forest Watch · Indonesia 2017'});
+overlays['Tutupan lahan 2017']=cover;
+cover.on('tileerror',()=>{if(m.hasLayer(cover))status.textContent='Sebagian peta tutupan lahan 2017 tidak dapat dimuat.'});
+cover.on('remove',()=>{if(status.textContent.includes('tutupan lahan'))status.textContent='Klik peta untuk melihat keterangan.'});
+const fires=L.layerGroup();overlays['Titik panas · 30 hari']=fires;
+fires.on('add',async()=>{status.textContent='Memuat titik panas…';try{
+const data=await json('/data/hotspot-high-confidence.geojson');
+if(!m.hasLayer(fires))return;
+if(!Array.isArray(data.features)||data.sourceStatus!=='complete'||!data.generatedAt)throw Error();
+fires.clearLayers();
+for(const f of data.features){if(f.geometry?.type!=='Point'||!contains(f.geometry.coordinates,village.geometry))continue;
+const [x,y]=f.geometry.coordinates;
+L.circleMarker([y,x],{radius:7,color:'white',weight:2,fillColor:'#e44522',fillOpacity:1}).bindPopup('Titik panas · '+String(f.properties.acq_date).replace(/[^0-9-]/g,'')).addTo(fires)}
+status.textContent=fires.getLayers().length+' titik panas · 30 hari hingga '+new Date(data.generatedAt).toLocaleDateString('id-ID',{timeZone:'Asia/Jakarta'});
+}catch{if(m.hasLayer(fires))status.textContent='Data titik panas belum dapat dimuat.'}});
+fires.on('remove',()=>status.textContent='Klik peta untuk melihat keterangan.');
 L.control.layers(null,overlays).addTo(m);
-function keyView(){legend.innerHTML=Object.keys(titles).filter(k=>m.hasLayer(layers[k])).map(k=>'<b>'+titles[k]+'</b>'+labels[k].map((n,i)=>'<div>'+swatch(palette[k][i])+n.replaceAll('<','&lt;')+'</div>').join('')).join('')+'<p>Pilih ikon lapisan di kanan atas untuk menampilkan data tambahan. Klik peta untuk membaca informasi lingkungan meskipun lapisannya disembunyikan. <a href="https://kspservices.big.go.id/satupeta/rest/services/PUBLIK/SUMBER_DAYA_ALAM_DAN_LINGKUNGAN/MapServer/37" target="_blank" rel="noopener">Sumber KHG · BIG</a>. Nama KHG dari WebGIS YG. Titik merah muda menunjukkan fasilitas arsip. Cakupan dipotong pada batas kerja. Data indikatif, bukan penetapan hak tanah.</p>'}
+function keyView(){legend.innerHTML=Object.keys(titles).filter(k=>m.hasLayer(layers[k])).map(k=>'<b>'+titles[k]+'</b>'+labels[k].map((n,i)=>'<div>'+swatch(palette[k][i])+n.replaceAll('<','&lt;')+'</div>').join('')).join('')+'<p>Pilih ikon lapisan di kanan atas untuk menampilkan data tambahan. Klik peta untuk membaca informasi lingkungan meskipun lapisannya disembunyikan. KHG bersumber dari peta Fungsi Ekosistem Gambut yang diolah Yayasan Gambut. Titik merah muda menunjukkan fasilitas terpetakan. Peta ini menunjukkan persebaran wilayah dan tidak menetapkan hak atas tanah.</p>'}
 m.on('overlayadd overlayremove',keyView);keyView();
 function inside([x,y],r){let yes=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const [a,b]=r[i],[u,v]=r[j];if((b>y)!=(v>y)&&x<(u-a)*(y-b)/(v-b)+a)yes=!yes}return yes}
 function contains(pt,g){return (g.type==='Polygon'?[g.coordinates]:g.coordinates).some(r=>inside(pt,r[0])&&!r.slice(1).some(h=>inside(pt,h)))}
@@ -86,7 +104,7 @@ document.querySelector('#base').hidden=false;
 base(true);
 const fit=l=>m.fitBounds(l.getBounds(),{paddingTopLeft:[22,193],paddingBottomRight:[44,130]});
 const reset=()=>{pick.value='';m.closePopup();fit(boundary)};
-pick.onchange=()=>{if(pick.value==='')return reset();areas.addTo(m);const l=dusun[+pick.value];fit(l);L.popup({offset:[0,-19]}).setLatLng(centers[+pick.value]).setContent("<b>Dusun "+names[+pick.value]+"</b><br>"+e.profiles[+pick.value][0]+" titik fasilitas arsip<br>"+e.profiles[+pick.value][1].join(", ")).openOn(m)};
+pick.onchange=()=>{if(pick.value==='')return reset();areas.addTo(m);const l=dusun[+pick.value];fit(l);L.popup({offset:[0,-19]}).setLatLng(centers[+pick.value]).setContent("<b>Dusun "+names[+pick.value]+"</b><br>"+e.profiles[+pick.value][0]+" titik fasilitas terpetakan<br>"+e.profiles[+pick.value][1].join(", ")).openOn(m)};
 document.querySelector('#home').onclick=reset;
 status.textContent='Klik wilayah untuk melihat informasi titik';status.style.marginBottom='7px';document.querySelector('#tools').hidden=false;reset();const locate=document.querySelector('#locate');
 if(window.YGUserLocation){
@@ -103,6 +121,10 @@ if(window.YGUserLocation){
  locate.hidden=false;
  window.addEventListener('pagehide',()=>control.stop(true));
 }
+const theme=new URLSearchParams(location.search).get('tema');
+if(theme==='sawah')fields.addTo(m);
+if(theme==='tutupan')cover.addTo(m);
+if(theme==='karhutla')fires.addTo(m);
 const requested=new URLSearchParams(location.search).get('dusun');if(names.includes(requested)){pick.value=String(names.indexOf(requested));pick.onchange()}
 }catch(e){status.textContent='Peta belum dapat dimuat. Coba muat ulang halaman.';console.error(e)}
 })();
