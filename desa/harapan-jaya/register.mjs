@@ -1,3 +1,4 @@
+import {today,change,polygon} from './services.mjs'
 import {parseSid} from './sid-parser.mjs'
 const $=id=>document.getElementById(id),base='https://webgis-api.yayasangambut.org/api/harapan-jaya/'
 const names=['Suka Jadi','Tunas Baru','Sumber Harum','Sungai Makam']
@@ -5,22 +6,117 @@ const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replac
 const mask=x=>x&&x.length>4?'•••• '+x.slice(-4):'—'
 function session(){try{return JSON.parse(localStorage.getItem('ygEditorSessionV1')||sessionStorage.getItem('ygEditorSessionV1'))}catch{return null}}
 let vault,stats,db,byId,counts,token=session()?.token,timer
-const lock=()=>{db=null;byId=null;token=null;$('workspace').remove();location.replace('./#penduduk')}
+const lock=()=>{dirty=false;db=null;byId=null;token=null;$('workspace')?.remove();$('paper').replaceChildren();location.replace('./#penduduk')}
 $('lock').onclick=lock
 if(window.top!==window.self)throw Error()
 async function call(route,body){
  const r=await fetch(base+route,{method:body?'POST':'GET',redirect:'error',cache:'no-store',credentials:'omit',headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined})
- if(!r.ok)throw Error(({403:'Masuk dengan akun pengelola yang berwenang.',409:'Register berubah. Buka kembali sebelum menyimpan.',422:'Data belum memenuhi syarat. Periksa tanggal dan jumlah per dusun.'})[r.status]||'Layanan tidak tersedia.')
+ if(!r.ok)throw Error(({403:'Masuk dengan akun Google Mulyadi di Yayasan Gambut untuk membuka register.',409:'Register berubah. Buka kembali sebelum menyimpan.',422:'Data belum memenuhi syarat. Periksa tanggal dan jumlah per dusun.'})[r.status]||'Layanan tidak tersedia.')
  return r.json()
 }
 const b64=a=>{let s='';for(const b of a)s+=String.fromCharCode(b);return btoa(s)}
 const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0))
-async function key(salt){
- const pass=$('pass').value
+async function key(salt,pass=$('pass').value){
  if(pass.trim().length<16)throw Error('Frasa sandi minimal 16 karakter.')
  const raw=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey'])
  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},raw,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])
 }
+const opts=a=>a.map(v=>'<option>'+esc(v)+'</option>').join('')
+const input=(n,t,v='',type='text')=>'<label>'+t+'<input autocomplete="off" name="'+n+'" type="'+type+'" maxlength="120" value="'+esc(v).replaceAll('"','&quot;')+'"></label>'
+let layers,dirty=false,page=0
+const byPerson=id=>db.people.find(p=>p.id===id)
+async function loadSummary(){
+ try{
+ const [a,b,c]=await Promise.all(['apb','musrenbang','statistik'].map(k=>fetch(base+k,{cache:'no-store'}).then(r=>r.json())))
+ const report=a.reports[0],sum=report?.rows.reduce((s,r)=>s+r.budget,0),real=report?.rows.every(r=>r.spent!=null)?report.rows.reduce((s,r)=>s+r.spent,0):null
+ $('overview').innerHTML='<a href="./#keuangan">Belanja kegiatan · '+esc(report?.period||'Belum ada laporan')+'</a><p>'+(report?'Pagu Rp'+sum.toLocaleString('id-ID')+' · Realisasi '+(real==null?'belum lengkap':'Rp'+real.toLocaleString('id-ID')):'Menunggu laporan APB Desa')+'</p><a href="./#musrenbang">'+b.rows.length+' usulan publik</a> · <a href="./#tma">Muka air</a> · <a href="./#karhutla">Karhutla</a><p>Rekap publik · '+esc(c.data?.date||'Arsip 9 Januari 2014')+'</p>'
+ }catch{$('overview').textContent='Ringkasan pembangunan belum dapat dimuat.'}
+}
+function dashboard(){
+ page=0
+ $('edit').hidden=true;$('edit').replaceChildren()
+ $('records').innerHTML=''
+ const events=db.events||[],plots=db.plots||[],letters=db.letters||[]
+ $('totals').textContent=db.people.filter(p=>!p.out).length+' catatan tanpa mutasi keluar baru · '+db.people.filter(p=>p.out).length+' keluar atau meninggal · '+letters.length+' draf surat · '+plots.length+' bidang'
+ $('family').textContent='Keluarga ('+db.families.length+')'
+ $('changes').textContent='Riwayat ('+events.length+')'
+ $('letters').textContent='Surat ('+letters.length+')'
+ $('plots').textContent='Tanah ('+plots.length+')'
+ $('records').hidden=true
+}
+function display(content){
+ $('records').hidden=false;$('records').innerHTML=content;$('records').scrollIntoView({block:'nearest'})
+}
+$('changes').onclick=()=>display('<h3>Riwayat pencatatan</h3>'+((db.events||[]).slice().reverse().map(x=>'<p>'+esc(x.date)+' · '+esc(x.kind)+' · '+esc(byPerson(x.person)?.nama)+'</p>').join('')||'Belum ada perubahan.'))
+$('family').onclick=()=>{
+ display('<h3>Daftar keluarga</h3><input id="fq" placeholder="Nama anggota atau nomor KK" autocomplete="off"><div id="fl"></div>')
+ const list=()=>{
+ const v=$('fq').value.trim().toLowerCase()
+ $('fl').innerHTML=db.families.map(f=>{
+ const a=db.people.filter(p=>p.kk===f.id)
+ if(v&&!f.no_kk?.includes(v)&&!a.some(x=>x.nama.toLowerCase().includes(v)))return ''
+ return '<details><summary>'+esc(mask(f.no_kk))+' · '+names[f.dusun-1]+' · '+a.length+' anggota</summary>'+a.map(p=>'<p>'+esc(p.nama)+' · '+esc(p.out?.kind||mask(p.nik))+'</p>').join('')+'</details>'
+ }).join('')||'Tidak ada hasil.'
+ };$('fq').oninput=list;list()
+}
+$('letters').onclick=()=>{
+ display('<h3>Draf surat</h3>'+((db.letters||[]).map((v,i)=>'<button data-letter="'+i+'">'+esc(v.number)+' · '+esc(v.nama)+'</button> ').join('')||'Pilih warga untuk menyusun surat.'))
+ document.querySelectorAll('[data-letter]').forEach(b=>b.onclick=()=>{
+ const v=db.letters[b.dataset.letter]
+ $('paper').innerHTML='<h2>PEMERINTAH DESA HARAPAN JAYA</h2><p>Kecamatan Tempuling, Kabupaten Indragiri Hilir</p><hr><h3>DRAF · '+esc(v.type)+'</h3><p>Nomor draf '+esc(v.number)+'</p><p>Nama　'+esc(v.nama)+'</p><p>Dusun　'+names[v.dusun-1]+'</p><p>Keperluan　'+esc(v.purpose)+'</p><p>Harapan Jaya, '+esc(v.date)+'</p><small>Bahan pemeriksaan Pemdes. Belum disahkan.</small>'
+ $('paper').hidden=false;window.print();$('paper').hidden=true;$('paper').replaceChildren()
+ })
+}
+async function geodata(){return layers??=(await (await fetch('./layers.json')).json()).dusun}
+$('plots').onclick=async()=>{
+ if(!db.plots?.length)return display('Pilih warga untuk menambahkan bidang.')
+ try{
+ const rings=await geodata()
+ display('<h3>Peta bidang internal</h3><small>Sketsa lokasi dari titik yang dicatat. Periksa batas dan hak pada dokumen asli.</small><div id="parcel"></div>'+db.plots.map((p,i)=>'<button data-plot="'+i+'">'+esc(p.number)+' · '+esc(byPerson(p.person)?.nama)+'</button> ').join(''))
+ document.querySelectorAll('[data-plot]').forEach(b=>b.onclick=()=>{
+ const r=db.plots[b.dataset.plot],all=rings.flatMap(d=>d[0])
+ function map(points,shapes){
+ const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]),x=Math.min(...xs),y=Math.max(...ys),scale=Math.min(430/(Math.max(...xs)-x),275/(y-Math.min(...ys)))
+ const project=([a,b])=>[10+(a-x)*scale,10+(y-b)*scale].join(',')
+ return '<svg viewBox="0 0 450 295" width="100%">'+shapes.map((s,i)=>'<polygon stroke="#07554b" fill="'+(i===shapes.length-1?'#e4a137':'#d8eee1')+'" points="'+s.map(project).join(' ')+'"/>').join('')+'<circle fill="#bd5725" r="4" cx="'+project(r.ring[0]).split(',')[0]+'" cy="'+project(r.ring[0]).split(',')[1]+'"/></svg>'
+ }
+ $('parcel').innerHTML='<p>'+esc(r.location)+' · '+esc(r.area)+' m² · '+esc(r.date)+'</p><div class="pair"><div>Posisi di desa'+map(all,[...rings.map(d=>d[0]),r.ring])+'</div><div>Detail bidang'+map(r.ring,[r.ring])+'</div></div>'
+ });document.querySelector('[data-plot]').click()
+ }catch{display('Peta bidang belum dapat dimuat.')}
+}
+function edit(kind,p){
+ const f=byId.get(p?.kk),el=$('edit')
+ let body=''
+ if(['Kelahiran','Datang','Pindah dusun','Perbaikan'].includes(kind)){
+ body=input('nama','Nama lengkap',p?.nama)+input('nik','NIK',p?.nik)+input('lahir','Tanggal lahir',p?.tanggal_lahir,'date')+
+ '<label>Jenis kelamin<select name="sex"><option value="">Belum tercatat</option><option value="1">Laki-laki</option><option value="2">Perempuan</option></select></label>'+
+ '<label>Dusun<select name="dusun">'+names.map((n,i)=>'<option value="'+(i+1)+'">'+n+'</option>').join('')+'</select></label>'+
+ input('no','Nomor KK tujuan',f?.no_kk)+input('rt','RT',p?.rt)+input('rw','RW',p?.rw)+'<label><input type="checkbox" name="newKK"> Buat KK jika belum terdaftar</label>'
+ }else if(kind==='Surat')body='<label>Jenis surat<select name="type">'+opts(['Keterangan domisili','Keterangan usaha','Surat pengantar','Surat keterangan'])+'</select></label>'+input('number','Nomor draf')+input('purpose','Keperluan')
+ else if(kind==='Bidang')body=input('number','Nomor surat tanah')+input('area','Luas pada dokumen (m²)')+input('location','Lokasi bidang')+'<label>Batas bidang · satu pasang bujur dan lintang per baris<textarea name="coords" rows="6" placeholder="102.7848, -0.4530"></textarea></label>'
+ el.hidden=false;el.innerHTML='<h3>'+esc(kind)+' · '+esc(p?.nama||'Penduduk baru')+'</h3><form autocomplete="off"><div class="pair">'+input('date','Tanggal pencatatan',today(),'date')+body+'</div><p role="status"></p><button>Catat perubahan</button> <button type="button">Batal</button></form>'
+ const form=el.querySelector('form')
+ if(p&&form.elements.dusun){form.elements.dusun.value=p.dusun;form.elements.sex.value=p.sex}
+ el.querySelector('[type=button]').onclick=()=>{el.hidden=true;el.replaceChildren()}
+ form.onsubmit=async ev=>{
+ ev.preventDefault()
+ try{
+ const v=Object.fromEntries([...new FormData(form)].map(([k,x])=>[k,x.trim()]))
+ if(kind==='Bidang'){v.area=Number(v.area);v.ring=polygon(v.coords,await geodata())}
+ const next=change(db,{...v,kind,person:p?.id})
+ if(!confirm('Catat '+kind+' dalam register? Perubahan perlu disimpan terenkripsi.'))return
+ dirty=true;show(next,false);$('notice').textContent='Perubahan belum tersimpan. Gunakan Simpan register terenkripsi.';$('save').scrollIntoView({block:'center'})
+ }catch(e){el.querySelector('p').textContent=e.message}
+ }
+ el.scrollIntoView({block:'center'})
+}
+$('born').onclick=()=>edit('Kelahiran')
+$('arrival').onclick=()=>edit('Datang')
+$('prev').onclick=()=>{page--;find()}
+$('next').onclick=()=>{page++;find()}
+$('missing').onchange=()=>{page=0;find()}
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=true}})
+
 function show(d,saved){
  const {people,families,date}=d
  byId=new Map(families.map(f=>[f.id,f]))
@@ -31,27 +127,33 @@ function show(d,saved){
  $('summary').textContent=people.length+' catatan penduduk · '+families.length+' keluarga · '+missing+' catatan belum terhubung ke KK. Semua status tercakup.'
  $('stats').innerHTML=names.map((n,i)=>'<p>'+n+' · '+counts[i][0]+' penduduk · '+counts[i][1]+' KK</p>').join('')
  $('area').innerHTML='<option value="">Semua dusun</option>'+names.map((n,i)=>'<option value="'+(i+1)+'">'+n+'</option>').join('')
+ $('writePass').value='';$('writePass').parentElement.hidden=saved
  $('save').disabled=saved;$('publish').disabled=!saved
  $('notice').textContent=saved?'Register terbuka.':'Pratinjau pada perangkat ini. Periksa tanggal sebelum menyimpan.'
- $('search').value='';find()
+ $('search').value='';$('missing').checked=false;dashboard();find()
 }
 function find(){
  const q=$('search').value.trim().toLowerCase(),area=$('area').value
  $('focus').hidden=true;$('focus').replaceChildren();$('hits').replaceChildren()
- if(q.length<3){$('hits').textContent='Masukkan minimal tiga karakter.';return}
- const hits=db.people.filter(p=>(!area||p.dusun===area)&&[p.nama,p.nik,byId.get(p.kk)?.no_kk].some(x=>x?.toLowerCase().includes(q)))
- $('hits').textContent=hits.length+' hasil · maksimal 25 ditampilkan'
- for(const p of hits.slice(0,25)){
+ if(q.length>0&&q.length<3){$('hits').textContent='Masukkan minimal tiga karakter.';return}
+ const hits=db.people.filter(p=>(!area||p.dusun===area)&&(!$('missing').checked||!byId.has(p.kk))&&[p.nama,p.nik,byId.get(p.kk)?.no_kk].some(x=>!q||x?.toLowerCase().includes(q)))
+ page=Math.max(0,Math.min(page,Math.ceil(hits.length/25)-1))
+ $('prev').disabled=page===0;$('next').disabled=(page+1)*25>=hits.length
+ $('hits').textContent=hits.length+' hasil · Halaman '+(page+1)+' / '+Math.max(1,Math.ceil(hits.length/25))
+ for(const p of hits.slice(page*25,page*25+25)){
  const b=document.createElement('button');b.textContent=p.nama+' · '+names[p.dusun-1]+' · '+mask(p.nik)
  b.onclick=()=>{
  const f=byId.get(p.kk),el=$('focus');el.hidden=false
  el.innerHTML='<h2>'+esc(p.nama)+'</h2><p>'+names[p.dusun-1]+' · RT '+esc(p.rt)+' / RW '+esc(p.rw)+'</p><p>NIK '+mask(p.nik)+' · KK '+mask(f?.no_kk)+'</p><button id="reveal">Lihat identitas</button><p id="identity"></p><h3>Anggota keluarga</h3>'+(f?db.people.filter(x=>x.kk===f.id).map(x=>'<p>'+esc(x.nama)+' · '+mask(x.nik)+'</p>').join(''):'Belum terhubung ke KK.')
  $('reveal').onclick=()=>{const a=$('identity');a.textContent=a.textContent?'':'NIK '+(p.nik||'—')+' · KK '+(f?.no_kk||'—')+' · Lahir '+p.tanggal_lahir;setTimeout(()=>a.textContent='',20000)}
+ for(const k of (p.out?['Bidang']:['Perbaikan','Pindah dusun','Pindah keluar','Meninggal','Surat','Bidang'])){
+ const btn=document.createElement('button');btn.textContent=k;btn.onclick=()=>edit(k,p);el.append(btn)}
+ if(p.out)el.append(document.createTextNode(p.out.kind+' · '+p.out.date))
  el.scrollIntoView({block:'nearest'})
  };$('hits').append(b)
  }
 }
-$('search').oninput=$('area').onchange=find
+$('search').oninput=$('area').onchange=()=>{page=0;find()}
 function action(id,fn){
  $(id).onclick=async()=>{try{await fn()}catch(e){$('msg').textContent=e.name==='OperationError'?'Frasa sandi tidak sesuai atau data rusak.':e.message;$('msg').scrollIntoView()}}
 }
@@ -63,21 +165,29 @@ action('preview',async()=>{
  if(t.tweb_dusun.length!==4||t.tweb_dusun.some(x=>!names[x.nomor-1]||norm(x.nama_dusun)!==norm(names[x.nomor-1])))throw Error('Batas dusun tidak cocok.')
  const people=t.tweb_penduduk,families=t.tweb_keluarga
  for(const a of [people,families])if(new Set(a.map(r=>r.id)).size!==a.length||a.some(r=>!r.id||!names[r.dusun-1]))throw Error('Periksa ID dan nama dusun.')
- show({people,families,date},false)
+ if(vault.data)throw Error('Register sudah aktif. Buka register tersimpan untuk memperbarui data.')
+ if(dirty&&!confirm('Ganti perubahan yang belum tersimpan?'))return
+ dirty=true;show({people,families,date},false);$('loaded').scrollIntoView()
 })
 action('save',async()=>{
  if(!confirm('Simpan register pada server dalam bentuk terenkripsi?'+(vault.data?' Register sebelumnya akan diganti.':'')))return
+ const pass=$('writePass').value
+ if(vault.data)await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(vault.data.iv)},await key(bytes(vault.data.salt),pass),bytes(vault.data.cipher))
+ else if(pass!==$('pass').value){$('pass').focus();throw Error('Konfirmasi frasa baru dengan mengisi frasa yang sama di kolom pembuka register dan kolom penyimpanan.')}
  const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12))
- const cipher=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await key(salt),new TextEncoder().encode(JSON.stringify(db))))
+ const cipher=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await key(salt,pass),new TextEncoder().encode(JSON.stringify(db))))
  await call('sid',{revision:vault.revision,salt:b64(salt),iv:b64(iv),cipher:b64(cipher)})
- location.reload()
+ dirty=false;location.reload()
 })
 action('open',async()=>{
+ if(dirty&&!confirm('Buka versi terakhir dan abaikan perubahan?'))return
  const {iv,salt,cipher}=vault.data
  const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(iv)},await key(bytes(salt)),bytes(cipher))
- $('pass').value='';show(JSON.parse(new TextDecoder().decode(raw)),true)
+ $('pass').value='';dirty=false;show(JSON.parse(new TextDecoder().decode(raw)),true);$('loaded').scrollIntoView()
 })
 action('publish',async()=>{
+ 
+ if(!stats)stats=await call('statistik')
  if(!confirm('Terbitkan hanya tanggal dan jumlah catatan penduduk serta keluarga per dusun? Pastikan Pemdes telah memeriksa dan mengizinkan rekap ini.'))return
  if(db.date==='2014-01-09'&&JSON.stringify(counts)!=='[[488,131],[274,74],[368,111],[460,111]]')throw Error('Jumlah tidak cocok dengan arsip 2014.')
  if(stats.data&&db.date<stats.data.date)throw Error('Rekap yang lebih baru sudah tersedia.')
@@ -86,12 +196,13 @@ action('publish',async()=>{
  $('notice').textContent='Rekap diterbitkan tanpa identitas warga.'
 })
 try{
- if(!token||!(session()?.expiresAt>Date.now()))throw Error('Masuk dengan akun pengelola yang berwenang.')
- ;[vault,stats]=await Promise.all([call('sid'),call('statistik')])
- $('workspace').hidden=false;$('msg').textContent='Register terkunci otomatis setelah 5 menit tanpa aktivitas.'
+ if(!token||!(session()?.expiresAt>Date.now()))throw Error('Masuk dengan akun Google Mulyadi di Yayasan Gambut untuk membuka register.')
+ vault=await call('sid');stats=await call('statistik').catch(()=>null)
+ loadSummary();$('workspace').hidden=false;$('msg').textContent='Register terkunci otomatis setelah 5 menit tanpa aktivitas.'
  $('archive').href=vault.archive
  $('state').textContent=vault.data?'Register terenkripsi tersedia.':'Belum ada register tersimpan. Mulai dengan impor arsip.'
- $('open').disabled=!vault.data;$('importer').open=!vault.data
+ if(!vault.data)$('state').textContent='Aktivasi pertama · Buka arsip melalui langkah di bawah. Untuk menyimpan, masukkan frasa baru yang sama di kedua kolom sandi.'
+ $('open').disabled=!vault.data;$('importer').open=!vault.data;$('importer').hidden=!!vault.data
  const reset=()=>{clearTimeout(timer);timer=setTimeout(lock,300000)}
  reset();for(const ev of ['pointerdown','keydown'])document.addEventListener(ev,reset)
  setInterval(()=>{if(session()?.token!==token||!(session()?.expiresAt>Date.now()))lock()},3000)
