@@ -23,13 +23,15 @@ async function cacheKey(key){
  if(!$('remember').checked||!window.indexedDB)return
  try{
  const id=crypto.randomUUID()
+ const wrap=await crypto.subtle.generateKey({name:'AES-KW',length:256},false,['wrapKey','unwrapKey'])
+ const wrapped=b64(new Uint8Array(await crypto.subtle.wrapKey('raw',key,wrap,'AES-KW')))
  const db=await device()
  const tx=db.transaction('unlock','readwrite')
  tx.objectStore('unlock').clear()
- tx.objectStore('unlock').put(key,id)
+ tx.objectStore('unlock').put(wrap,id)
  await new Promise((ok,no)=>{tx.oncomplete=ok;tx.onabort=no})
  db.close()
- sessionStorage.setItem(memo,JSON.stringify({id,until:Date.now()+300000,revision:vault.revision,session:await fingerprint()}))
+ sessionStorage.setItem(memo,JSON.stringify({id,wrapped,until:Date.now()+300000,revision:vault.revision,session:await fingerprint()}))
  setTimeout(()=>expireKey(id),300000)
  }catch{forget();$('notice').textContent='Buka otomatis tidak tersedia di browser ini.'}
 }
@@ -48,8 +50,9 @@ async function resume(){
  if(!c)return
  if(c.until<=Date.now()||c.revision!==vault.revision||c.session!==await fingerprint()){forget();return}
  const d=await device()
- const key=await new Promise((ok,no)=>{const r=d.transaction('unlock').objectStore('unlock').get(c.id);r.onsuccess=()=>ok(r.result);r.onerror=no})
+ const wrap=await new Promise((ok,no)=>{const r=d.transaction('unlock').objectStore('unlock').get(c.id);r.onsuccess=()=>ok(r.result);r.onerror=no})
  d.close()
+ const key=await crypto.subtle.unwrapKey('raw',bytes(c.wrapped),wrap,'AES-KW',{name:'AES-GCM',length:256},false,['decrypt'])
  const {iv,cipher}=vault.data
  const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(iv)},key,bytes(cipher))
  if(c.until<=Date.now()||token!==session()?.token){forget();return}
@@ -64,7 +67,7 @@ const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0))
 async function key(salt,pass=$('pass').value){
  if(pass.trim().length<16)throw Error('Frasa sandi minimal 16 karakter.')
  const raw=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey'])
- return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},raw,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])
+ return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},raw,{name:'AES-GCM',length:256},$('remember').checked,['encrypt','decrypt'])
 }
 const opts=a=>a.map(v=>'<option>'+esc(v)+'</option>').join('')
 const input=(n,t,v='',type='text')=>'<label>'+t+'<input autocomplete="off" name="'+n+'" type="'+type+'" maxlength="120" value="'+esc(v).replaceAll('"','&quot;')+'"></label>'
@@ -214,6 +217,7 @@ action('preview',async()=>{
  if(dirty&&!confirm('Ganti perubahan yang belum tersimpan?'))return
  dirty=true;show({people,families,date},false);$('hits').scrollIntoView({block:'center'})
 })
+$('remember').onchange=()=>{if(!$('remember').checked)forget()}
 $('file').onchange=()=>{if($('file').files.length)$('preview').click()}
 $('pass').onkeydown=e=>{if(e.key==='Enter'&&vault?.data)$('open').click()}
 action('save',async()=>{
