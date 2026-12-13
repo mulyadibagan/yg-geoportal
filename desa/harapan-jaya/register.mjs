@@ -97,16 +97,50 @@ function display(content){
 }
 $('changes').onclick=()=>display('<h3>Riwayat pencatatan</h3>'+((db.events||[]).slice().reverse().map(x=>'<p>'+esc(x.date)+' · '+esc(x.kind)+' · '+(x.kind==='Referensi arsip KK'?esc(x.ref)+' · '+esc(x.operator):esc(byPerson(x.person)?.nama))+(x.kind==='Hubungkan KK'?'<br>KK …'+esc(x.last4)+' · Operator ('+esc(x.operatorSource)+') '+esc(x.operator)+' · '+esc(new Date(x.recorded).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'}))+' WIB':'')+'</p>').join('')||'Belum ada perubahan.'))
 $('family').onclick=()=>{
- display('<h3>Daftar keluarga</h3><input id="fq" placeholder="Nama, nomor KK atau kode arsip" autocomplete="off"><div id="fl"></div>')
+ const members=new Map()
+ for(const person of db.people){
+  if(!members.has(person.kk))members.set(person.kk,[])
+  members.get(person.kk).push(person)
+ }
+ const rows=db.families.map((f,index)=>({
+  f,index,area:names.findIndex((_,i)=>String(i+1)===String(f.dusun)),
+  linked:!!f.kkArchives?.some(d=>/^[\w-]{10,200}$/.test(d.fileId||''))
+ }))
+ const areas=names.map((name,i)=>[i,name])
+ if(rows.some(r=>r.area===-1))areas.push([-1,'Dusun belum dikenali'])
+ const summary=items=>{
+  const n=items.filter(r=>r.linked).length
+  return n+' dari '+items.length+' KK punya referensi · '+(items.length-n)+' belum'
+ }
+ display('<h3>Referensi arsip KK</h3><p><strong>'+summary(rows)+'</strong></p>'+
+ '<details><summary>Rekap per dusun</summary><p>Setiap keluarga dihitung sekali meskipun memiliki beberapa versi. Status ini tidak memeriksa isi atau izin file di Drive.</p>'+
+ areas.map(([id,name])=>{
+  const group=rows.filter(r=>r.area===id)
+  return '<div><strong>'+esc(name)+'</strong><br>'+summary(group)+(group.some(r=>!r.linked)?'<br><button type="button" data-missing-kk="'+id+'">Lihat yang belum · '+esc(name)+'</button>':'')+'</div>'
+ }).join('')+'</details><h3>Daftar keluarga</h3>'+
+ '<label>Dusun <select id="fArea"><option value="">Semua dusun</option>'+areas.map(([id,name])=>'<option value="'+id+'">'+esc(name)+'</option>').join('')+'</select></label>'+
+ '<label>Referensi Drive <select id="fState"><option value="">Semua KK</option><option value="missing">Belum ada referensi</option><option value="linked">Sudah ada referensi</option></select></label>'+
+ '<label>Nama, nomor KK atau kode arsip <input id="fq" autocomplete="off"></label><button type="button" id="fClear">Atur ulang</button><p role="status" id="fCount"></p><div id="fl"></div>')
  const list=()=>{
- const v=$('fq').value.trim().toLowerCase()
- $('fl').innerHTML=db.families.map((f,index)=>{
- const a=db.people.filter(p=>p.kk===f.id)
+ const v=$('fq').value.trim().toLowerCase(),area=$('fArea').value,state=$('fState').value
+ let count=0
+ $('fl').innerHTML=rows.map(({f,index,area:id,linked})=>{
+ if(area!==''&&String(id)!==area||state&&linked!==(state==='linked'))return ''
+ const a=members.get(f.id)||[]
  if(v&&!String(f.no_kk||'').includes(v)&&!f.kkArchives?.some(d=>d.ref.toLowerCase().includes(v))&&!a.some(x=>x.nama.toLowerCase().includes(v)))return ''
- return '<details><summary>'+esc(numberText(f.no_kk))+' · '+names[f.dusun-1]+' · '+a.length+' anggota</summary>'+a.map(p=>'<p>'+esc(p.nama)+' · '+esc(p.out?.kind||numberText(p.nik))+'</p>').join('')+archiveList(f)+'<button type="button" data-archive="'+index+'">Catat referensi arsip</button></details>'
+ count++
+ return '<details><summary>'+esc(numberText(f.no_kk))+' · '+(names[id]||'Dusun belum dikenali')+' · '+a.length+' anggota · '+(linked?'Ada referensi':'Belum ada referensi')+'</summary>'+a.map(p=>'<p>'+esc(p.nama)+' · '+esc(p.out?.kind||numberText(p.nik))+'</p>').join('')+archiveList(f)+'<button type="button" data-archive="'+index+'">Catat referensi arsip</button></details>'
  }).join('')||'Tidak ada hasil.'
  $('fl').querySelectorAll('[data-archive]').forEach(b=>b.onclick=()=>archiveForm(db.families[+b.dataset.archive]))
- };$('fq').oninput=list;list()
+ $('fCount').textContent=count+' keluarga'
+ }
+ const filter=(area,state)=>{
+  $('fq').value='';$('fArea').value=area;$('fState').value=state;list()
+  $('fState').focus();$('fArea').scrollIntoView({block:'center'})
+ }
+ $('records').querySelectorAll('[data-missing-kk]').forEach(b=>b.onclick=()=>filter(b.dataset.missingKk,'missing'))
+ $('fClear').onclick=()=>filter('','')
+ $('fq').oninput=$('fArea').onchange=$('fState').onchange=list;list()
 }
 $('letters').onclick=()=>{
  display('<h3>Draf surat</h3>'+((db.letters||[]).map((v,i)=>'<button data-letter="'+i+'">'+esc(v.number)+' · '+esc(v.nama)+'</button> ').join('')||'Pilih warga untuk menyusun surat.'))
