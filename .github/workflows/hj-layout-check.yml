@@ -175,5 +175,19 @@ jobs:
             t.click('#arrival')
             assert t.locator('#edit select[name=usaha] option').count()==87
             assert t.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            state['readOnly']=True
+            t.add_init_script("sessionStorage.setItem('hjViewer',JSON.stringify({token:'hj-view-simulation',expiresAt:Date.now()+300000}))")
+            t.reload()
+            t.wait_for_selector('#loaded')
+            assert 'Hanya baca' in t.inner_text('#msg')
+            assert not t.is_visible('#arrival') and not t.is_visible('#save')
+            t.locator('#hits button').nth(2).click()
+            assert not t.get_by_text('Verifikasi penduduk',exact=True).is_visible()
+            assert not t.get_by_text('Perbaikan',exact=True).is_visible()
+            t.click('#family')
+            t.locator('#fl summary').first.click()
+            assert not t.is_visible('[data-archive]') and not t.is_visible('[data-review]')
+            t.goto(origin+'/login.html')
+            assert t.is_visible('#google') and t.evaluate('document.documentElement.scrollWidth<=innerWidth')
             print(w,'passed')
           PY
