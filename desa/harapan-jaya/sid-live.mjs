@@ -1,3 +1,4 @@
+import {draft,letterTypes,currentLetter} from './surat.mjs'
 import {household,familyKinds} from './keluarga.mjs'
 import {mutation,types} from './mutasi.mjs'
 import {labels,titles,summarize,distribution,ageText} from './demografi.mjs?v=2'
@@ -177,13 +178,65 @@ $('family').onclick=()=>{
  $('fClear').onclick=()=>filter('','')
  $('fq').oninput=$('fArea').onchange=$('fState').onchange=list;list()
 }
+function letterBody(v){
+ const date=x=>/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.parse(x))?new Date(x).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Jakarta'}):'Belum tercatat'
+ const rows=[['Nama',v.nama],['NIK',v.nik],['Tanggal lahir',date(v.lahir)],['Jenis kelamin',({1:'Laki-laki',2:'Perempuan'})[v.sex]],['Alamat','Dusun '+names[v.dusun-1]+', RT '+(v.rt||'—')+' / RW '+(v.rw||'—')+', Desa Harapan Jaya']]
+ const label=['Keterangan domisili','Nama, jenis dan lokasi usaha','Tujuan pengantar','Hal yang diterangkan'][letterTypes.indexOf(v.type)]
+ return '<div class="letterSheet"><center><strong>PEMERINTAH DESA HARAPAN JAYA</strong><br>Kecamatan Tempuling, Kabupaten Indragiri Hilir<hr><h3>'+esc(v.type.toUpperCase())+'</h3>'+esc(v.number)+'<p>DRAF · BELUM DISAHKAN</p></center><p>Berdasarkan register Desa Harapan Jaya, tercatat penduduk berikut.</p><dl>'+rows.map(([k,x])=>'<dt>'+k+'</dt><dd>'+esc(x||'Belum tercatat')+'</dd>').join('')+'</dl>'+
+ (v.type===letterTypes[0]?'<p>Yang bersangkutan tercatat berdomisili di alamat tersebut.</p>':'')+
+ (v.detail?'<p><b>'+esc(label)+'</b><br>'+esc(v.detail)+'</p>':'')+'<p><b>Keperluan</b><br>'+esc(v.purpose)+'</p><p>Harapan Jaya, '+date(v.date)+'</p><hr><small>Bahan pemeriksaan Pemerintah Desa. Nomor draf ini hanya untuk pencatatan internal.</small></div>'
+}
+function previewLetter(v){
+ const valid=currentLetter(v,byPerson(v.person))&&!dirty
+ display('<button id="backLetters">Daftar surat</button> '+(valid?'<button id="printDraft">Cetak draf / Simpan PDF</button>':'<p>Draf lama atau biodata berubah. Periksa data dan buat draf baru sebelum mencetak.</p>')+letterBody(v))
+ $('backLetters').onclick=()=>$('letters').click()
+ if(valid)$('printDraft').onclick=async()=>{
+  try{
+   const saved=await call('register')
+   if(!token||dirty||saved.revision!==vault.revision||!currentLetter(v,saved.data.people.find(x=>x.id===v.person)))return alert('Register berubah. Buka kembali sebelum mencetak.')
+   $('paper').innerHTML=letterBody(v);$('paper').hidden=false;window.print()
+  }catch{alert('Data belum dapat diperiksa. Coba lagi.')}
+  finally{$('paper').hidden=true;$('paper').replaceChildren()}
+ }
+}
 $('letters').onclick=()=>{
- display('<h3>Draf surat</h3>'+((db.letters||[]).map((v,i)=>'<button data-letter="'+i+'">'+esc(v.number)+' · '+esc(v.nama)+'</button> ').join('')||'Pilih warga untuk menyusun surat.'))
- document.querySelectorAll('[data-letter]').forEach(b=>b.onclick=()=>{
- const v=db.letters[b.dataset.letter]
- $('paper').innerHTML='<h2>PEMERINTAH DESA HARAPAN JAYA</h2><p>Kecamatan Tempuling, Kabupaten Indragiri Hilir</p><hr><h3>DRAF · '+esc(v.type)+'</h3><p>Nomor draf '+esc(v.number)+'</p><p>Nama　'+esc(v.nama)+'</p><p>Dusun　'+names[v.dusun-1]+'</p><p>Keperluan　'+esc(v.purpose)+'</p><p>Harapan Jaya, '+esc(v.date)+'</p><small>Bahan pemeriksaan Pemdes. Belum disahkan.</small>'
- $('paper').hidden=false;window.print();$('paper').hidden=true;$('paper').replaceChildren()
- })
+ display('<h3>Draf surat</h3>'+((db.letters||[]).map((v,i)=>'<button data-letter="'+i+'">'+esc(v.number)+' · '+esc(v.type)+' · '+esc(v.nama)+'</button> ').reverse().join('')||'Buka profil warga terverifikasi dan pilih Surat.'))
+ document.querySelectorAll('[data-letter]').forEach(b=>b.onclick=()=>previewLetter(db.letters[b.dataset.letter]))
+}
+function letterForm(p){
+ if(dirty)return alert('Simpan perubahan terlebih dahulu.')
+ const el=$('edit')
+ el.hidden=false
+ el.innerHTML='<h3>Surat · '+esc(p.nama)+'</h3><form autocomplete="off"><label>Jenis surat<select name="type">'+opts(letterTypes)+'</select></label><label><span id="detailLabel"></span><textarea name="detail" maxlength="240"></textarea></label><label>Keperluan<textarea name="purpose" maxlength="240" required></textarea></label><p role="alert"></p><button>Pratinjau draf</button> <button type="button">Batal</button></form><div id="letterReview"></div>'
+ const form=el.querySelector('form'),f=form.elements
+ f.type.onchange=()=>{
+  $('detailLabel').textContent=['Keterangan tambahan (opsional)','Nama, jenis dan lokasi usaha','Instansi atau tujuan pengantar','Hal yang diterangkan'][f.type.selectedIndex]
+  f.detail.required=f.type.selectedIndex!==0;f.detail.value=''
+ }
+ f.type.onchange()
+ form.oninput=()=>$('letterReview').replaceChildren()
+ form.querySelector('button[type=button]').onclick=()=>{el.hidden=true;el.replaceChildren()}
+ form.onsubmit=e=>{
+  e.preventDefault()
+  try{
+   if(dirty||!db.people.includes(p))throw Error('Buka kembali profil warga.')
+   const action={mode:'resident',kind:'Surat',person:p.id,fields:Object.fromEntries(new FormData(form))}
+   const next=draft(db,action)
+   $('letterReview').innerHTML=letterBody(next.letters.at(-1))+'<button id="keepDraft">Simpan draf</button>'
+   $('keepDraft').onclick=async()=>{
+    if(dirty||!db.people.includes(p))return
+    $('workspace').inert=true
+    try{
+     const result=await call('register',{revision:vault.revision,...action})
+     if(!token)return
+     activate(result);previewLetter(result.data.letters.at(-1))
+    }catch(err){form.querySelector('p').textContent=err.message}
+    finally{$('workspace').inert=false}
+   }
+   $('letterReview').scrollIntoView({block:'start'})
+  }catch(err){form.querySelector('p').textContent=err.message}
+ }
+ el.scrollIntoView({block:'center'})
 }
 async function geodata(){return layers??=(await (await fetch('./layers.json')).json()).dusun}
 $('plots').onclick=async()=>{
@@ -394,8 +447,7 @@ function edit(kind,p){
  '<label>Dusun<select name="dusun">'+names.map((n,i)=>'<option value="'+(i+1)+'">'+n+'</option>').join('')+'</select></label>'+
  Object.entries(labels).map(([key,options])=>'<label>'+titles[key]+'<select name="'+key+'"><option value="">Belum tercatat</option>'+Object.entries(options).map(([code,label])=>'<option value="'+code+'">'+esc(label)+'</option>').join('')+'</select></label>').join('')+
  input('no','Nomor KK tujuan',f?.no_kk)+input('rt','RT',p?.rt)+input('rw','RW',p?.rw)+'<label><input type="checkbox" name="newKK"> Buat KK jika belum terdaftar</label>'
- }else if(kind==='Surat')body='<label>Jenis surat<select name="type">'+opts(['Keterangan domisili','Keterangan usaha','Surat pengantar','Surat keterangan'])+'</select></label>'+input('number','Nomor draf')+input('purpose','Keperluan')
- else if(kind==='Bidang')body=input('number','Nomor surat tanah')+input('area','Luas pada dokumen (m²)')+input('location','Lokasi bidang')+'<label>Batas bidang · satu pasang bujur dan lintang per baris<textarea name="coords" rows="6" placeholder="102.7848, -0.4530"></textarea></label>'
+ }else if(kind==='Bidang')body=input('number','Nomor surat tanah')+input('area','Luas pada dokumen (m²)')+input('location','Lokasi bidang')+'<label>Batas bidang · satu pasang bujur dan lintang per baris<textarea name="coords" rows="6" placeholder="102.7848, -0.4530"></textarea></label>'
  el.hidden=false;el.innerHTML='<h3>'+esc(kind)+' · '+esc(p?.nama||'Penduduk baru')+'</h3><form autocomplete="off"><div class="pair">'+input('date','Tanggal pencatatan',today(),'date')+body+'</div><p role="status"></p><button>Catat perubahan</button> <button type="button">Batal</button></form>'
  const form=el.querySelector('form')
  if(vault.readOnly){form.elements.newKK.closest('label').remove();form.elements.dusun.disabled=!!p;form.elements.date.readOnly=true
@@ -612,6 +664,12 @@ function openResident(p,origin){
     btn.textContent=familyKinds[i];btn.onclick=()=>familyForm(familyKinds[i],p);el.append(btn)
    }
   }
+  if(!vault.readOnly||vault.canDraft){
+   const letter=document.createElement('button')
+   letter.textContent=p.verifiedAt?'Surat':'Surat · verifikasi dahulu'
+   letter.disabled=!p.verifiedAt
+   letter.onclick=()=>letterForm(p);el.append(letter)
+  }
   const verify=document.createElement('button')
   verify.textContent=p.verifiedAt?'Sudah diverifikasi':'Verifikasi penduduk'
   verify.disabled=!!p.verifiedAt
@@ -631,7 +689,7 @@ function openResident(p,origin){
  if(!vault.readOnly&&!f&&!p.out){
   const link=document.createElement('button');link.textContent='Hubungkan KK';link.onclick=()=>linkHousehold(p);el.append(link)
  }
- if(!vault.readOnly)for(const k of (p.out?['Bidang']:['Perbaikan','Pindah dusun','Pindah keluar','Meninggal','Surat','Bidang'])){
+ if(!vault.readOnly)for(const k of (p.out?['Bidang']:['Perbaikan','Pindah dusun','Pindah keluar','Meninggal','Bidang'])){
  const btn=document.createElement('button');btn.textContent=k;btn.onclick=()=>edit(k,p);el.append(btn)}
  if(p.out)el.append(document.createTextNode(p.out.kind+' · '+p.out.date))
  el.scrollIntoView({block:'start'})
