@@ -1,7 +1,4 @@
-import {readFileSync} from 'node:fs'
-const source=readFileSync(new URL('../src/musrenbang.mjs',import.meta.url),'utf8')
-const layers=readFileSync(new URL('../../../desa/harapan-jaya/layers.json',import.meta.url),'utf8')
-const {musrenbang}=await import('data:text/javascript;base64,'+Buffer.from('const layers='+layers+';'+source.slice(source.indexOf('\n'))).toString('base64'))
+import {musrenbang} from '../src/musrenbang.mjs'
 import assert from 'node:assert/strict'
 let value=null
 const bucket={get:()=>value,put:(k,s,o)=>{if(!o)return;return value={etag:crypto.randomUUID(),json:()=>JSON.parse(s)}}}
