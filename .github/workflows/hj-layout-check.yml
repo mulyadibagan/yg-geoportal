@@ -171,7 +171,7 @@ jobs:
             assert '1 dari 28' in t.inner_text('#stats')
             t.select_option('#demoSource','verified')
             assert '1 orang' in t.inner_text('#demoInfo')
-            assert 'Belum tercatat' in t.inner_text('#demoRows')
+            assert '15–24 tahun' in t.inner_text('#demoRows')
             t.click('#arrival')
             assert t.locator('#edit select[name=usaha] option').count()==87
             assert t.evaluate('document.documentElement.scrollWidth<=innerWidth')
