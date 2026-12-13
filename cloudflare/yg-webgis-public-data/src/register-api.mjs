@@ -1,3 +1,4 @@
+import {mutation,types} from '../../../desa/harapan-jaya/mutasi.mjs'
 import {change} from '../../../desa/harapan-jaya/services.mjs'
 import {labels} from '../../../desa/harapan-jaya/demografi.mjs'
 function updateResident(data,b){
@@ -6,6 +7,7 @@ function updateResident(data,b){
  const p=data.people.find(x=>x.id===person)
  const adding=['Kelahiran','Datang'].includes(kind)
  valid(adding?!Object.hasOwn(b,'person'):p&&!p.out)
+ if(types.includes(kind))return mutation(data,b)
  if(kind==='Verifikasi penduduk'){
   valid(!fields&&!p.verifiedAt)
   const next=structuredClone(data)
@@ -76,7 +78,7 @@ export async function registerApi(req,env,auth=staffIdentity,viewer=villageViewe
     delete row.previousFileId;delete row.fileId;delete row.previousReview
    }
   }
-  return reply({...result,staff:!village,readOnly:true,canEditResidents:true,canAddResidents:true})
+  return reply({...result,staff:!village,readOnly:true,canEditResidents:true,canAddResidents:true,canMutate:true})
  }catch{return reply({},503)}
 }
 export function baseline(sql){
