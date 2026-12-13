@@ -1,0 +1,71 @@
+name: Map resilience
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  map:
+    if: github.head_ref == 'hj-cari-lokasi-1214'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            desa/harapan-jaya
+            js/user-location-control.js
+          sparse-checkout-cone-mode: false
+      - run: |
+          pip install playwright
+          npm install --prefix /tmp/maptest leaflet@1.9.4 --ignore-scripts
+          python -m http.server 8133 --bind 127.0.0.1 >/dev/null 2>&1 &
+          python - <<'PY'
+          from playwright.sync_api import sync_playwright
+          origin='http://127.0.0.1:8133'
+          with sync_playwright() as p:
+           b=p.chromium.launch(channel='chrome')
+           for w,h in [(320,568),(390,844),(667,375),(1366,768)]:
+            t=b.new_page(viewport=dict(width=w,height=h),is_mobile=w<800,has_touch=w<800)
+            t.set_default_timeout(5000)
+            fail=['batas-kerja.geojson','lingkungan.json']
+            def route(r):
+             url=r.request.url
+             if fail and fail[0] in url:
+              fail.pop(0)
+              return r.fulfill(status=503,body='failed')
+             if url.startswith(origin):return r.continue_()
+             if url.endswith(('leaflet.js','leaflet.css')):return r.fulfill(path='/tmp/maptest/node_modules/leaflet/dist/'+url.split('/')[-1])
+             r.abort()
+            t.route('**/*',route)
+            errors=[]
+            t.on('pageerror',lambda e:errors.append(str(e)))
+            t.goto(origin+'/desa/harapan-jaya/peta/?tema=sawah')
+            t.click('#retry')
+            t.wait_for_selector('#pick')
+            t.wait_for_selector('#retry')
+            assert 'tetap aktif' in t.inner_text('#network')
+            assert t.locator('#pick option').count()==5
+            t.click('#searchHJ')
+            assert t.locator('#resultsHJ button').count()==4
+            t.click('#closeHJ')
+            t.select_option('#pick','2')
+            assert 'Tunas Baru' in t.inner_text('.leaflet-popup')
+            assert t.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            t.click('#retry')
+            t.wait_for_selector('#network',state='hidden')
+            assert t.input_value('#pick')=='2'
+            assert 'fasilitas' in t.inner_text('.leaflet-popup')
+            assert t.locator('.leaflet-control-layers-overlays label').count()>8
+            t.click('#home')
+            for category,term,n in [('Fasilitas','sekolah',4),('Fasilitas','masjid',5),('Jalan','',83),('Perairan','',24),('Dusun','suka jadi',1)]:
+             t.click('#searchHJ')
+             t.select_option('#kindHJ',label=category)
+             t.fill('#queryHJ',term)
+             assert t.locator('#resultsHJ button').count()==n,(w,term,t.inner_text('#countHJ'))
+             assert t.evaluate("document.querySelector('#findHJ').scrollWidth<=document.querySelector('#findHJ').clientWidth+1")
+             t.locator('#resultsHJ button').first.click()
+             t.wait_for_selector('.leaflet-popup')
+             t.click('#home')
+            assert not errors,errors
+            print(w,'passed')
+          PY
