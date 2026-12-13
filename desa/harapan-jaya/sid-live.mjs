@@ -1,3 +1,4 @@
+import {household,familyKinds} from './keluarga.mjs'
 import {mutation,types} from './mutasi.mjs'
 import {labels,titles,summarize,distribution,ageText} from './demografi.mjs?v=2'
 import {today,change,polygon} from './services.mjs'
@@ -158,7 +159,7 @@ $('family').onclick=()=>{
  const a=members.get(f.id)||[]
  if(v&&!String(f.no_kk||'').includes(v)&&!f.kkArchives?.some(d=>d.ref.toLowerCase().includes(v))&&!a.some(x=>x.nama.toLowerCase().includes(v)))return ''
  count++
- return '<details><summary>'+esc(numberText(f.no_kk))+' · '+(names[id]||'Dusun belum dikenali')+' · '+a.length+' anggota · '+(linked?'Ada referensi':'Belum ada referensi')+'</summary>'+a.map(p=>'<button class="member" data-person="'+personIndex.get(p)+'">'+esc(p.nama)+' · '+esc(p.out?.kind||(p.verifiedAt?'Terverifikasi':'Belum diverifikasi'))+'</button>').join('')+archiveList(f,index)+'<button type="button" data-archive="'+index+'">Catat referensi arsip</button></details>'
+ return '<details><summary>'+esc(numberText(f.no_kk))+' · '+(names[id]||'Dusun belum dikenali')+' · '+a.length+' anggota · '+(linked?'Ada referensi':'Belum ada referensi')+'</summary><p>Kepala keluarga · '+esc(a.find(x=>!x.out&&x.id===f.headId)?.nama||'Belum ditetapkan')+'</p>'+a.map(p=>'<button class="member" data-person="'+personIndex.get(p)+'">'+esc(p.nama)+' · '+esc(p.out?.kind||(p.verifiedAt?'Terverifikasi':'Belum diverifikasi'))+'</button>').join('')+archiveList(f,index)+'<button type="button" data-archive="'+index+'">Catat referensi arsip</button></details>'
  }).join('')||'Tidak ada hasil.'
  $('fl').querySelectorAll('[data-person]').forEach(b=>b.onclick=()=>openResident(db.people[+b.dataset.person],b))
  $('fl').querySelectorAll('[data-review]').forEach(b=>b.onclick=()=>{
@@ -524,6 +525,36 @@ function find(){
  $('hits').append(b)
  }
 }
+function familyForm(kind,p){
+ if(dirty)return alert('Simpan perubahan sebelumnya terlebih dahulu.')
+ const el=$('edit'),split=kind==='Pecah KK',head=kind==='Tetapkan kepala keluarga'
+ const others=split?db.people.filter(x=>!x.out&&x.kk===p.kk&&x.id!==p.id):[]
+ el.hidden=false
+ el.innerHTML='<h3>'+esc(kind)+' · '+esc(p.nama)+'</h3><form autocomplete="off">'+
+ (head?'':input('no',kind==='Tambahkan ke KK'?'Nomor KK tujuan':'Nomor KK baru sesuai dokumen'))+
+ (split?'<fieldset><legend>Anggota yang ikut pindah</legend>'+others.map((x,i)=>'<label><input type="checkbox" name="member" value="'+i+'"> '+esc(x.nama)+' · '+esc(x.tanggal_lahir||'—')+'</label>').join('')+'</fieldset>':'')+
+ '<p>'+(kind==='Tambahkan ke KK'?'Warga akan dihubungkan ke KK tujuan di dusun yang sama.':esc(p.nama)+' akan menjadi kepala keluarga.')+' Periksa kembali data setelah menyimpan.</p>'+
+ '<label><input type="checkbox" required> Saya sudah mencocokkan data dengan KK terbaru.</label><p role="alert"></p><button>Catat perubahan KK</button> <button type="button">Batal</button></form>'
+ const form=el.querySelector('form')
+ if(!head){form.elements.no.inputMode='numeric';form.elements.no.maxLength=16}
+ form.querySelector('[type=button]').onclick=()=>{el.hidden=true;el.replaceChildren()}
+ form.onsubmit=e=>{
+  e.preventDefault()
+  try{
+   if(dirty||!db.people.includes(p))throw Error('Buka kembali data warga.')
+   const fields=head?{}:{no:form.elements.no.value.trim()}
+   if(split)fields.members=new FormData(form).getAll('member').map(i=>others[i].id)
+   const action={mode:'resident',kind,person:p.id,fields}
+   const next=household(db,action)
+   if(!confirm(kind+' · '+p.nama+(head?'':' · KK …'+fields.no.slice(-4))+(split?' · '+(1+fields.members.length)+' orang':'')+'?'))return
+   if(vault.readOnly)residentAction=action
+   dirty=true;show(next,false)
+   $('notice').textContent='Perubahan KK belum tersimpan. Pilih Simpan perubahan.'
+   $('save').scrollIntoView({block:'center'})
+  }catch(err){form.querySelector('[role=alert]').textContent=err.message}
+ }
+ el.scrollIntoView({block:'center'})
+}
 function openResident(p,origin){
  if(!$('edit').hidden){
   if(!confirm('Tutup formulir yang sedang diisi dan buka profil ini?'))return
@@ -536,7 +567,7 @@ function openResident(p,origin){
  const status=p.out?.kind||(p.verifiedAt?'Terverifikasi':'Belum diverifikasi')
  el.innerHTML='<small>PROFIL PENDUDUK · '+esc(status)+'</small><h2>'+esc(p.nama)+'</h2>'+
   '<p>'+esc(names[p.dusun-1]||'Dusun belum dikenali')+' · RT '+esc(p.rt||'—')+' / RW '+esc(p.rw||'—')+'</p>'+
-  '<dl class="facts">'+[['NIK',numberText(p.nik)],['Nomor KK',numberText(f?.no_kk)],['Tanggal lahir',p.tanggal_lahir||'Belum tercatat'],['Jenis kelamin',({1:'Laki-laki',2:'Perempuan'})[p.sex]||'Belum tercatat'],...Object.keys(labels).map(k=>[titles[k],labels[k][p[k]]||'Belum tercatat'])].map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+esc(v)+'</dd></div>').join('')+'</dl>'+
+  '<dl class="facts">'+[['NIK',numberText(p.nik)],['Nomor KK',numberText(f?.no_kk)],['Kepala keluarga',members.find(x=>!x.out&&x.id===f?.headId)?.nama||'Belum ditetapkan'],['Tanggal lahir',p.tanggal_lahir||'Belum tercatat'],['Jenis kelamin',({1:'Laki-laki',2:'Perempuan'})[p.sex]||'Belum tercatat'],...Object.keys(labels).map(k=>[titles[k],labels[k][p[k]]||'Belum tercatat'])].map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+esc(v)+'</dd></div>').join('')+'</dl>'+
   '<h3>Anggota keluarga · '+members.length+'</h3><div id="houseMembers"></div>'
  const age=document.createElement('div')
  age.innerHTML='<dt>Umur hari ini · kelompok umur</dt><dd id="residentAge"></dd>'
@@ -570,6 +601,15 @@ function openResident(p,origin){
    correct.textContent='Perbaikan';correct.onclick=()=>edit('Perbaikan',p);el.append(correct)
    if(vault.canMutate)for(const k of types){
     const btn=document.createElement('button');btn.textContent=k;btn.onclick=()=>recordMutation(k,p);el.append(btn)
+   }
+  }
+  if(!vault.readOnly||vault.canManageFamilies){
+   const options=f?[2]:[0,2]
+   if(f&&members.filter(x=>!x.out).length>1)options.unshift(1)
+   if(f&&f.headId!==p.id)options.push(3)
+   for(const i of options){
+    const btn=document.createElement('button')
+    btn.textContent=familyKinds[i];btn.onclick=()=>familyForm(familyKinds[i],p);el.append(btn)
    }
   }
   const verify=document.createElement('button')

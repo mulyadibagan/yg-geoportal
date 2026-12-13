@@ -132,4 +132,21 @@ test('Pemdes edits and verifies a single resident with server attribution',async
  assert.equal((await post({...exit,revision:11,person:'40',kind:'Meninggal'})).status,200)
  assert.equal(sid.read().data.people.length,1592)
  assert.equal(sid.read().data.people.filter(p=>p.out).length,2)
+
+ const make={mode:'resident',revision:12,kind:'KK baru',person:'1',fields:{no:'9999999999999999'}}
+ assert.equal((await post(make)).status,200)
+ assert.equal((await post({...make,revision:13,person:'2'})).status,422)
+ assert.equal((await post({...make,revision:13,person:'2',kind:'Tambahkan ke KK'})).status,200)
+ assert.equal((await post({...make,revision:14,person:'2',kind:'Tetapkan kepala keluarga',fields:{}})).status,200)
+ const split={...make,revision:15,person:'41',kind:'Pecah KK',fields:{no:'8888888888888888',members:['42']}}
+ assert.equal((await post({...split,fields:{...split.fields,members:['1']}})).status,422)
+ assert.equal((await via('support@yayasangambut.org',split)).status,200)
+ const result=sid.read().data
+ assert.equal(result.people.length,1592)
+ assert.equal(result.families.length,429)
+ assert.equal(result.families.find(f=>f.no_kk===make.fields.no).headId,'2')
+ const family=result.families.find(f=>f.no_kk===split.fields.no)
+ assert.equal(family.headId,'41')
+ assert.equal(result.people.filter(p=>p.kk===family.id).length,2)
+ assert.equal(result.events.at(-1).operator,'support@yayasangambut.org')
 })
