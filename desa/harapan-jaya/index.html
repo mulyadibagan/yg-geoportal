@@ -102,8 +102,8 @@ async function loadFire(){
  function inside([x,y],r){let yes=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const [a,b]=r[i],[u,v]=r[j];if((b>y)!=(v>y)&&x<(u-a)*(y-b)/(v-b)+a)yes=!yes}return yes}
  const hit=(pt,r)=>inside(pt,r[0])&&!r.slice(1).some(h=>inside(pt,h));
  try{
- const [fc,ds]=await Promise.all([get('/data/desa_intervensi.geojson'),get('/desa/harapan-jaya/layers.json')]);
- const v=fc.features.find(f=>f.properties.WADMKD==='Harapan Jaya'&&f.properties.WADMKC==='Tempuling').geometry;
+ const [fc,ds]=await Promise.all([get('/desa/harapan-jaya/batas-kerja.geojson'),get('/desa/harapan-jaya/layers.json')]);
+ const v=fc.geometry;
  const within=pt=>(v.type==='Polygon'?[v.coordinates]:v.coordinates).some(r=>hit(pt,r));
  get('/data/hotspot-high-confidence.geojson').then(d=>{
  if(d.sourceStatus!=='complete'||!Array.isArray(d.features)||!d.generatedAt)throw Error();
