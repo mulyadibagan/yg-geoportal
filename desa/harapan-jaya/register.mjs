@@ -95,7 +95,7 @@ function dashboard(){
 function display(content){
  $('records').hidden=false;$('records').innerHTML=content;$('records').scrollIntoView({block:'nearest'})
 }
-$('changes').onclick=()=>display('<h3>Riwayat pencatatan</h3>'+((db.events||[]).slice().reverse().map(x=>'<p>'+esc(x.date)+' · '+esc(x.kind)+' · '+(x.kind==='Referensi arsip KK'?esc(x.ref)+' · '+esc(x.operator):esc(byPerson(x.person)?.nama))+(x.kind==='Hubungkan KK'?'<br>KK …'+esc(x.last4)+' · Operator ('+esc(x.operatorSource)+') '+esc(x.operator)+' · '+esc(new Date(x.recorded).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'}))+' WIB':'')+'</p>').join('')||'Belum ada perubahan.'))
+$('changes').onclick=()=>display('<h3>Riwayat pencatatan</h3>'+((db.events||[]).slice().reverse().map(x=>'<p>'+esc(x.date)+' · '+esc(x.kind)+' · '+(x.kind==='Pemeriksaan arsip KK'?esc(x.ref)+' · '+esc(reviewStates[x.result])+' · '+esc(x.operator)+' ('+esc(x.source)+')':x.kind==='Referensi arsip KK'?esc(x.ref)+' · '+esc(x.operator):esc(byPerson(x.person)?.nama))+(x.kind==='Hubungkan KK'?'<br>KK …'+esc(x.last4)+' · Operator ('+esc(x.operatorSource)+') '+esc(x.operator)+' · '+esc(new Date(x.recorded).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'}))+' WIB':'')+'</p>').join('')||'Belum ada perubahan.'))
 $('family').onclick=()=>{
  const members=new Map()
  for(const person of db.people){
@@ -108,29 +108,38 @@ $('family').onclick=()=>{
  }))
  const areas=names.map((name,i)=>[i,name])
  if(rows.some(r=>r.area===-1))areas.push([-1,'Dusun belum dikenali'])
+ const docs=db.families.flatMap(f=>f.kkArchives||[])
+ const status=d=>d.review?.result||'pending'
  const summary=items=>{
   const n=items.filter(r=>r.linked).length
   return n+' dari '+items.length+' KK punya referensi · '+(items.length-n)+' belum'
  }
  display('<h3>Referensi arsip KK</h3><p><strong>'+summary(rows)+'</strong></p>'+
+ '<p>Pemeriksaan manual per dokumen · '+Object.entries(reviewStates).map(([k,label])=>label+' '+docs.filter(d=>status(d)===k).length).join(' · ')+'</p>'+
  '<details><summary>Rekap per dusun</summary><p>Setiap keluarga dihitung sekali meskipun memiliki beberapa versi. Status ini tidak memeriksa isi atau izin file di Drive.</p>'+
  areas.map(([id,name])=>{
   const group=rows.filter(r=>r.area===id)
   return '<div><strong>'+esc(name)+'</strong><br>'+summary(group)+(group.some(r=>!r.linked)?'<br><button type="button" data-missing-kk="'+id+'">Lihat yang belum · '+esc(name)+'</button>':'')+'</div>'
  }).join('')+'</details><h3>Daftar keluarga</h3>'+
  '<label>Dusun <select id="fArea"><option value="">Semua dusun</option>'+areas.map(([id,name])=>'<option value="'+id+'">'+esc(name)+'</option>').join('')+'</select></label>'+
- '<label>Referensi Drive <select id="fState"><option value="">Semua KK</option><option value="missing">Belum ada referensi</option><option value="linked">Sudah ada referensi</option></select></label>'+
+ '<label>Referensi Drive <select id="fState"><option value="">Semua KK</option><option value="missing">Belum ada referensi</option><option value="linked">Sudah ada referensi</option>'+Object.entries(reviewStates).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')+'</select></label>'+
  '<label>Nama, nomor KK atau kode arsip <input id="fq" autocomplete="off"></label><button type="button" id="fClear">Atur ulang</button><p role="status" id="fCount"></p><div id="fl"></div>')
  const list=()=>{
  const v=$('fq').value.trim().toLowerCase(),area=$('fArea').value,state=$('fState').value
  let count=0
  $('fl').innerHTML=rows.map(({f,index,area:id,linked})=>{
- if(area!==''&&String(id)!==area||state&&linked!==(state==='linked'))return ''
+ if(area!==''&&String(id)!==area)return ''
+ if(state==='linked'&&!linked||state==='missing'&&linked)return ''
+ if(Object.hasOwn(reviewStates,state)&&!f.kkArchives?.some(d=>status(d)===state))return ''
  const a=members.get(f.id)||[]
  if(v&&!String(f.no_kk||'').includes(v)&&!f.kkArchives?.some(d=>d.ref.toLowerCase().includes(v))&&!a.some(x=>x.nama.toLowerCase().includes(v)))return ''
  count++
- return '<details><summary>'+esc(numberText(f.no_kk))+' · '+(names[id]||'Dusun belum dikenali')+' · '+a.length+' anggota · '+(linked?'Ada referensi':'Belum ada referensi')+'</summary>'+a.map(p=>'<p>'+esc(p.nama)+' · '+esc(p.out?.kind||numberText(p.nik))+'</p>').join('')+archiveList(f)+'<button type="button" data-archive="'+index+'">Catat referensi arsip</button></details>'
+ return '<details><summary>'+esc(numberText(f.no_kk))+' · '+(names[id]||'Dusun belum dikenali')+' · '+a.length+' anggota · '+(linked?'Ada referensi':'Belum ada referensi')+'</summary>'+a.map(p=>'<p>'+esc(p.nama)+' · '+esc(p.out?.kind||numberText(p.nik))+'</p>').join('')+archiveList(f,index)+'<button type="button" data-archive="'+index+'">Catat referensi arsip</button></details>'
  }).join('')||'Tidak ada hasil.'
+ $('fl').querySelectorAll('[data-review]').forEach(b=>b.onclick=()=>{
+  const f=db.families[+b.dataset.review]
+  reviewArchive(f,f.kkArchives[+b.dataset.doc])
+ })
  $('fl').querySelectorAll('[data-archive]').forEach(b=>b.onclick=()=>archiveForm(db.families[+b.dataset.archive]))
  $('fCount').textContent=count+' keluarga'
  }
@@ -190,9 +199,36 @@ function driveId(value){
   return /^[\w-]{10,200}$/.test(id||'')?id:''
  }catch{return ''}
 }
-function archiveList(f){
+const reviewStates={pending:'Belum diperiksa',verified:'Sesuai dan akses terbatas',access:'File tidak dapat dibuka',unknown:'Izin belum dapat diperiksa',sharing:'Izin perlu diperbaiki',mismatch:'Dokumen tidak sesuai'}
+function reviewArchive(f,d){
+ const source=db,account=operatorName(),el=$('edit')
+ const link=/^[\w-]{10,200}$/.test(d.fileId||'')?'<a href="https://drive.google.com/file/d/'+d.fileId+'/view" target="_blank" rel="noopener noreferrer">Buka file di Drive ↗</a>':''
+ el.hidden=false
+ el.innerHTML=link+'<h3>Periksa arsip '+esc(d.ref)+'</h3><p>KK …'+esc(String(f.no_kk).slice(-4))+' · Terbit '+esc(d.issued)+'</p><p>Buka PDF di Drive. Cocokkan nomor KK dan tanggal terbit. Periksa akses umum serta daftar orang yang memiliki akses. Jika izin tidak dapat diperiksa, jangan tandai sesuai.</p><form autocomplete="off"><label>Hasil pemeriksaan <select required name="result"><option value="">Pilih hasil</option>'+Object.entries(reviewStates).slice(1).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')+'</select></label>'+(account?'<p>Operator · '+esc(account)+'</p>':input('operator','Nama operator'))+'<p role="status"></p><button>Catat hasil</button> <button type="button">Batal</button></form>'
+ const form=el.querySelector('form')
+ form.querySelector('[type=button]').onclick=()=>{el.hidden=true;el.replaceChildren()}
+ form.onsubmit=e=>{
+  e.preventDefault()
+  const result=form.elements.result.value,operator=account||form.elements.operator.value.trim()
+  const warn=message=>form.querySelector('[role=status]').textContent=message
+  if(!link&&result==='verified')return warn('Referensi file tidak valid.')
+  if(!operator||!Object.hasOwn(reviewStates,result)||result==='pending')return warn('Lengkapi hasil dan operator.')
+  if(source!==db||!token||session()?.token!==token||!(session()?.expiresAt>Date.now()))return warn('Buka kembali register.')
+  if(!confirm('Catat hasil untuk '+d.ref+' · '+reviewStates[result]+'?'))return
+  const next=structuredClone(db),recorded=new Date().toISOString()
+  const review={result,operator,source:account?'sesi':'manual',recorded}
+  next.families[db.families.indexOf(f)].kkArchives[f.kkArchives.indexOf(d)].review=review
+  next.events??=[]
+  next.events.push({...review,kind:'Pemeriksaan arsip KK',date:today(),familyId:f.id,ref:d.ref})
+  dirty=true;show(next,false)
+  $('notice').textContent='Hasil belum tersimpan. Pilih Simpan register terenkripsi.'
+  $('save').scrollIntoView({block:'center'})
+ }
+ el.scrollIntoView({block:'center'})
+}
+function archiveList(f,index){
  const docs=[...(f.kkArchives||[])].sort((a,b)=>b.issued.localeCompare(a.issued))
- return '<h4>Referensi arsip KK ('+docs.length+')</h4>'+docs.map(d=>'<p>Terbit '+esc(d.issued)+' · '+esc(d.ref)+'<br>Dicatat oleh '+esc(d.operator)+' ('+esc(d.source)+')'+(/^[\w-]{10,200}$/.test(d.fileId||'')?'<br><a target="_blank" rel="noopener noreferrer" href="https://drive.google.com/file/d/'+d.fileId+'/view">Buka KK di Google Drive ↗</a>':'')+'</p>').join('')
+ return '<h4>Referensi arsip KK ('+docs.length+')</h4>'+docs.map(d=>'<p>Terbit '+esc(d.issued)+' · '+esc(d.ref)+'<br>Dicatat oleh '+esc(d.operator)+' ('+esc(d.source)+')'+(/^[\w-]{10,200}$/.test(d.fileId||'')?'<br><a target="_blank" rel="noopener noreferrer" href="https://drive.google.com/file/d/'+d.fileId+'/view">Buka KK di Google Drive ↗</a>':'')+'<br>'+esc(reviewStates[d.review?.result]||reviewStates.pending)+(d.review?' · '+esc(d.review.operator)+' · '+esc(new Date(d.review.recorded).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'}))+' WIB':'')+(index===undefined?'':'<br><button type="button" data-review="'+index+'" data-doc="'+f.kkArchives.indexOf(d)+'">Periksa arsip '+esc(d.ref)+'</button>')+'</p>').join('')
 }
 function archiveForm(f){
  const source=db,account=operatorName(),el=$('edit')
