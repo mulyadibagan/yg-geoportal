@@ -42,6 +42,7 @@ function display(content){
 }
 $('changes').onclick=()=>display('<h3>Riwayat pencatatan</h3>'+((db.events||[]).slice().reverse().map(x=>'<p>'+esc(x.date)+' · '+esc(x.kind)+' · '+(x.kind==='Perbaikan tautan KK'?esc(x.ref)+' · '+esc(x.reason)+' · '+esc(x.operator)+' ('+esc(x.source)+') · '+esc(new Date(x.recorded).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta'}))+' WIB<br>'+esc(reviewStates[x.previousReview?.result]||reviewStates.pending)+' → Belum diperiksa':x.kind==='Pemeriksaan arsip KK'?esc(x.ref)+' · '+esc(reviewStates[x.result])+' · '+esc(x.operator)+' ('+esc(x.source)+')':x.kind==='Referensi arsip KK'?esc(x.ref)+' · '+esc(x.operator):esc(byPerson(x.person)?.nama))+(x.kind==='Hubungkan KK'?'<br>KK …'+esc(x.last4)+' · Operator ('+esc(x.operatorSource)+') '+esc(x.operator)+' · '+esc(new Date(x.recorded).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'}))+' WIB':'')+'</p>').join('')||'Belum ada perubahan.'))
 $('family').onclick=()=>{
+ const personIndex=new Map(db.people.map((p,i)=>[p,i]))
  const members=new Map()
  for(const person of db.people){
   if(!members.has(person.kk))members.set(person.kk,[])
@@ -79,8 +80,9 @@ $('family').onclick=()=>{
  const a=members.get(f.id)||[]
  if(v&&!String(f.no_kk||'').includes(v)&&!f.kkArchives?.some(d=>d.ref.toLowerCase().includes(v))&&!a.some(x=>x.nama.toLowerCase().includes(v)))return ''
  count++
- return '<details><summary>'+esc(numberText(f.no_kk))+' · '+(names[id]||'Dusun belum dikenali')+' · '+a.length+' anggota · '+(linked?'Ada referensi':'Belum ada referensi')+'</summary>'+a.map(p=>'<p>'+esc(p.nama)+' · '+esc(p.out?.kind||numberText(p.nik))+'</p>').join('')+archiveList(f,index)+'<button type="button" data-archive="'+index+'">Catat referensi arsip</button></details>'
+ return '<details><summary>'+esc(numberText(f.no_kk))+' · '+(names[id]||'Dusun belum dikenali')+' · '+a.length+' anggota · '+(linked?'Ada referensi':'Belum ada referensi')+'</summary>'+a.map(p=>'<button class="member" data-person="'+personIndex.get(p)+'">'+esc(p.nama)+' · '+esc(p.out?.kind||(p.verifiedAt?'Terverifikasi':'Belum diverifikasi'))+'</button>').join('')+archiveList(f,index)+'<button type="button" data-archive="'+index+'">Catat referensi arsip</button></details>'
  }).join('')||'Tidak ada hasil.'
+ $('fl').querySelectorAll('[data-person]').forEach(b=>b.onclick=()=>openResident(db.people[+b.dataset.person],b))
  $('fl').querySelectorAll('[data-review]').forEach(b=>b.onclick=()=>{
   const f=db.families[+b.dataset.review]
   reviewArchive(f,f.kkArchives[+b.dataset.doc])
@@ -336,7 +338,31 @@ function reviewFamilies(unlinked){
   rows.append(button)
  }
 }
+function villageProgress(people){
+ const container=$('stats')
+ container.replaceChildren()
+ names.forEach((name,i)=>{
+  const residents=people.filter(p=>+p.dusun===i+1&&!p.out)
+  const done=residents.filter(p=>p.verifiedAt).length
+  const remaining=residents.length-done
+  const card=document.createElement('div')
+  card.innerHTML='<strong>'+name+'</strong><small>'+counts[i][0]+' catatan · '+counts[i][1]+' KK</small>'+
+   '<progress aria-label="Verifikasi '+name+'" value="'+done+'" max="'+Math.max(1,residents.length)+'"></progress>'+
+   '<small>'+done+' dari '+residents.length+' terverifikasi</small>'
+  const btn=document.createElement('button')
+  btn.textContent=remaining?'Periksa '+remaining+' warga':'Tidak ada antrean'
+  btn.disabled=!remaining
+  btn.onclick=()=>{
+   $('area').value=String(i+1);$('checkState').value='pending'
+   $('search').value=$('departure').value='';$('missing').checked=false
+   page=0;find();$('penduduk').scrollIntoView({block:'start'})
+  }
+  card.append(btn);container.append(card)
+ })
+}
 function show(d,saved){
+ const areaBefore=$('area').value,verificationBefore=$('checkState').value
+ const previousPage=page
  const {people,families,date}=d
  byId=new Map(families.map(f=>[f.id,f]))
  counts=names.map((n,i)=>[people.filter(r=>+r.dusun===i+1).length,families.filter(r=>+r.dusun===i+1).length])
@@ -344,7 +370,7 @@ function show(d,saved){
  db=d;$('loaded').hidden=false;$('focus').hidden=true;$('focus').replaceChildren()
  $('heading').textContent='Posisi data · '+date
  $('summary').textContent=people.length+' catatan penduduk · '+families.length+' keluarga · '+missing+' catatan belum terhubung ke KK. Semua status tercakup.'
- $('stats').innerHTML=names.map((n,i)=>'<p>'+n+' · '+counts[i][0]+' penduduk · '+counts[i][1]+' KK</p>').join('')
+ villageProgress(people)
  $('area').innerHTML='<option value="">Semua dusun</option>'+names.map((n,i)=>'<option value="'+(i+1)+'">'+n+'</option>').join('')
  if(people.some(p=>!names.some((_,i)=>String(i+1)===String(p.dusun))))$('area').add(new Option('Dusun belum dikenali','unknown'))
  reviewFamilies(unlinked)
@@ -357,7 +383,7 @@ function show(d,saved){
  $('publish').hidden=$('publish').disabled
  $('checkState').value=''
  $('notice').textContent=saved?'Register terbuka.':'Periksa hasil, lalu pilih Simpan perubahan.'
- page=0;$('departure').value='';$('search').value='';$('missing').checked=false;dashboard();find()
+ $('area').value=areaBefore;$('checkState').value=verificationBefore;dashboard();page=previousPage;find()
 }
 function find(){
  if($('edit').querySelector('[data-link-kk]')){$('edit').hidden=true;$('edit').replaceChildren()}
@@ -372,9 +398,43 @@ function find(){
  $('hits').textContent=hits.length+' hasil · Halaman '+(page+1)+' / '+Math.max(1,Math.ceil(hits.length/25))
  for(const p of hits.slice(page*25,page*25+25)){
  const b=document.createElement('button');b.textContent=p.nama+' · '+(names[p.dusun-1]||'Dusun belum dikenali')+' · '+(p.out?p.out.kind:p.verifiedAt?'Terverifikasi':'Belum diverifikasi')
- b.onclick=()=>{
- const f=byId.get(p.kk),el=$('focus');if($('edit').querySelector('[data-link-kk]')){$('edit').hidden=true;$('edit').replaceChildren()}el.hidden=false
- el.innerHTML='<h2>'+esc(p.nama)+'</h2><p>'+(names[p.dusun-1]||'Dusun belum dikenali')+' · RT '+esc(p.rt)+' / RW '+esc(p.rw)+'</p><p>NIK '+esc(numberText(p.nik))+' · KK '+esc(numberText(f?.no_kk))+' · Lahir '+esc(p.tanggal_lahir)+'</p><h3>Anggota keluarga</h3>'+(f?db.people.filter(x=>x.kk===f.id).map(x=>'<p>'+esc(x.nama)+' · '+esc(numberText(x.nik))+'</p>').join(''):'Belum terhubung ke KK.')
+ b.onclick=()=>openResident(p,b)
+ $('hits').append(b)
+ }
+}
+function openResident(p,origin){
+ if(!$('edit').hidden){
+  if(!confirm('Tutup formulir yang sedang diisi dan buka profil ini?'))return
+  $('edit').hidden=true;$('edit').replaceChildren()
+ }
+ const f=byId.get(p.kk),el=$('focus')
+ el.hidden=false
+ const members=f?db.people.filter(x=>x.kk===f.id):[]
+ const history=(db.events||[]).filter(e=>e.person===p.id).reverse()
+ const status=p.out?.kind||(p.verifiedAt?'Terverifikasi':'Belum diverifikasi')
+ el.innerHTML='<small>PROFIL PENDUDUK · '+esc(status)+'</small><h2>'+esc(p.nama)+'</h2>'+
+  '<p>'+esc(names[p.dusun-1]||'Dusun belum dikenali')+' · RT '+esc(p.rt||'—')+' / RW '+esc(p.rw||'—')+'</p>'+
+  '<dl class="facts">'+[['NIK',numberText(p.nik)],['Nomor KK',numberText(f?.no_kk)],['Tanggal lahir',p.tanggal_lahir||'Belum tercatat'],['Jenis kelamin',({1:'Laki-laki',2:'Perempuan'})[p.sex]||'Belum tercatat']].map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+esc(v)+'</dd></div>').join('')+'</dl>'+
+  '<h3>Anggota keluarga · '+members.length+'</h3><div id="houseMembers"></div>'
+ if(!f)$('houseMembers').textContent='Belum terhubung ke KK.'
+ for(const member of members){
+  const btn=document.createElement('button')
+  btn.textContent=member.nama+' · '+(member.out?.kind||(member.verifiedAt?'Terverifikasi':'Belum diverifikasi'))
+  btn.disabled=member===p
+  btn.onclick=()=>openResident(member,origin)
+  $('houseMembers').append(btn)
+ }
+ if(f){
+  const details=document.createElement('details')
+  details.innerHTML='<summary>Arsip KK · '+(f.kkArchives?.length||0)+' dokumen</summary>'+archiveList(f)
+  el.append(details)
+ }
+ const log=document.createElement('details')
+ log.innerHTML='<summary>Riwayat warga · '+history.length+'</summary>'+(history.map(x=>'<p>'+esc(x.date)+' · '+esc(x.kind)+'</p>').join('')||'<p>Belum ada perubahan tercatat.</p>')
+ const back=document.createElement('button')
+ back.textContent='Kembali ke daftar'
+ back.onclick=()=>{el.hidden=true;el.replaceChildren();const target=origin.isConnected?origin:$('search');target.focus();target.scrollIntoView({block:'center'})}
+ el.append(log,back)
 
  if(!p.out){
   const verify=document.createElement('button')
@@ -397,9 +457,7 @@ function find(){
  for(const k of (p.out?['Bidang']:['Perbaikan','Pindah dusun','Pindah keluar','Meninggal','Surat','Bidang'])){
  const btn=document.createElement('button');btn.textContent=k;btn.onclick=()=>edit(k,p);el.append(btn)}
  if(p.out)el.append(document.createTextNode(p.out.kind+' · '+p.out.date))
- el.scrollIntoView({block:'nearest'})
- };$('hits').append(b)
- }
+ el.scrollIntoView({block:'start'})
 }
 $('resetFilters').onclick=()=>{
  $('search').value=$('area').value=$('checkState').value=$('departure').value=''
