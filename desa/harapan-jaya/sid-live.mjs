@@ -5,14 +5,22 @@ const $=id=>document.getElementById(id),base='https://webgis-api.yayasangambut.o
 const names=['Suka Jadi','Tunas Baru','Sumber Harum','Sungai Makam']
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const numberText=x=>x||'Belum tercatat'
-function session(){try{return JSON.parse(localStorage.getItem('ygEditorSessionV1')||sessionStorage.getItem('ygEditorSessionV1'))}catch{return null}}
+function session(){try{
+ const viewer=JSON.parse(sessionStorage.getItem('hjViewer')||'null')
+ if(viewer?.token?.startsWith('hj-view-')&&viewer.expiresAt>Date.now())return viewer
+ return JSON.parse(localStorage.getItem('ygEditorSessionV1')||sessionStorage.getItem('ygEditorSessionV1'))}catch{return null}}
 let vault,stats,db,byId,counts,token=session()?.token,timer
-const lock=(event)=>{if(event?.type==='click'&&dirty&&!confirm('Kunci register dan abaikan perubahan yang belum disimpan?'))return;dirty=false;db=null;byId=null;token=null;$('workspace')?.remove();$('paper').replaceChildren();location.replace('./#penduduk')}
+const lock=(event)=>{if(event?.type==='click'&&dirty&&!confirm('Kunci register dan abaikan perubahan yang belum disimpan?'))return;if(token?.startsWith('hj-view-')){
+ sessionStorage.removeItem('hjViewer')
+ fetch('https://staff.yayasangambut.org/api/webgis/logout',{method:'POST',headers:{Authorization:'Bearer '+token},keepalive:true,credentials:'omit'}).catch(()=>{})
+ }
+ dirty=false;db=null;byId=null;token=null;$('workspace')?.remove();$('paper').replaceChildren();location.replace('./#penduduk')}
 $('lock').onclick=lock
 if(window.top!==window.self)throw Error()
 async function call(route,body){
+ if(token?.startsWith('hj-view-')&&(body||route!=='register'))throw Error('Akses Pemdes hanya untuk membaca.')
  const r=await fetch(base+route,{method:body?'POST':'GET',redirect:'error',cache:'no-store',credentials:'omit',headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined})
- if(!r.ok)throw Error(({403:'Masuk dengan akun Google Mulyadi di Yayasan Gambut untuk membuka register.',409:'Register berubah. Buka kembali sebelum menyimpan.',422:'Periksa data, identitas dan hubungan keluarga. Perubahan belum disimpan.'})[r.status]||'Layanan tidak tersedia.')
+ if(!r.ok)throw Error(({403:'Masuk dengan akun Pemdes atau akun staf YG yang terdaftar.',409:'Register berubah. Buka kembali sebelum menyimpan.',422:'Periksa data, identitas dan hubungan keluarga. Perubahan belum disimpan.'})[r.status]||'Layanan tidak tersedia.')
  return r.json()
 }
 const opts=a=>a.map(v=>'<option>'+esc(v)+'</option>').join('')
@@ -424,7 +432,7 @@ function villageProgress(people){
    '<progress aria-label="Verifikasi '+name+'" value="'+done+'" max="'+Math.max(1,residents.length)+'"></progress>'+
    '<small>'+done+' dari '+residents.length+' terverifikasi</small>'
   const btn=document.createElement('button')
-  btn.textContent=remaining?'Periksa '+remaining+' warga':'Tidak ada antrean'
+  btn.textContent=remaining?(vault.readOnly?'Lihat ':'Periksa ')+remaining+' warga':'Tidak ada antrean'
   btn.disabled=!remaining
   btn.onclick=()=>{
    $('area').value=String(i+1);$('checkState').value='pending'
@@ -516,7 +524,7 @@ function openResident(p,origin){
  back.onclick=()=>{el.hidden=true;el.replaceChildren();const target=origin.isConnected?origin:$('search');target.focus();target.scrollIntoView({block:'center'})}
  el.append(log,back)
 
- if(!p.out){
+ if(!vault.readOnly&&!p.out){
   const verify=document.createElement('button')
   verify.textContent=p.verifiedAt?'Sudah diverifikasi':'Verifikasi penduduk'
   verify.disabled=!!p.verifiedAt
@@ -531,10 +539,10 @@ function openResident(p,origin){
   }
   el.append(verify)
  }
- if(!f&&!p.out){
+ if(!vault.readOnly&&!f&&!p.out){
   const link=document.createElement('button');link.textContent='Hubungkan KK';link.onclick=()=>linkHousehold(p);el.append(link)
  }
- for(const k of (p.out?['Bidang']:['Perbaikan','Pindah dusun','Pindah keluar','Meninggal','Surat','Bidang'])){
+ if(!vault.readOnly)for(const k of (p.out?['Bidang']:['Perbaikan','Pindah dusun','Pindah keluar','Meninggal','Surat','Bidang'])){
  const btn=document.createElement('button');btn.textContent=k;btn.onclick=()=>edit(k,p);el.append(btn)}
  if(p.out)el.append(document.createTextNode(p.out.kind+' · '+p.out.date))
  el.scrollIntoView({block:'start'})
@@ -596,19 +604,21 @@ action('publish',async()=>{
  $('notice').textContent='Rekap diterbitkan tanpa identitas warga.'
 })
 try{
- if(!token||!(session()?.expiresAt>Date.now()))throw Error('Masuk dengan akun Google Mulyadi di Yayasan Gambut untuk membuka register.')
+ if(!token||!(session()?.expiresAt>Date.now()))throw Error('Masuk dengan akun Pemdes atau akun staf YG yang terdaftar.')
  vault=await call('register')
+ if(token.startsWith('hj-view-')&&!vault.readOnly)throw Error('Akses Pemdes tidak valid.')
+ if(vault.readOnly)document.body.classList.add('viewer')
  $('login').hidden=true;loadSummary();$('workspace').hidden=false;$('msg').textContent='Sesi internal · Terkunci setelah 5 menit tanpa aktivitas.'
+ if(vault.readOnly)$('msg').textContent='Pemdes Harapan Jaya · Hanya baca · Terkunci setelah 5 menit tanpa aktivitas.'
  if(vault.data)activate(vault)
  else{
   $('state').textContent='Data awal belum dimuat'
   $('metrics').innerHTML='<div>Arsip penduduk<b>1.590</b></div><div>Arsip keluarga<b>427</b></div><div>Dusun<b>4</b></div><div>Data awal<b>2014</b></div>'
-  $('archive').href=(await call('sid')).archive
-  $('importer').hidden=false
+  if(!vault.readOnly){$('archive').href=(await call('sid')).archive;$('importer').hidden=false}
  }
  const reset=()=>{clearTimeout(timer);timer=setTimeout(lock,300000)}
  reset();for(const ev of ['pointerdown','keydown'])document.addEventListener(ev,reset)
  setInterval(()=>{if(session()?.token!==token||!(session()?.expiresAt>Date.now()))lock()},3000)
  window.addEventListener('pagehide',()=>{$('workspace')?.remove()})
  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
-}catch(e){$('msg').textContent=e.message;$('login').hidden=false}
+}catch(e){$('msg').textContent=e.message;$('login').hidden=false;$('villageLogin').hidden=false}
