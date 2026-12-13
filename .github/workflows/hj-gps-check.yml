@@ -1,0 +1,94 @@
+name: HJ field check
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  map:
+    if: github.head_ref == 'hj-gps-verifikasi-1214'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            desa/harapan-jaya
+            js/user-location-control.js
+          sparse-checkout-cone-mode: false
+      - run: |
+          pip install playwright
+          npm install --prefix /tmp/maptest leaflet@1.9.4 --ignore-scripts
+          python -m http.server 8133 --bind 127.0.0.1 >/dev/null 2>&1 &
+          python - <<'PY'
+          from playwright.sync_api import sync_playwright
+          from urllib.parse import urlparse,parse_qs
+          import time
+          origin='http://127.0.0.1:8133'
+          headers={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'Authorization, Content-Type','Access-Control-Allow-Methods':'GET, POST, OPTIONS'}
+          with sync_playwright() as p:
+           b=p.chromium.launch(channel='chrome')
+           for w,h,village in [(320,568,True),(390,844,False),(667,375,True),(1366,768,False)]:
+            t=b.new_page(viewport=dict(width=w,height=h),is_mobile=w<800,has_touch=w<800)
+            t.set_default_timeout(6000)
+            visits=[]
+            session='hj-view-test' if village else 'yg-google-test'
+            def route(r):
+             url=r.request.url
+             if url.startswith(origin):return r.continue_()
+             if url.endswith(('leaflet.js','leaflet.css')):return r.fulfill(path='/tmp/maptest/node_modules/leaflet/dist/'+url.split('/')[-1])
+             if '/auth/hj-register?' in url:
+              nonce=parse_qs(urlparse(url).query)['state'][0]
+              return r.fulfill(status=302,headers={'Location':origin+'/desa/harapan-jaya/login.html#googleCode=test&state='+nonce})
+             if r.request.method=='OPTIONS':return r.fulfill(status=204,headers=headers)
+             if url.endswith('/exchange'):
+              return r.fulfill(json=dict(ok=True,scope='hj-register' if village else 'webgis-staff',role='viewer' if village else 'staff',sessionToken=session,email='test@yayasangambut.org',expiresAt=4102444800000),headers=headers)
+             if url.endswith('/fasilitas'):
+              assert r.request.headers['authorization']=='Bearer '+session
+              if r.request.method=='POST':
+               v=r.request.post_data_json
+               assert v['id']==13 and v['version']==0
+               v.update(version=1,operator='Simulasi',site=['Kantor Desa'],meters=0,recorded='2026-12-14T02:00:00Z')
+               visits.append(v)
+               return r.fulfill(json=dict(visit=v),headers=headers)
+              return r.fulfill(json=dict(visits=visits),headers=headers)
+             r.abort()
+            t.route('**/*',route)
+            errors=[]
+            t.on('pageerror',lambda e:errors.append(str(e)))
+            t.goto(origin+'/desa/harapan-jaya/peta/')
+            t.wait_for_selector('#pick')
+            t.wait_for_selector('#network',state='hidden')
+            t.click('#searchHJ')
+            t.fill('#queryHJ','kantor desa')
+            t.click('#resultsHJ button')
+            t.click('.checkSite')
+            t.click('#login')
+            t.click('#google')
+            t.wait_for_selector('#workspace')
+            assert t.input_value('#site')=='13'
+            assert t.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            t.context.grant_permissions(['geolocation'])
+            t.context.set_geolocation(dict(latitude=-0.4591562,longitude=102.7655699,accuracy=65))
+            t.click('#gps')
+            t.wait_for_selector('text=Akurasi belum cukup')
+            assert t.is_disabled('#save')
+            t.context.set_geolocation(dict(latitude=-0.4591562,longitude=102.7655699,accuracy=6))
+            t.click('#gps')
+            t.wait_for_selector('#save:enabled')
+            t.select_option('#outcome',label='Sesuai')
+            assert not visits
+            t.check('#confirm')
+            t.click('#save')
+            t.wait_for_selector('text=Tersimpan')
+            t.reload()
+            t.wait_for_selector('#workspace')
+            assert '1 dari 13' in t.inner_text('#progress')
+            t.click('#log summary')
+            assert 'Simulasi' in t.inner_text('#history')
+            assert t.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            t.click('#pin')
+            t.wait_for_selector('.checkSite')
+            assert 'Kantor Desa' in t.inner_text('.leaflet-popup')
+            assert not errors,errors
+            print(w,'passed')
+          PY
