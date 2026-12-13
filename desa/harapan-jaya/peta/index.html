@@ -10,9 +10,8 @@
 const status=document.querySelector('#status'),pick=document.querySelector('#pick');
 try{
 const json=async url=>{const r=await fetch(url,{cache:'no-cache'});if(!r.ok)throw Error(r.status);return r.json()};
-const [fc,d,e]=await Promise.all([json('/data/desa_intervensi.geojson'),json('/desa/harapan-jaya/layers.json'),json('/desa/harapan-jaya/lingkungan.json?v=khg-yg2')]);
-const village=fc.features.find(f=>f.properties.WADMKD==='Harapan Jaya'&&f.properties.WADMKC==='Tempuling');
-if(!village)throw Error('Batas desa belum tersedia');
+const [village,d,e]=await Promise.all([json('/desa/harapan-jaya/batas-kerja.geojson'),json('/desa/harapan-jaya/layers.json'),json('/desa/harapan-jaya/lingkungan.json?v=khg-yg2')]);
+if(!village?.geometry?.coordinates?.length||village.properties?.WADMKC!=='Tempuling'||village.properties.WADMKD!=='Harapan Jaya')throw Error('Batas desa belum tersedia');
 const m=L.map('map',{zoomControl:false,zoomSnap:.25});
 const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'});
 const imagery=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:17,maxZoom:19,attribution:'Citra © <a href="https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9">Esri</a>, Maxar, Earthstar Geographics, GIS User Community'});
@@ -25,7 +24,7 @@ const namesLayer=L.layerGroup(labelsDusun).addTo(m);
 areas.on('add',()=>namesLayer.addTo(m)).on('remove',()=>m.removeLayer(namesLayer));
 function labelScale(){m.getContainer().classList.toggle('hj-far',m.getZoom()<10.5)}
 m.on('zoomend',labelScale);
-const boundary=L.geoJSON(village,{style:{color:'#663784',weight:3,fill:false}}).bindPopup('Batas kerja Desa Harapan Jaya').addTo(m);
+const boundary=L.geoJSON(village,{style:{color:'#663784',weight:3,fill:false}}).bindPopup('Batas kerja Desa Harapan Jaya · menunggu verifikasi desa').addTo(m);
 const overlays={'Batas kerja desa':boundary,'Dusun':areas};
 const fmt=m=>m>=1000?(m/1000).toLocaleString('id-ID',{maximumFractionDigits:2})+' km':Math.round(m)+' m';
 const colors={'Jalan Poros':'#e44e22','Jalan Pemda':'#ff8c29','Jalan Desa':'#ffba42','Lorong':'#ffd482','Belum diklasifikasi':'#c49a72','Sungai':'#068aff','Parit':'#00d6cf','Saluran Sekunder':'#62c5ff'};
