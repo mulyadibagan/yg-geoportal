@@ -1,3 +1,4 @@
+import {mutation,types} from './mutasi.mjs'
 import {labels,titles,summarize,distribution,ageText} from './demografi.mjs?v=2'
 import {today,change,polygon} from './services.mjs'
 import {parseSid} from './sid-parser.mjs'
@@ -117,7 +118,7 @@ function dashboard(){
 function display(content){
  $('records').hidden=false;$('records').innerHTML=content;$('records').scrollIntoView({block:'nearest'})
 }
-$('changes').onclick=()=>display('<h3>Riwayat pencatatan</h3>'+((db.events||[]).slice().reverse().map(x=>'<p>'+esc(x.date)+' · '+esc(x.kind)+(x.operator?' · '+esc(x.operator):'')+' · '+(x.kind===archiveKind?'4 dusun · 1.590 catatan':x.kind==='Perbaikan tautan KK'?esc(x.ref)+' · '+esc(x.reason)+' · '+esc(x.operator)+' ('+esc(x.source)+') · '+esc(new Date(x.recorded).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta'}))+' WIB<br>'+esc(reviewStates[x.previousReview?.result]||reviewStates.pending)+' → Belum diperiksa':x.kind==='Pemeriksaan arsip KK'?esc(x.ref)+' · '+esc(reviewStates[x.result])+' · '+esc(x.operator)+' ('+esc(x.source)+')':x.kind==='Referensi arsip KK'?esc(x.ref)+' · '+esc(x.operator):esc(byPerson(x.person)?.nama))+(x.kind==='Hubungkan KK'?'<br>KK …'+esc(x.last4)+' · Operator ('+esc(x.operatorSource)+') '+esc(x.operator)+' · '+esc(new Date(x.recorded).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'}))+' WIB':'')+'</p>').join('')||'Belum ada perubahan.'))
+$('changes').onclick=()=>display('<h3>Riwayat pencatatan</h3>'+((db.events||[]).slice().reverse().map(x=>'<p>'+esc(x.date)+' · '+esc(x.kind)+(x.effective?' · Kejadian '+esc(x.effective)+(x.to?' · '+esc(names[x.from-1])+' → '+esc(names[x.to-1]):''):'')+(x.operator?' · '+esc(x.operator):'')+' · '+(x.kind===archiveKind?'4 dusun · 1.590 catatan':x.kind==='Perbaikan tautan KK'?esc(x.ref)+' · '+esc(x.reason)+' · '+esc(x.operator)+' ('+esc(x.source)+') · '+esc(new Date(x.recorded).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta'}))+' WIB<br>'+esc(reviewStates[x.previousReview?.result]||reviewStates.pending)+' → Belum diperiksa':x.kind==='Pemeriksaan arsip KK'?esc(x.ref)+' · '+esc(reviewStates[x.result])+' · '+esc(x.operator)+' ('+esc(x.source)+')':x.kind==='Referensi arsip KK'?esc(x.ref)+' · '+esc(x.operator):esc(byPerson(x.person)?.nama))+(x.kind==='Hubungkan KK'?'<br>KK …'+esc(x.last4)+' · Operator ('+esc(x.operatorSource)+') '+esc(x.operator)+' · '+esc(new Date(x.recorded).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'}))+' WIB':'')+'</p>').join('')||'Belum ada perubahan.'))
 $('family').onclick=()=>{
  const personIndex=new Map(db.people.map((p,i)=>[p,i]))
  const members=new Map()
@@ -358,7 +359,31 @@ function linkHousehold(p){
  el.scrollIntoView({block:'center'});field.focus()
 }
 let residentAction=null
+function recordMutation(kind,p){
+ if(dirty)return alert('Simpan perubahan sebelumnya terlebih dahulu.')
+ const el=$('edit'),moving=kind==='Pindah dusun'
+ el.hidden=false
+ el.innerHTML='<h3>'+esc(kind)+' · '+esc(p.nama)+'</h3><form autocomplete="off"><div class="pair">'+input('effective','Tanggal kejadian',today(),'date')+(moving?input('no','Nomor KK tujuan')+input('rt','RT tujuan')+input('rw','RW tujuan'):'')+'</div><p>'+(moving?'Dusun mengikuti KK tujuan. Verifikasi kembali setelah pindah.':'Warga akan dikeluarkan dari hitungan aktif. Riwayat tetap tersimpan.')+'</p><label><input type="checkbox" required> Saya telah memeriksa identitas dan bukti kejadian.</label><p role="alert"></p><button>Catat mutasi</button> <button type="button">Batal</button></form>'
+ const form=el.querySelector('form')
+ form.elements.effective.max=today()
+ form.querySelector('[type=button]').onclick=()=>{el.hidden=true;el.replaceChildren()}
+ form.onsubmit=e=>{
+  e.preventDefault()
+  try{
+   if(dirty||!db.people.includes(p))throw Error('Buka kembali data warga.')
+   const action={mode:'resident',person:p.id,kind,fields:Object.fromEntries(new FormData(form))}
+   const next=mutation(db,action),event=next.events.at(-1)
+   if(!confirm(kind+' · '+p.nama+' · '+event.effective+(moving?' · '+names[event.from-1]+' → '+names[event.to-1]:'')+'?'))return
+   if(vault.readOnly)residentAction=action
+   dirty=true;show(next,false)
+   $('notice').textContent='Mutasi belum tersimpan. Pilih Simpan perubahan.'
+   $('save').scrollIntoView({block:'center'})
+  }catch(err){form.querySelector('[role=alert]').textContent=err.message}
+ }
+ el.scrollIntoView({block:'center'})
+}
 function edit(kind,p){
+ if(types.includes(kind))return recordMutation(kind,p)
  if(vault.readOnly&&(!vault.canEditResidents||!(kind==='Perbaikan'||(vault.canAddResidents&&['Kelahiran','Datang'].includes(kind)))||dirty))return alert('Simpan perubahan terlebih dahulu.')
  const f=byId.get(p?.kk),el=$('edit')
  let body=''
@@ -443,7 +468,7 @@ function villageProgress(people){
   const done=residents.filter(p=>p.verifiedAt).length
   const remaining=residents.length-done
   const card=document.createElement('div')
-  card.innerHTML='<strong>'+name+'</strong><small>'+counts[i][0]+' catatan · '+counts[i][1]+' KK</small>'+
+  card.innerHTML='<strong>'+name+'</strong><small>'+counts[i][0]+' warga aktif · '+counts[i][1]+' KK</small>'+
    '<progress aria-label="Verifikasi '+name+'" value="'+done+'" max="'+Math.max(1,residents.length)+'"></progress>'+
    '<small>'+done+' dari '+residents.length+' terverifikasi</small>'
   const btn=document.createElement('button')
@@ -462,7 +487,7 @@ function show(d,saved){
  const previousPage=page
  const {people,families,date}=d
  byId=new Map(families.map(f=>[f.id,f]))
- counts=names.map((n,i)=>[people.filter(r=>+r.dusun===i+1).length,families.filter(r=>+r.dusun===i+1).length])
+ counts=names.map((n,i)=>[people.filter(r=>+r.dusun===i+1&&!r.out).length,families.filter(r=>+r.dusun===i+1).length])
  const unlinked=people.filter(p=>!byId.has(p.kk)),missing=unlinked.length
  db=d;$('loaded').hidden=false;$('focus').hidden=true;$('focus').replaceChildren()
  $('heading').textContent='Posisi data · '+date
@@ -474,8 +499,8 @@ function show(d,saved){
  const checked=people.filter(p=>p.verifiedAt&&!p.out).length
  const pending=people.filter(p=>!p.verifiedAt&&!p.out).length
  $('state').textContent=saved?'Register desa · revisi '+vault.revision:'Perubahan belum disimpan'
- $('metrics').innerHTML=[['Catatan penduduk',people.length],['Kartu keluarga',families.length],['Terverifikasi',checked],['Belum diverifikasi',pending]].map(([k,v])=>'<div>'+k+'<b>'+v.toLocaleString('id-ID')+'</b></div>').join('')
- $('baselineNote').textContent='Data awal 9 Januari 2014 · '+people.filter(p=>p.out).length+' mutasi keluar atau meninggal. Verifikasi dihitung untuk warga tanpa mutasi keluar.'
+ $('metrics').innerHTML=[['Penduduk aktif',checked+pending],['Kartu keluarga',families.length],['Terverifikasi',checked],['Belum diverifikasi',pending]].map(([k,v])=>'<div>'+k+'<b>'+v.toLocaleString('id-ID')+'</b></div>').join('')
+ $('baselineNote').textContent='Arsip awal 9 Januari 2014 · '+people.length+' catatan · '+people.filter(p=>p.out?.kind==='Pindah keluar').length+' pindah keluar · '+people.filter(p=>p.out?.kind==='Meninggal').length+' meninggal. Verifikasi dihitung untuk warga tanpa mutasi keluar.'
  $('save').disabled=saved;$('publish').disabled=!saved||pending>0||people.some(p=>p.out)
  $('publish').hidden=$('publish').disabled
  $('checkState').value=''
@@ -533,7 +558,7 @@ function openResident(p,origin){
   el.append(details)
  }
  const log=document.createElement('details')
- log.innerHTML='<summary>Riwayat warga · '+history.length+'</summary>'+(history.map(x=>'<p>'+esc(x.date)+' · '+esc(x.kind)+(x.operator?' · '+esc(x.operator):'')+'</p>').join('')||'<p>Belum ada perubahan tercatat.</p>')
+ log.innerHTML='<summary>Riwayat warga · '+history.length+'</summary>'+(history.map(x=>'<p>'+esc(x.date)+' · '+esc(x.kind)+(x.effective?' · Kejadian '+esc(x.effective)+(x.to?' · '+esc(names[x.from-1])+' → '+esc(names[x.to-1]):''):'')+(x.operator?' · '+esc(x.operator):'')+'</p>').join('')||'<p>Belum ada perubahan tercatat.</p>')
  const back=document.createElement('button')
  back.textContent='Kembali ke daftar'
  back.onclick=()=>{el.hidden=true;el.replaceChildren();const target=origin.isConnected?origin:$('search');target.focus();target.scrollIntoView({block:'center'})}
@@ -543,6 +568,9 @@ function openResident(p,origin){
   if(vault.readOnly){
    const correct=document.createElement('button')
    correct.textContent='Perbaikan';correct.onclick=()=>edit('Perbaikan',p);el.append(correct)
+   if(vault.canMutate)for(const k of types){
+    const btn=document.createElement('button');btn.textContent=k;btn.onclick=()=>recordMutation(k,p);el.append(btn)
+   }
   }
   const verify=document.createElement('button')
   verify.textContent=p.verifiedAt?'Sudah diverifikasi':'Verifikasi penduduk'

@@ -114,4 +114,22 @@ test('Pemdes edits and verifies a single resident with server attribution',async
  assert.equal((await via('support@yayasangambut.org',verify)).status,200)
  assert.equal(sid.read().data.events.at(-1).operator,'support@yayasangambut.org')
  assert.equal((await via('mulyadi@yayasangambut.org',{revision:0,data:d})).status,409)
+
+ const move={...verify,revision:8,kind:'Pindah dusun',fields:{effective:'2026-01-01',no,rt:'01',rw:'02'}}
+ assert.equal((await post(move)).status,422)
+ const admin=sid.read()
+ admin.data.families.find(f=>f.dusun==='2').no_kk='1111111111111111'
+ admin.data.events.push({kind:'KK'})
+ assert.equal((await submit('',admin)).status,200)
+ move.revision=9;move.fields.no='1111111111111111'
+ assert.equal((await post(move)).status,200)
+ const moved=sid.read().data.people.find(p=>p.id===move.person)
+ assert.equal(moved.dusun,'2');assert.ok(!moved.verifiedAt)
+ const exit={...move,revision:10,kind:'Pindah keluar',fields:{effective:'2026-01-02'}}
+ assert.equal((await post({...exit,fields:{effective:'2099-01-01'}})).status,422)
+ assert.equal((await via('support@yayasangambut.org',exit)).status,200)
+ assert.equal((await post({...exit,revision:11,kind:'Meninggal'})).status,422)
+ assert.equal((await post({...exit,revision:11,person:'40',kind:'Meninggal'})).status,200)
+ assert.equal(sid.read().data.people.length,1592)
+ assert.equal(sid.read().data.people.filter(p=>p.out).length,2)
 })
