@@ -49,3 +49,16 @@ test('baseline is unique, revisions atomic, edits survive reload',async()=>{
 test('register restricted before database read',async()=>{
  for(const headers of [{},{Authorization:'Bearer yg-google-example'}])assert.equal((await registerApi(new Request('https://test/',{headers}),{},async()=>false)).status,403)
 })
+
+test('SID desa: scope khusus hanya membaca register',async()=>{
+ const req=method=>new Request('https://test/',{method,headers:{Authorization:'Bearer hj-view-simulated'}})
+ const denied=()=>{throw Error('No staff or write path expected')}
+ const env={HJ_REGISTER:{idFromName:x=>x,get:()=>({fetch:()=>Response.json({revision:1,data:{events:[{fileId:'old'}]}})})}}
+ assert.equal((await registerApi(req('POST'),env,denied,denied)).status,403)
+ assert.equal((await registerApi(req('GET'),env,denied,async()=>false)).status,403)
+ const res=await registerApi(req('GET'),env,denied,async()=>true)
+ assert.equal(res.status,200)
+ const data=await res.json()
+ assert.equal(data.readOnly,true)
+ assert.equal(data.data.events[0].fileId,undefined)
+})

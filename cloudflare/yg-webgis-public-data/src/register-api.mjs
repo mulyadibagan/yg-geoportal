@@ -5,16 +5,34 @@ const groups=['people','families','letters','plots','events']
 const valid=ok=>{if(!ok)throw new Error('invalid')}
 const today=()=>new Date(Date.now()+25200000).toISOString().slice(0,10)
 const actor='mulyadi@yayasangambut.org'
-export async function registerApi(req,env,auth){
+async function villageViewer(token){
+ try{
+  const r=await fetch('https://staff.yayasangambut.org/api/webgis/hj-register',{headers:{Authorization:'Bearer '+token},redirect:'error',signal:AbortSignal.timeout(8000)})
+  if(!r.ok)return false
+  const user=await r.json()
+  return user.ok===true&&user.scope==='hj-register'&&user.role==='viewer'&&Number(user.expiresAt)>Date.now()
+ }catch{return false}
+}
+export async function registerApi(req,env,auth,viewer=villageViewer){
  if(req.method==='OPTIONS')return new Response(null,{headers,status:204})
  if(!['GET','POST'].includes(req.method))return reply({},405)
- const token=/^Bearer (yg-google-\S+)$/i.exec(req.headers.get('Authorization')||'')?.[1]
- if(!token||!await auth(token))return reply({},403)
+ const token=/^Bearer ((?:yg-google-|hj-view-)\S+)$/i.exec(req.headers.get('Authorization')||'')?.[1]
+ if(!token)return reply({},403)
+ const readOnly=token.startsWith('hj-view-')
+ if(readOnly?(req.method!=='GET'||!await viewer(token)):!await auth(token))return reply({},403)
  if(req.method==='POST'&&(!req.headers.get('content-type')?.startsWith('application/json')||Number(req.headers.get('content-length'))>16000000))return reply({},400)
  try{
   const ns=env.HJ_REGISTER
   const stub=ns.get(ns.idFromName('harapan-jaya'))
-  return await stub.fetch('https://sid.internal/register',{method:req.method,body:req.method==='POST'?await req.text():undefined})
+  const response=await stub.fetch('https://sid.internal/register',{method:req.method,body:req.method==='POST'?await req.text():undefined})
+  if(!readOnly||!response.ok)return response
+  const result=await response.json()
+  if(result.data){
+   for(const row of result.data.events||[]){
+    delete row.previousFileId;delete row.fileId;delete row.previousReview
+   }
+  }
+  return reply({...result,readOnly:true})
  }catch{return reply({},503)}
 }
 export function baseline(sql){

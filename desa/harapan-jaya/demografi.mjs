@@ -3,10 +3,18 @@ export const labels={"pendidikan_terakhir":{"1":"BELUM MASUK TK/KELOMPOK BERMAIN
 export const titles={age:'Kelompok umur',sex:'Jenis kelamin',pendidikan_terakhir:'Pendidikan',usaha:'Pekerjaan',agama:'Agama',status_kawin:'Status perkawinan'}
 const ageLabels=['0–4 tahun','5–14 tahun','15–24 tahun','25–44 tahun','45–59 tahun','60 tahun ke atas']
 const keys={...labels,sex:{1:'Laki-laki',2:'Perempuan'},age:Object.fromEntries(ageLabels.map((name,i)=>[i+1,name]))}
-export function ageCode(birth,asOf){
- if(!/^\d{4}-\d{2}-\d{2}$/.test(birth)||!Number.isFinite(Date.parse(birth))||new Date(birth).toISOString().slice(0,10)!==birth||birth>asOf)return 0
+export function ageYears(birth,asOf){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(birth)||!Number.isFinite(Date.parse(birth))||new Date(birth).toISOString().slice(0,10)!==birth||birth>asOf)return null
  const years=Number(asOf.slice(0,4))-Number(birth.slice(0,4))-Number(asOf.slice(5)<birth.slice(5))
- return years>120?0:1+[5,15,25,45,60].filter(x=>years>=x).length
+ return years>120?null:years
+}
+export function ageCode(birth,asOf){
+ const years=ageYears(birth,asOf)
+ return years===null?0:1+[5,15,25,45,60].filter(x=>years>=x).length
+}
+export function ageText(birth,asOf){
+ const age=ageYears(birth,asOf)
+ return age===null?'Belum diketahui':age+' tahun · '+ageLabels[ageCode(birth,asOf)-1]
 }
 export function summarize(people,date){
  const counts=Object.fromEntries(Object.keys(titles).map(k=>[k,{}]))

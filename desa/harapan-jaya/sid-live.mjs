@@ -1,18 +1,26 @@
-import {labels,titles,summarize,distribution} from './demografi.mjs'
+import {labels,titles,summarize,distribution,ageText} from './demografi.mjs?v=2'
 import {today,change,polygon} from './services.mjs'
 import {parseSid} from './sid-parser.mjs'
 const $=id=>document.getElementById(id),base='https://webgis-api.yayasangambut.org/api/harapan-jaya/'
 const names=['Suka Jadi','Tunas Baru','Sumber Harum','Sungai Makam']
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const numberText=x=>x||'Belum tercatat'
-function session(){try{return JSON.parse(localStorage.getItem('ygEditorSessionV1')||sessionStorage.getItem('ygEditorSessionV1'))}catch{return null}}
+function session(){try{
+ const viewer=JSON.parse(sessionStorage.getItem('hjViewer')||'null')
+ if(viewer?.token?.startsWith('hj-view-')&&viewer.expiresAt>Date.now())return viewer
+ return JSON.parse(localStorage.getItem('ygEditorSessionV1')||sessionStorage.getItem('ygEditorSessionV1'))}catch{return null}}
 let vault,stats,db,byId,counts,token=session()?.token,timer
-const lock=(event)=>{if(event?.type==='click'&&dirty&&!confirm('Kunci register dan abaikan perubahan yang belum disimpan?'))return;dirty=false;db=null;byId=null;token=null;$('workspace')?.remove();$('paper').replaceChildren();location.replace('./#penduduk')}
+const lock=(event)=>{if(event?.type==='click'&&dirty&&!confirm('Kunci register dan abaikan perubahan yang belum disimpan?'))return;if(token?.startsWith('hj-view-')){
+ sessionStorage.removeItem('hjViewer')
+ fetch('https://staff.yayasangambut.org/api/webgis/logout',{method:'POST',headers:{Authorization:'Bearer '+token},keepalive:true,credentials:'omit'}).catch(()=>{})
+ }
+ dirty=false;db=null;byId=null;token=null;$('workspace')?.remove();$('paper').replaceChildren();location.replace('./#penduduk')}
 $('lock').onclick=lock
 if(window.top!==window.self)throw Error()
 async function call(route,body){
+ if(token?.startsWith('hj-view-')&&(body||route!=='register'))throw Error('Akses Pemdes hanya untuk membaca.')
  const r=await fetch(base+route,{method:body?'POST':'GET',redirect:'error',cache:'no-store',credentials:'omit',headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined})
- if(!r.ok)throw Error(({403:'Masuk dengan akun Google Mulyadi di Yayasan Gambut untuk membuka register.',409:'Register berubah. Buka kembali sebelum menyimpan.',422:'Periksa data, identitas dan hubungan keluarga. Perubahan belum disimpan.'})[r.status]||'Layanan tidak tersedia.')
+ if(!r.ok)throw Error(({403:'Masuk dengan akun Pemdes atau akun staf YG yang terdaftar.',409:'Register berubah. Buka kembali sebelum menyimpan.',422:'Periksa data, identitas dan hubungan keluarga. Perubahan belum disimpan.'})[r.status]||'Layanan tidak tersedia.')
  return r.json()
 }
 const opts=a=>a.map(v=>'<option>'+esc(v)+'</option>').join('')
@@ -29,18 +37,27 @@ async function loadSummary(){
 const archiveKind='Rekap demografi 2014'
 const archiveEvent=()=>db.events?.find(e=>e.kind===archiveKind&&Array.isArray(e.groups))
 function drawDemo(){
- const historic=$('demoSource').value==='archive',area=$('demoArea').value,k=$('demoMetric').value
+ const k=$('demoMetric').value,area=$('demoArea').value
+ const source=$('demoSource')
+ source.options[0].hidden=k!=='age'
+ source.options[0].disabled=k!=='age'
+ if(k!=='age'&&source.value==='auto')source.value='archive'
+ const historic=source.value==='archive',automatic=source.value==='auto'
  const file=archiveEvent()
  $('demoSetup').hidden=!!file||!historic
  const rows=$('demoRows')
  rows.replaceChildren()
  if(historic&&!file){$('demoInfo').textContent='Rekap arsip belum tersedia.';return}
  const date=today()
+ const selected=historic?[]:db.people.filter(p=>!p.out&&(automatic||p.verifiedAt)&&(!area||String(p.dusun)===area))
  const groups=historic?file.groups.filter((_,i)=>!area||String(i+1)===area):
-  [summarize(db.people.filter(p=>!p.out&&p.verifiedAt&&(!area||String(p.dusun)===area)),date)]
+  [summarize(selected,date)]
  const values=distribution(groups,k),total=values.reduce((s,[,n])=>s+n,0)
  const unknown=values.find(([label])=>label==='Belum tercatat')?.[1]||0
- $('demoInfo').textContent=total?(historic?'Arsip 9 Januari 2014':'Terverifikasi · '+date)+' · '+total.toLocaleString('id-ID')+' orang · '+(total-unknown).toLocaleString('id-ID')+' dengan data '+titles[k].toLowerCase()+(k==='age'?' · Umur dihitung pada tanggal laporan.':''):'Belum ada warga terverifikasi untuk pilihan ini.'
+ const dated=new Intl.DateTimeFormat('id-ID',{dateStyle:'long',timeZone:'Asia/Jakarta'}).format(new Date(date+'T00:00:00Z'))
+ $('demoInfo').textContent=automatic?
+ 'Umur per '+dated+' · '+(total-unknown).toLocaleString('id-ID')+' dari '+total.toLocaleString('id-ID')+' catatan memiliki tanggal lahir yang dapat digunakan. '+selected.filter(p=>!p.verifiedAt).length.toLocaleString('id-ID')+' catatan belum diverifikasi. Catatan keluar dan meninggal dikecualikan.':
+ total?(historic?'Arsip 9 Januari 2014':'Terverifikasi · '+date)+' · '+total.toLocaleString('id-ID')+' orang · '+(total-unknown).toLocaleString('id-ID')+' dengan data '+titles[k].toLowerCase()+(k==='age'?' · Umur dihitung pada tanggal laporan.':''):'Belum ada warga terverifikasi untuk pilihan ini.'
  for(const [label,n] of values){
   const line=document.createElement('div'),num=document.createElement('strong'),bar=document.createElement('progress')
   num.textContent=n.toLocaleString('id-ID')+' · '+(100*n/total).toLocaleString('id-ID',{maximumFractionDigits:1})+'%'
@@ -52,7 +69,26 @@ function drawDemo(){
 }
 for(const [k,v] of Object.entries(titles))$('demoMetric').add(new Option(v,k))
 names.forEach((n,i)=>$('demoArea').add(new Option(n,i+1)))
-$('demoArea').onchange=$('demoSource').onchange=$('demoMetric').onchange=drawDemo
+$('demoArea').onchange=$('demoSource').onchange=drawDemo
+$('demoMetric').onchange=()=>{
+ if($('demoMetric').value==='age'&&$('demoSource').value!=='verified')$('demoSource').value='auto'
+ drawDemo()
+}
+let ageDay=today(),ageTimer
+function refreshAge(){
+ const date=today()
+ if(date!==ageDay&&db&&$('workspace')){
+  ageDay=date
+  if($('demoMetric').value==='age')drawDemo()
+  const age=$('residentAge')
+  if(age)age.textContent=ageText(age.dataset.birth,date)
+ }
+ clearTimeout(ageTimer)
+ if($('workspace'))ageTimer=setTimeout(refreshAge,86400000-(Date.now()+25200000)%86400000+100)
+}
+refreshAge()
+window.addEventListener('focus',refreshAge)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshAge()})
 $('demoLoad').onclick=async()=>{
  const file=$('demoFile').files[0],source=db
  if(!file||file.size>30000||dirty||archiveEvent())return alert('Pilih rekap awal setelah menyimpan perubahan lain.')
@@ -396,7 +432,7 @@ function villageProgress(people){
    '<progress aria-label="Verifikasi '+name+'" value="'+done+'" max="'+Math.max(1,residents.length)+'"></progress>'+
    '<small>'+done+' dari '+residents.length+' terverifikasi</small>'
   const btn=document.createElement('button')
-  btn.textContent=remaining?'Periksa '+remaining+' warga':'Tidak ada antrean'
+  btn.textContent=remaining?(vault.readOnly?'Lihat ':'Periksa ')+remaining+' warga':'Tidak ada antrean'
   btn.disabled=!remaining
   btn.onclick=()=>{
    $('area').value=String(i+1);$('checkState').value='pending'
@@ -462,6 +498,12 @@ function openResident(p,origin){
   '<p>'+esc(names[p.dusun-1]||'Dusun belum dikenali')+' · RT '+esc(p.rt||'—')+' / RW '+esc(p.rw||'—')+'</p>'+
   '<dl class="facts">'+[['NIK',numberText(p.nik)],['Nomor KK',numberText(f?.no_kk)],['Tanggal lahir',p.tanggal_lahir||'Belum tercatat'],['Jenis kelamin',({1:'Laki-laki',2:'Perempuan'})[p.sex]||'Belum tercatat'],...Object.keys(labels).map(k=>[titles[k],labels[k][p[k]]||'Belum tercatat'])].map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+esc(v)+'</dd></div>').join('')+'</dl>'+
   '<h3>Anggota keluarga · '+members.length+'</h3><div id="houseMembers"></div>'
+ const age=document.createElement('div')
+ age.innerHTML='<dt>Umur hari ini · kelompok umur</dt><dd id="residentAge"></dd>'
+ el.querySelector('.facts').append(age)
+ $('residentAge').dataset.birth=p.tanggal_lahir||''
+ $('residentAge').textContent=p.out?'Mutasi keluar atau meninggal':ageText(p.tanggal_lahir,today())
+ if(p.out)$('residentAge').removeAttribute('id')
  if(!f)$('houseMembers').textContent='Belum terhubung ke KK.'
  for(const member of members){
   const btn=document.createElement('button')
@@ -482,7 +524,7 @@ function openResident(p,origin){
  back.onclick=()=>{el.hidden=true;el.replaceChildren();const target=origin.isConnected?origin:$('search');target.focus();target.scrollIntoView({block:'center'})}
  el.append(log,back)
 
- if(!p.out){
+ if(!vault.readOnly&&!p.out){
   const verify=document.createElement('button')
   verify.textContent=p.verifiedAt?'Sudah diverifikasi':'Verifikasi penduduk'
   verify.disabled=!!p.verifiedAt
@@ -497,10 +539,10 @@ function openResident(p,origin){
   }
   el.append(verify)
  }
- if(!f&&!p.out){
+ if(!vault.readOnly&&!f&&!p.out){
   const link=document.createElement('button');link.textContent='Hubungkan KK';link.onclick=()=>linkHousehold(p);el.append(link)
  }
- for(const k of (p.out?['Bidang']:['Perbaikan','Pindah dusun','Pindah keluar','Meninggal','Surat','Bidang'])){
+ if(!vault.readOnly)for(const k of (p.out?['Bidang']:['Perbaikan','Pindah dusun','Pindah keluar','Meninggal','Surat','Bidang'])){
  const btn=document.createElement('button');btn.textContent=k;btn.onclick=()=>edit(k,p);el.append(btn)}
  if(p.out)el.append(document.createTextNode(p.out.kind+' · '+p.out.date))
  el.scrollIntoView({block:'start'})
@@ -562,19 +604,21 @@ action('publish',async()=>{
  $('notice').textContent='Rekap diterbitkan tanpa identitas warga.'
 })
 try{
- if(!token||!(session()?.expiresAt>Date.now()))throw Error('Masuk dengan akun Google Mulyadi di Yayasan Gambut untuk membuka register.')
+ if(!token||!(session()?.expiresAt>Date.now()))throw Error('Masuk dengan akun Pemdes atau akun staf YG yang terdaftar.')
  vault=await call('register')
+ if(token.startsWith('hj-view-')&&!vault.readOnly)throw Error('Akses Pemdes tidak valid.')
+ if(vault.readOnly)document.body.classList.add('viewer')
  $('login').hidden=true;loadSummary();$('workspace').hidden=false;$('msg').textContent='Sesi internal · Terkunci setelah 5 menit tanpa aktivitas.'
+ if(vault.readOnly)$('msg').textContent='Pemdes Harapan Jaya · Hanya baca · Terkunci setelah 5 menit tanpa aktivitas.'
  if(vault.data)activate(vault)
  else{
   $('state').textContent='Data awal belum dimuat'
   $('metrics').innerHTML='<div>Arsip penduduk<b>1.590</b></div><div>Arsip keluarga<b>427</b></div><div>Dusun<b>4</b></div><div>Data awal<b>2014</b></div>'
-  $('archive').href=(await call('sid')).archive
-  $('importer').hidden=false
+  if(!vault.readOnly){$('archive').href=(await call('sid')).archive;$('importer').hidden=false}
  }
  const reset=()=>{clearTimeout(timer);timer=setTimeout(lock,300000)}
  reset();for(const ev of ['pointerdown','keydown'])document.addEventListener(ev,reset)
  setInterval(()=>{if(session()?.token!==token||!(session()?.expiresAt>Date.now()))lock()},3000)
  window.addEventListener('pagehide',()=>{$('workspace')?.remove()})
  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
-}catch(e){$('msg').textContent=e.message;$('login').hidden=false}
+}catch(e){$('msg').textContent=e.message;$('login').hidden=false;$('villageLogin').hidden=false}
