@@ -44,6 +44,7 @@
       ],
       "durable_objects": {
         "bindings": [
+          { "name": "HJ_REGISTER", "class_name": "HarapanRegister" },
           {
             "name": "DRONE_QUEUE",
             "class_name": "DroneQueue"
@@ -89,6 +90,7 @@
       ],
       "durable_objects": {
         "bindings": [
+          { "name": "HJ_REGISTER", "class_name": "HarapanRegister" },
           {
             "name": "DRONE_QUEUE",
             "class_name": "DroneQueue"
@@ -99,6 +101,7 @@
   },
   "durable_objects": {
     "bindings": [
+          { "name": "HJ_REGISTER", "class_name": "HarapanRegister" },
       {
         "name": "DRONE_QUEUE",
         "class_name": "DroneQueue"
@@ -111,6 +114,7 @@
       "new_sqlite_classes": [
         "DroneQueue"
       ]
-    }
+    },
+    {"tag":"hj-register-v1","new_sqlite_classes":["HarapanRegister"]}
   ]
 }

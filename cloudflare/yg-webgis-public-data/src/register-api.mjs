@@ -1,0 +1,99 @@
+import {parseSid} from '../../../desa/harapan-jaya/sid-parser.mjs'
+const headers={'Access-Control-Allow-Origin':'https://webgisyg.id','Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'Authorization, Content-Type','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}
+const reply=(data,status=200)=>Response.json(data,{status,headers})
+const groups=['people','families','letters','plots','events']
+const valid=ok=>{if(!ok)throw new Error('invalid')}
+const today=()=>new Date(Date.now()+25200000).toISOString().slice(0,10)
+const actor='mulyadi@yayasangambut.org'
+export async function registerApi(req,env,auth){
+ if(req.method==='OPTIONS')return new Response(null,{headers,status:204})
+ if(!['GET','POST'].includes(req.method))return reply({},405)
+ const token=/^Bearer (yg-google-\S+)$/i.exec(req.headers.get('Authorization')||'')?.[1]
+ if(!token||!await auth(token))return reply({},403)
+ if(req.method==='POST'&&(!req.headers.get('content-type')?.startsWith('application/json')||Number(req.headers.get('content-length'))>16000000))return reply({},400)
+ try{
+  const ns=env.HJ_REGISTER
+  const stub=ns.get(ns.idFromName('harapan-jaya'))
+  return await stub.fetch('https://sid.internal/register',{method:req.method,body:req.method==='POST'?await req.text():undefined})
+ }catch{return reply({},503)}
+}
+export function baseline(sql){
+ valid(typeof sql==='string'&&sql.length<=12000000)
+ const {tweb_keluarga:families,tweb_penduduk:people,tweb_dusun:units}=parseSid(sql)
+ const names=['sukajadi','tunasbaru','sumberharum','sungaimakam']
+ valid(units.length===4&&new Set(units.map(x=>x.nomor)).size===4&&units.every(x=>names[x.nomor-1]===x.nama_dusun.toLowerCase().replace(/\s/g,'')))
+ for(const [rows,counts] of [[people,[488,274,368,460]],[families,[131,74,111,111]]]){
+  valid(rows.length===counts.reduce((a,b)=>a+b)&&new Set(rows.map(x=>x.id)).size===rows.length)
+  valid(rows.every(x=>x.id&&/^[1-4]$/.test(x.dusun))&&counts.every((n,i)=>rows.filter(x=>+x.dusun===i+1).length===n))
+ }
+ valid(people.filter(x=>!families.some(f=>f.id===x.kk)).length===39)
+ return {people,families,events:[],letters:[],plots:[],date:'2014-01-09'}
+}
+export class HarapanRegister{
+ constructor(ctx){
+  this.storage=ctx.storage
+  this.sql=ctx.storage.sql
+  this.sql.exec('CREATE TABLE IF NOT EXISTS journal (revision INTEGER PRIMARY KEY, recorded TEXT, actor TEXT, position TEXT); CREATE TABLE IF NOT EXISTS records (kind TEXT, ident TEXT, revision INTEGER, body TEXT, PRIMARY KEY(kind,ident,revision));')
+ }
+ read(){
+  const meta=this.sql.exec('SELECT revision,position FROM journal ORDER BY revision DESC LIMIT 1').toArray()[0]
+  if(!meta)return {revision:0,data:null}
+  const data={date:meta.position,people:[],families:[],letters:[],plots:[],events:[]}
+  for(const r of this.sql.exec('SELECT kind,body FROM records r WHERE revision=(SELECT MAX(revision) FROM records s WHERE s.kind=r.kind AND s.ident=r.ident) ORDER BY rowid'))
+   data[r.kind].push(JSON.parse(r.body))
+  return {revision:meta.revision,data}
+ }
+ commit(b){
+  const old=this.read()
+  if(b.revision!==old.revision)return reply({},409)
+  const initial=!old.revision
+  if(initial!== (b.mode==='baseline'))return reply({},409)
+  let data
+  try{data=initial?baseline(b.sql):b.data}catch{return reply({},422)}
+  valid(data&&/^\d{4}-\d{2}-\d{2}$/.test(data.date)&&data.date<=today()&&data.date>=(old.data?.date||'2014-01-09')&&new Date(data.date).toISOString().slice(0,10)===data.date)
+  const version=old.revision+1,stamp=new Date().toISOString()
+  let changed=0
+  for(const kind of groups){
+   const rows=data[kind],prior=old.data?.[kind]||[]
+   valid(Array.isArray(rows)&&rows.length>=prior.length)
+   const previous=new Map(prior.map((row,i)=>[['events','plots'].includes(kind)?String(i):String(row.id),row]))
+   const seen=new Set()
+   for(const [i,row] of rows.entries()){
+    const id=['events','plots'].includes(kind)?String(i):String(row.id??'')
+    valid(id&&id.length<=100&&!seen.has(id))
+    seen.add(id)
+    const prev=previous.get(id)
+    const body=JSON.stringify(row)
+    if(prev&&JSON.stringify(prev)===body)continue
+    valid(body.length<250000)
+    if(kind==='plots'||kind==='letters')valid(!prev)
+    if(kind==='events'){
+     valid(!prev&&typeof row.kind==='string')
+     row.operator=actor;row.recorded=stamp;row.source='sesi'
+    }
+    if(kind==='people'||kind==='families')valid(/^[1-4]$/.test(String(row.dusun)))
+    if(kind==='people'&&!initial){
+     valid(typeof row.nama==='string'&&row.nama.trim())
+     if(row.kk!==prev?.kk)valid(data.families.some(f=>f.id===row.kk&&String(f.dusun)===String(row.dusun)))
+     if(row.verifiedAt!==prev?.verifiedAt){
+      valid(!row.out&&data.events.slice(old.data.events.length).some(e=>e.kind==='Verifikasi penduduk'&&e.person===row.id))
+      row.verifiedAt=stamp
+     }
+    }
+    this.sql.exec('INSERT INTO records VALUES(?,?,?,?)',kind,id,version,JSON.stringify(row))
+    changed++
+   }
+   for(const id of previous.keys())valid(seen.has(id))
+  }
+  valid(changed&& (initial||data.events.length>old.data.events.length))
+  this.sql.exec('INSERT INTO journal VALUES(?,?,?,?)',version,stamp,actor,data.date)
+  return reply({revision:version,data})
+ }
+ async fetch(req){
+  try{
+   if(req.method==='GET')return reply(this.read())
+   const b=await req.json()
+   return this.storage.transactionSync(()=>this.commit(b))
+  }catch(e){return reply({},e.message==='invalid'||e instanceof SyntaxError?422:500)}
+ }
+}
