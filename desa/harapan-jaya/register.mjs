@@ -3,7 +3,7 @@ import {parseSid} from './sid-parser.mjs'
 const $=id=>document.getElementById(id),base='https://webgis-api.yayasangambut.org/api/harapan-jaya/'
 const names=['Suka Jadi','Tunas Baru','Sumber Harum','Sungai Makam']
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
-const mask=x=>x&&x.length>4?'•••• '+x.slice(-4):'—'
+const numberText=x=>x||'Belum tercatat'
 function session(){try{return JSON.parse(localStorage.getItem('ygEditorSessionV1')||sessionStorage.getItem('ygEditorSessionV1'))}catch{return null}}
 let vault,stats,db,byId,counts,token=session()?.token,timer
 const lock=()=>{dirty=false;db=null;byId=null;token=null;$('workspace')?.remove();$('paper').replaceChildren();location.replace('./#penduduk')}
@@ -55,7 +55,7 @@ $('family').onclick=()=>{
  $('fl').innerHTML=db.families.map(f=>{
  const a=db.people.filter(p=>p.kk===f.id)
  if(v&&!f.no_kk?.includes(v)&&!a.some(x=>x.nama.toLowerCase().includes(v)))return ''
- return '<details><summary>'+esc(mask(f.no_kk))+' · '+names[f.dusun-1]+' · '+a.length+' anggota</summary>'+a.map(p=>'<p>'+esc(p.nama)+' · '+esc(p.out?.kind||mask(p.nik))+'</p>').join('')+'</details>'
+ return '<details><summary>'+esc(numberText(f.no_kk))+' · '+names[f.dusun-1]+' · '+a.length+' anggota</summary>'+a.map(p=>'<p>'+esc(p.nama)+' · '+esc(p.out?.kind||numberText(p.nik))+'</p>').join('')+'</details>'
  }).join('')||'Tidak ada hasil.'
  };$('fq').oninput=list;list()
 }
@@ -141,11 +141,11 @@ function find(){
  $('prev').disabled=page===0;$('next').disabled=(page+1)*25>=hits.length
  $('hits').textContent=hits.length+' hasil · Halaman '+(page+1)+' / '+Math.max(1,Math.ceil(hits.length/25))
  for(const p of hits.slice(page*25,page*25+25)){
- const b=document.createElement('button');b.textContent=p.nama+' · '+names[p.dusun-1]+' · '+mask(p.nik)
+ const b=document.createElement('button');b.textContent=p.nama+' · '+names[p.dusun-1]+' · NIK '+numberText(p.nik)+' · KK '+numberText(byId.get(p.kk)?.no_kk)
  b.onclick=()=>{
  const f=byId.get(p.kk),el=$('focus');el.hidden=false
- el.innerHTML='<h2>'+esc(p.nama)+'</h2><p>'+names[p.dusun-1]+' · RT '+esc(p.rt)+' / RW '+esc(p.rw)+'</p><p>NIK '+mask(p.nik)+' · KK '+mask(f?.no_kk)+'</p><button id="reveal">Lihat identitas</button><p id="identity"></p><h3>Anggota keluarga</h3>'+(f?db.people.filter(x=>x.kk===f.id).map(x=>'<p>'+esc(x.nama)+' · '+mask(x.nik)+'</p>').join(''):'Belum terhubung ke KK.')
- $('reveal').onclick=()=>{const a=$('identity');a.textContent=a.textContent?'':'NIK '+(p.nik||'—')+' · KK '+(f?.no_kk||'—')+' · Lahir '+p.tanggal_lahir;setTimeout(()=>a.textContent='',20000)}
+ el.innerHTML='<h2>'+esc(p.nama)+'</h2><p>'+names[p.dusun-1]+' · RT '+esc(p.rt)+' / RW '+esc(p.rw)+'</p><p>NIK '+esc(numberText(p.nik))+' · KK '+esc(numberText(f?.no_kk))+' · Lahir '+esc(p.tanggal_lahir)+'</p><h3>Anggota keluarga</h3>'+(f?db.people.filter(x=>x.kk===f.id).map(x=>'<p>'+esc(x.nama)+' · '+esc(numberText(x.nik))+'</p>').join(''):'Belum terhubung ke KK.')
+
  for(const k of (p.out?['Bidang']:['Perbaikan','Pindah dusun','Pindah keluar','Meninggal','Surat','Bidang'])){
  const btn=document.createElement('button');btn.textContent=k;btn.onclick=()=>edit(k,p);el.append(btn)}
  if(p.out)el.append(document.createTextNode(p.out.kind+' · '+p.out.date))
@@ -188,11 +188,12 @@ action('open',async()=>{
 action('publish',async()=>{
  
  if(!stats)stats=await call('statistik')
- if(!confirm('Terbitkan hanya tanggal dan jumlah catatan penduduk serta keluarga per dusun? Pastikan Pemdes telah memeriksa dan mengizinkan rekap ini.'))return
+ if(!confirm('Terbitkan hanya tanggal dan jumlah catatan penduduk, komposisi jenis kelamin dan jumlah keluarga per dusun? Pastikan Pemdes telah memeriksa dan mengizinkan rekap ini.'))return
  if(db.date==='2014-01-09'&&JSON.stringify(counts)!=='[[488,131],[274,74],[368,111],[460,111]]')throw Error('Jumlah tidak cocok dengan arsip 2014.')
  if(stats.data&&db.date<stats.data.date)throw Error('Rekap yang lebih baru sudah tersedia.')
  const [a,b,c,d]=counts
- stats=await call('statistik',{revision:stats.revision,date:db.date,counts:[d,c,b,a],reviewed:true})
+ const sexes=[4,3,2,1].map(n=>[1,2].map(s=>db.people.filter(p=>+p.dusun===n&&+p.sex===s).length))
+ stats=await call('statistik',{revision:stats.revision,date:db.date,counts:[d,c,b,a],sexes,reviewed:true})
  $('notice').textContent='Rekap diterbitkan tanpa identitas warga.'
 })
 try{

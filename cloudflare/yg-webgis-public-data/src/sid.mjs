@@ -21,6 +21,10 @@ export async function sid(req,bucket,admin){
  if(pub){
  if(b.reviewed!==true||typeof b.date!=='string'||!/^20\d\d-\d\d-\d\d$/.test(b.date)||!Number.isFinite(Date.parse(b.date))||new Date(b.date).toISOString().slice(0,10)!==b.date||b.date>'2099-12-31'||Date.parse(b.date)>Date.now()+25200000||!Array.isArray(b.counts)||b.counts.length!==4||!b.counts.every(a=>Array.isArray(a)&&a.length===2&&a.every(x=>Number.isInteger(x)&&x>=5&&x<100000)&&a[0]>=a[1]))return reply({},422)
  data={date:b.date,counts:b.counts}
+ if(b.sexes!==undefined){
+  if(!Array.isArray(b.sexes)||b.sexes.length!==4||!b.sexes.every((a,i)=>Array.isArray(a)&&a.length===2&&a.every(v=>Number.isInteger(v)&&v>=0)&&a[0]+a[1]<=b.counts[i][0]))return reply({},422)
+  data.sexes=b.sexes
+ }
  }else{
  const ok=(s,n)=>typeof s==='string'&&s.length===n&&/^[A-Za-z0-9+/]+=*$/.test(s)
  if(!ok(b.salt,24)||!ok(b.iv,16)||typeof b.cipher!=='string'||b.cipher.length<100||b.cipher.length>2900000||!ok(b.cipher,b.cipher.length))return reply({},422)

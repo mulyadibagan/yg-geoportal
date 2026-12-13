@@ -130,8 +130,22 @@ window.addEventListener('hj-apb-map',e=>{
  if(q.get('tema')==='apb')layer.addTo(m)
 })
 
+function composition(n,a){
+ if(!a||!n)return ''
+ const [m,w]=a,unknown=n-m-w
+ const percent=v=>(100*v/n).toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2})+'%'
+ return '<div style="display:flex;height:10px;background:#e4e8e8;border-radius:8px;overflow:hidden;margin:12px 0" aria-hidden="true"><i style="background:#117267;width:'+100*m/n+'%"></i><i style="background:#805a94;width:'+100*w/n+'%"></i></div><div style="display:flex;flex-wrap:wrap;gap:6px 20px"><span style="color:#07564c">● Laki-laki <b>'+m+' ('+percent(m)+')</b></span><span style="color:#69427f">● Perempuan <b>'+w+' ('+percent(w)+')</b></span></div>'+(unknown?'<small>Belum tercatat '+unknown+' ('+percent(unknown)+')</small>':'')
+}
+function villageMix(data){
+ return composition(data.counts.reduce((s,a)=>s+a[0],0),data.sexes&&[0,1].map(i=>data.sexes.reduce((s,a)=>s+a[i],0)))
+}
+if($('mix2014')){
+ const rows=[[237,223],[210,158],[147,127],[265,223]]
+ $('mix2014').innerHTML=composition(1590,[859,731])
+ rows.forEach((a,i)=>$('mix'+i).innerHTML=composition(a[0]+a[1],a))
+}
 if($('sidStats'))get('statistik').then(({data})=>{
  if(!data){$('sidStats').textContent='Rekap terbaru dari Pemdes belum tersedia.';return}
  if(data.date==='2014-01-09'){$('sidStats').textContent='Rekap arsip 2014 telah diterbitkan. Rekap terbaru belum tersedia.';return}
- $('sidStats').innerHTML='<h3>Rekap per '+esc(data.date)+'</h3><p>'+data.counts.reduce((s,a)=>s+a[0],0)+' catatan penduduk · '+data.counts.reduce((s,a)=>s+a[1],0)+' KK</p><div class="grid">'+data.counts.map(([n,k],i)=>'<article><b>'+names[i]+'</b><p>'+esc(n)+' catatan penduduk · '+esc(k)+' KK</p></article>').join('')+'</div>'
+ $('sidStats').innerHTML='<h3>Rekap per '+esc(data.date)+'</h3><p>'+data.counts.reduce((s,a)=>s+a[0],0)+' catatan penduduk · '+data.counts.reduce((s,a)=>s+a[1],0)+' KK</p>'+villageMix(data)+'<div class="grid">'+data.counts.map(([n,k],i)=>'<article><b>'+names[i]+'</b><p>'+esc(n)+' catatan penduduk · '+esc(k)+' KK</p>'+composition(n,data.sexes?.[i])+'</article>').join('')+'</div>'
 }).catch(()=>$('sidStats').textContent='Rekap terbaru belum dapat dimuat.')
