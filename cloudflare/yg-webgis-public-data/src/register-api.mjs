@@ -1,3 +1,4 @@
+import {draft} from '../../../desa/harapan-jaya/surat.mjs'
 import {household,familyKinds} from '../../../desa/harapan-jaya/keluarga.mjs'
 import {mutation,types} from '../../../desa/harapan-jaya/mutasi.mjs'
 import {change} from '../../../desa/harapan-jaya/services.mjs'
@@ -8,6 +9,7 @@ function updateResident(data,b){
  const p=data.people.find(x=>x.id===person)
  const adding=['Kelahiran','Datang'].includes(kind)
  valid(adding?!Object.hasOwn(b,'person'):p&&!p.out)
+ if(kind==='Surat')return draft(data,b)
  if(familyKinds.includes(kind))return household(data,b)
  if(types.includes(kind))return mutation(data,b)
  if(kind==='Verifikasi penduduk'){
@@ -80,7 +82,7 @@ export async function registerApi(req,env,auth=staffIdentity,viewer=villageViewe
     delete row.previousFileId;delete row.fileId;delete row.previousReview
    }
   }
-  return reply({...result,staff:!village,readOnly:true,canEditResidents:true,canAddResidents:true,canMutate:true,canManageFamilies:true})
+  return reply({...result,staff:!village,readOnly:true,canEditResidents:true,canAddResidents:true,canMutate:true,canManageFamilies:true,canDraft:true})
  }catch{return reply({},503)}
 }
 export function baseline(sql){
@@ -117,7 +119,7 @@ export class HarapanRegister{
   const initial=!old.revision
   if(initial!== (b.mode==='baseline'))return reply({},409)
   let data
-  try{data=pemdes?updateResident(old.data,b):initial?baseline(b.sql):b.data}catch{return reply({},422)}
+  try{data=(pemdes||b.mode==='resident')?updateResident(old.data,b):initial?baseline(b.sql):b.data}catch{return reply({},422)}
   valid(data&&/^\d{4}-\d{2}-\d{2}$/.test(data.date)&&data.date<=today()&&data.date>=(old.data?.date||'2014-01-09')&&new Date(data.date).toISOString().slice(0,10)===data.date)
   const version=old.revision+1,stamp=new Date().toISOString()
   for(const f of data.families)if(f.headId!=null&&!data.people.some(x=>x.id===f.headId&&x.kk===f.id&&!x.out))delete f.headId
@@ -136,6 +138,7 @@ export class HarapanRegister{
     if(prev&&JSON.stringify(prev)===body)continue
     valid(body.length<250000)
     if(kind==='plots'||kind==='letters')valid(!prev)
+    if(kind==='letters')valid(b.mode==='resident'&&b.kind==='Surat')
     if(kind==='events'){
      valid(!prev&&typeof row.kind==='string')
      row.operator=actor;row.recorded=stamp;row.source='sesi'

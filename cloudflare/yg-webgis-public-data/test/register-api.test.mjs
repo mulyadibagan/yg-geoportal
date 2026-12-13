@@ -149,4 +149,18 @@ test('Pemdes edits and verifies a single resident with server attribution',async
  assert.equal(family.headId,'41')
  assert.equal(result.people.filter(p=>p.kk===family.id).length,2)
  assert.equal(result.events.at(-1).operator,'support@yayasangambut.org')
+
+ const letter={mode:'resident',revision:16,kind:'Surat',person:'41',fields:{type:'Keterangan domisili',purpose:'Simulasi',detail:''}}
+ assert.equal((await post(letter)).status,422)
+ const correction={...edit,revision:16,person:'41',fields:{...fields,no:split.fields.no,nik:'8888888888888887'}}
+ assert.equal((await post(correction)).status,200)
+ assert.equal((await post({...verify,revision:17,person:'41'})).status,200)
+ assert.equal((await post({...letter,revision:18,fields:{...letter.fields,nik:'fake'}})).status,422)
+ assert.equal((await post({...letter,revision:18})).status,200)
+ assert.equal((await via('support@yayasangambut.org',{...letter,revision:19})).status,200)
+ assert.equal((await via('mulyadi@yayasangambut.org',{...letter,revision:20})).status,200)
+ const docs=sid.read().data.letters
+ assert.equal(new Set(docs.map(v=>v.number)).size,3)
+ assert.equal(docs[0].nik,correction.fields.nik)
+ assert.equal((await post({...letter,revision:21,person:'40'})).status,422)
 })
