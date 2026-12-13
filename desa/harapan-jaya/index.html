@@ -1,32 +1,33 @@
-<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Harapan Jaya · Portal Desa WebGIS YG</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<style>body{margin:0;font:15px system-ui;color:#103e35}#map{position:fixed;inset:0;background:#ecf1eb}header,footer{position:fixed;z-index:1000;left:12px;background:#074539;color:white;padding:12px 16px;border-radius:13px;box-shadow:0 3px 15px #1233;max-width:calc(100vw - 108px)}header{top:12px}a{color:inherit}strong{display:block;font-size:20px}footer{bottom:30px;font-size:12px;background:#fffffff5;color:#17493e}button{padding:7px 11px;color:white;background:#07574a;border:0;border-radius:7px;margin-right:8px;cursor:pointer}select{padding:5px;max-width:100%}.leaflet-control-layers{font-size:14px}.leaflet-control-layers-expanded{max-width:44vw}@media(max-width:600px){header{font-size:12px}strong{font-size:17px}footer{left:6px;max-width:calc(100vw - 48px)}select{font-size:12px}}</style>
-<div id="map" aria-label="Peta interaktif Harapan Jaya"></div><header><a href="/desa/">← Portal Desa</a><strong>Harapan Jaya</strong>Tempuling · Indragiri Hilir</header>
-<footer><div id="status">Memuat peta desa…</div><div id="tools" hidden><button id="home">Seluruh desa</button><select aria-label="Pilih dusun" id="pick"><option value="">Pilih dusun</option></select></div></footer>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Beranda Desa Harapan Jaya | WebGIS YG</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f2;color:#113d36;font:16px/1.55 system-ui}header{background:#073f38;color:white}main,.bar,nav{max-width:1200px;margin:auto;padding:22px 4%}.bar,nav{display:flex;align-items:center;justify-content:space-between;gap:10px}a{color:inherit;text-decoration:none}a:hover{text-decoration:underline}nav{justify-content:flex-start;flex-wrap:wrap;padding-block:0;gap:3px;font-size:14px}nav a{padding:11px 13px;border-radius:10px 10px 0 0}nav a[aria-current],nav a:hover{background:#dbf5b0;color:#12473e}h1{font-size:clamp(30px,4vw,48px);letter-spacing:-1.5px;line-height:1.12;margin:8px 0 24px}h2{margin:0;font-size:21px}small,p{color:#507069}small{font-weight:650;letter-spacing:.5px}.stats,.grid{display:grid;gap:16px;grid-template-columns:repeat(4,1fr);margin-bottom:18px}.grid{grid-template-columns:1fr 1fr}article,section{background:white;padding:22px;border:1px solid #dfe8e2;border-radius:17px;min-width:0}.stats b{display:block;font-size:30px}.stats article:first-child{background:#07554b;color:white}.stats article:first-child small{color:#cbede1}.place{display:grid;grid-template-columns:1fr 40%;align-items:center;background:#e1f0df}.btn{display:inline-block;padding:10px 15px;background:#07554b;color:white;border-radius:10px;font-weight:600;font-size:14px}svg{width:100%;height:230px}.stack{display:grid;gap:16px}.stack article{display:block}.stack a,section a:not(.btn){font-weight:bold;color:#006b55}p{margin:8px 0 15px;font-size:15px}section{margin-bottom:16px}footer{color:#507069;font-size:13px} [hidden]{display:none!important}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr;gap:8px}article,section{padding:16px}nav{padding-bottom:12px}nav a{padding:6px 9px;border-radius:8px}.bar{font-size:14px}.place{grid-template-columns:1fr 34%}small{font-size:12px}}
+</style>
+<header><div class="bar"><strong><a href="/">WebGIS YG</a>　/　Harapan Jaya</strong><a href="/desa/">← Portal Desa</a></div>
+<nav aria-label="Menu desa"><a href="#beranda">Beranda</a><a href="/desa/harapan-jaya/peta/">Peta Interaktif</a><a href="#tma">Muka Air</a><a href="#sekat">Sekat Kanal</a><a href="#keuangan">Keuangan Desa</a><a href="#penduduk">Kependudukan</a></nav></header>
+<main><small>KEC. TEMPULING　/　KAB. INDRAGIRI HILIR　/　RIAU</small><h1>Desa Harapan Jaya</h1>
+<div id="beranda">
+<div class="stats"><article><small>Dusun</small><b>4</b></article><article><small>Fitur jalan</small><b id="roads">—</b></article><article><small>Fitur sungai</small><b id="rivers">—</b></article><article><small>Jumlah penduduk</small><b>—</b><small>Belum dipublikasikan</small></article></div>
+<div class="grid"><article class="place"><div><h2>Wilayah desa</h2><p>Dusun Sungai Makam, Sumber Harum, Tunas Baru dan Sukajadi.</p><p>Jelajahi batas kerja, jalan dan sungai di setiap dusun.</p><a class="btn" href="/desa/harapan-jaya/peta/">Buka peta →</a></div><svg viewBox="0 0 200 320" aria-label="Batas kerja empat dusun" role="img" id="shape"></svg></article>
+<div class="stack"><article><h2>Tinggi muka air gambut</h2><p>Harapan Jaya menjadi lokasi percontohan yang direncanakan untuk pemasangan sensor. Data pengukuran belum dipublikasikan.</p><a href="#tma">Pemantauan muka air →</a></article>
+<article><h2>Sekat kanal</h2><p>Lokasi dan kondisi sekat kanal menunggu verifikasi lapangan.</p><a href="#sekat">Inventaris sekat →</a></article></div></div>
+<section><h2>Transparansi keuangan desa</h2><p>Dokumen anggaran dan laporan realisasi APBDes belum dipublikasikan di portal ini.</p><a href="#keuangan">Keuangan desa →</a></section></div>
+<section id="tma" hidden><h2>Pemantauan tinggi muka air</h2><p>Belum ada pembacaan sensor atau pengukuran manual yang dipublikasikan. Rekap akan disajikan per titik pantau dalam sentimeter terhadap permukaan gambut.</p></section>
+<section id="sekat" hidden><h2>Inventaris sekat kanal</h2><p>Jumlah unit, posisi, tanggal inspeksi dan kondisi sekat belum tersedia untuk publik. Garis sungai pada peta tidak menunjukkan lokasi sekat.</p></section>
+<section id="keuangan" hidden><h2>Keuangan desa</h2><p>APBDes dan laporan realisasi belanja per tahun anggaran belum tersedia di portal ini.</p></section>
+<section id="penduduk" hidden><h2>Kependudukan</h2><p>Jumlah penduduk dan keluarga per dusun belum dipublikasikan. Portal publik hanya akan menampilkan statistik agregat.</p></section>
+<footer>Yayasan Gambut · Data spasial desa menggunakan batas kerja. Tanda — berarti data belum tersedia.</footer></main>
 <script>
-(async()=>{
-const status=document.querySelector('#status'),pick=document.querySelector('#pick');
-try{
-const json=async url=>{const r=await fetch(url,{cache:'no-cache'});if(!r.ok)throw Error(r.status);return r.json()};
-const [fc,d]=await Promise.all([json('/data/desa_intervensi.geojson'),json('/desa/harapan-jaya/layers.json')]);
-const village=fc.features.find(f=>f.properties.WADMKD==='Harapan Jaya'&&f.properties.WADMKC==='Tempuling');
-if(!village)throw Error('Batas desa belum tersedia');
-const m=L.map('map',{zoomControl:false,zoomSnap:.25});
-const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(m);
-const names=['Sungai Makam','Sumber Harum','Tunas Baru','Sukajadi'];
-const dusun=d.dusun.map((coordinates,i)=>{pick.add(new Option('Dusun '+names[i],i));return L.geoJSON({type:'Polygon',coordinates},{style:{color:'#367859',weight:1.4,fillColor:['#60bc98','#f2bc47','#64bddd','#a9c75a'][i],fillOpacity:.42}}).bindPopup('Dusun '+names[i])});
-const areas=L.featureGroup(dusun).addTo(m);
-const line=(coordinates,color,title)=>L.geoJSON({type:'MultiLineString',coordinates:coordinates.flat()},{style:{color,weight:2.4}}).bindPopup(title).addTo(m);
-const river=line(d.sungai,'#007ac4','Sungai'),road=line(d.jalan,'#ae5214','Jalan');
-const boundary=L.geoJSON(village,{style:{color:'#663784',weight:3,fill:false}}).bindPopup('Batas kerja Desa Harapan Jaya').addTo(m);
-L.control.layers(null,{'Batas kerja desa':boundary,'Dusun':areas,'Jalan':road,'Sungai':river}).addTo(m);
-L.control.zoom({position:'topright'}).addTo(m);
-const fit=l=>m.fitBounds(l.getBounds(),{paddingTopLeft:[22,104],paddingBottomRight:[44,110]});
-const reset=()=>{pick.value='';m.closePopup();fit(boundary)};
-pick.onchange=()=>{if(pick.value==='')return reset();areas.addTo(m);const l=dusun[+pick.value];fit(l);l.openPopup()};
-document.querySelector('#home').onclick=reset;
-status.textContent='Batas kerja · Sumber data desa · 4 dusun';status.style.marginBottom='7px';document.querySelector('#tools').hidden=false;reset();
-}catch(e){status.textContent='Peta belum dapat dimuat. Coba muat ulang halaman.';console.error(e)}
-})();
+function show(){
+ const pages=['beranda','tma','sekat','keuangan','penduduk'],key=pages.includes(location.hash.slice(1))?location.hash.slice(1):'beranda';
+ pages.forEach(id=>document.getElementById(id).hidden=id!==key);
+ document.querySelectorAll('nav a').forEach(a=>{if(a.hash==='#'+key)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ document.title=(key==='beranda'?'Beranda':document.querySelector('nav [aria-current]').textContent)+' · Desa Harapan Jaya | WebGIS YG';
+ window.scrollTo(0,0)
+}
+window.addEventListener('hashchange',show);show();
+fetch('/desa/harapan-jaya/layers.json').then(r=>r.json()).then(d=>{
+ document.querySelector('#roads').textContent=d.jalan.length;document.querySelector('#rivers').textContent=d.sungai.length;
+ d.dusun.forEach((rings,i)=>{const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',rings.map(r=>'M'+r.map(([x,y])=>[(x-102.755)*3350,(-.413-y)*3350].join(',')).join(' ')+'Z').join(' '));p.setAttribute('fill',['#6fb895','#e3bc65','#4f9da6','#23715d'][i]);p.setAttribute('stroke','white');document.querySelector('#shape').append(p)})
+}).catch(()=>document.querySelector('#shape').remove())
 </script></html>
