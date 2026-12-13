@@ -1,11 +1,13 @@
 name: Harapan Jaya viewport check
 on:
+  pull_request:
   push:
     branches: [hj-compare-dusun-20261213]
 permissions:
   contents: read
 jobs:
   layout:
+    if: github.event_name == 'push' || github.head_ref == 'hj-compare-dusun-20261213'
     runs-on: ubuntu-latest
     timeout-minutes: 6
     steps:
