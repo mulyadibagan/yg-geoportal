@@ -1,3 +1,4 @@
+import {familyProfile,profileKind,relations,economy} from './profil-kk.mjs'
 import {agendaKind,recordOutgoing} from './agenda.mjs'
 import {draft,letterTypes,currentLetter} from './surat.mjs'
 import {household,familyKinds} from './keluarga.mjs'
@@ -123,6 +124,47 @@ function display(content){
  $('records').hidden=false;$('records').innerHTML=content;$('records').scrollIntoView({block:'nearest'})
 }
 $('changes').onclick=()=>display('<h3>Riwayat pencatatan</h3>'+((db.events||[]).slice().reverse().map(x=>'<p>'+esc(x.date)+' · '+esc(x.kind)+(x.effective?' · Kejadian '+esc(x.effective)+(x.to?' · '+esc(names[x.from-1])+' → '+esc(names[x.to-1]):''):'')+(x.operator?' · '+esc(x.operator):'')+' · '+(x.kind===archiveKind?'4 dusun · 1.590 catatan':x.kind==='Perbaikan tautan KK'?esc(x.ref)+' · '+esc(x.reason)+' · '+esc(x.operator)+' ('+esc(x.source)+') · '+esc(new Date(x.recorded).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta'}))+' WIB<br>'+esc(reviewStates[x.previousReview?.result]||reviewStates.pending)+' → Belum diperiksa':x.kind==='Pemeriksaan arsip KK'?esc(x.ref)+' · '+esc(reviewStates[x.result])+' · '+esc(x.operator)+' ('+esc(x.source)+')':x.kind==='Referensi arsip KK'?esc(x.ref)+' · '+esc(x.operator):esc(byPerson(x.person)?.nama))+(x.kind==='Hubungkan KK'?'<br>KK …'+esc(x.last4)+' · Operator ('+esc(x.operatorSource)+') '+esc(x.operator)+' · '+esc(new Date(x.recorded).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'}))+' WIB':'')+'</p>').join('')||'Belum ada perubahan.'))
+function profileView(f){
+ const source=db,people=db.people.filter(p=>p.kk===f.id&&!p.out)
+ const history=db.events.filter(e=>e.kind===profileKind&&e.family===f.id)
+ const latest=history.at(-1),head=f.headId??null
+ const aids=history.filter(e=>e.aid).sort((a,b)=>b.aid.received.localeCompare(a.aid.received))
+ const options=(list,value)=>list.map(x=>'<option'+(x===value?' selected':'')+'>'+esc(x)+'</option>').join('')
+ const canEdit=people.length&&(!vault.readOnly||vault.canProfile)
+ display('<button id="allFamilies">Daftar keluarga</button><h3>Profil keluarga · KK …'+esc(String(f.no_kk||'').slice(-4))+'</h3><p>'+esc(names[f.dusun-1]||'Dusun belum diketahui')+' · '+people.length+' anggota aktif</p>'+
+ '<form id="familyProfile"><fieldset '+(canEdit?'':'disabled')+'><legend>Anggota aktif</legend>'+
+ (head==null?'<p>Tetapkan kepala keluarga dari profil penduduk sebelum mengisi hubungan anggota.</p>':'')+
+ people.map((p,i)=>{
+  const rel=latest?.head===head?latest?.links.find(x=>x[0]===p.id)?.[1]:null
+  return '<article><strong>'+esc(p.nama)+'</strong> · '+esc(ageText(p.tanggal_lahir,today()))+'<p>Pendidikan · '+esc(labels.pendidikan_terakhir[p.pendidikan_terakhir]||'Belum tercatat')+'<br>Pekerjaan · '+esc(labels.usaha[p.usaha]||'Belum tercatat')+'</p>'+
+   (p.id===head?'<b>Kepala keluarga</b>':head==null?'':'<label>Hubungan dengan kepala keluarga<select data-rel="'+i+'">'+options(relations,rel)+'</select></label>')+'</article>'
+ }).join('')+'</fieldset><fieldset '+(canEdit?'':'disabled')+'><legend>Kondisi ekonomi</legend><label>Pemenuhan kebutuhan menurut keluarga<select name="condition">'+options(economy,latest?.condition)+'</select></label><p>Catatan pendampingan. Tidak menentukan kelayakan bantuan.</p>'+
+ (latest?'<small>Pembaruan terakhir · '+esc(latest.date)+' · '+esc(latest.operator)+'</small>':'')+'</fieldset>'+
+ '<h3>Riwayat penerimaan bantuan</h3>'+(aids.map(e=>'<p>'+esc(e.aid.received)+' · '+esc(e.aid.program)+'<br><small>Dicatat oleh '+esc(e.operator)+'</small></p>').join('')||'<p>Belum ada penerimaan tercatat.</p>')+
+ (canEdit?'<label><input type="checkbox" id="addBenefit"> Catat penerimaan bantuan</label><div id="benefitForm" hidden>'+input('program','Nama program')+input('received','Tanggal diterima','','date')+'</div><p role="alert"></p><button>Simpan profil keluarga</button>':'')+'</form>')
+ $('allFamilies').onclick=()=>$('family').click()
+ if(!canEdit)return
+ const form=$('familyProfile'),fields=form.elements
+ fields.program.maxLength=80;fields.received.max=today()
+ $('addBenefit').onchange=()=>{$('benefitForm').hidden=!$('addBenefit').checked}
+ form.onsubmit=async e=>{
+  e.preventDefault()
+  try{
+   if(dirty||db!==source)throw Error('Simpan perubahan register dan buka kembali profil keluarga.')
+   const links=[...form.querySelectorAll('[data-rel]')].map(x=>[people[x.dataset.rel].id,x.value])
+   const aid=$('addBenefit').checked?{program:fields.program.value.trim(),received:fields.received.value}:null
+   const action={mode:'resident',kind:profileKind,person:people[0].id,fields:{family:f.id,head,links,condition:fields.condition.value,aid}}
+   familyProfile(db,action)
+   if(!confirm('Simpan profil berdasarkan data yang sudah diperiksa bersama keluarga?'))return
+   $('workspace').inert=true
+   const result=await call('register',{revision:vault.revision,...action})
+   if(!token)return
+   activate(result);profileView(byId.get(f.id))
+   $('familyProfile').querySelector('[role=alert]').textContent='Profil tersimpan · revisi '+result.revision
+  }catch(err){form.querySelector('[role=alert]').textContent=err.message}
+  finally{$('workspace').inert=false}
+ }
+}
 $('family').onclick=()=>{
  const personIndex=new Map(db.people.map((p,i)=>[p,i]))
  const members=new Map()
@@ -162,8 +204,9 @@ $('family').onclick=()=>{
  const a=members.get(f.id)||[]
  if(v&&!String(f.no_kk||'').includes(v)&&!f.kkArchives?.some(d=>d.ref.toLowerCase().includes(v))&&!a.some(x=>x.nama.toLowerCase().includes(v)))return ''
  count++
- return '<details><summary>'+esc(numberText(f.no_kk))+' · '+(names[id]||'Dusun belum dikenali')+' · '+a.length+' anggota · '+(linked?'Ada referensi':'Belum ada referensi')+'</summary><p>Kepala keluarga · '+esc(a.find(x=>!x.out&&x.id===f.headId)?.nama||'Belum ditetapkan')+'</p>'+a.map(p=>'<button class="member" data-person="'+personIndex.get(p)+'">'+esc(p.nama)+' · '+esc(p.out?.kind||(p.verifiedAt?'Terverifikasi':'Belum diverifikasi'))+'</button>').join('')+archiveList(f,index)+'<button type="button" data-archive="'+index+'">Catat referensi arsip</button></details>'
+ return '<details><summary>'+esc(numberText(f.no_kk))+' · '+(names[id]||'Dusun belum dikenali')+' · '+a.length+' anggota · '+(linked?'Ada referensi':'Belum ada referensi')+'</summary><button type="button" data-profile="'+index+'">Profil keluarga</button><p>Kepala keluarga · '+esc(a.find(x=>!x.out&&x.id===f.headId)?.nama||'Belum ditetapkan')+'</p>'+a.map(p=>'<button class="member" data-person="'+personIndex.get(p)+'">'+esc(p.nama)+' · '+esc(p.out?.kind||(p.verifiedAt?'Terverifikasi':'Belum diverifikasi'))+'</button>').join('')+archiveList(f,index)+'<button type="button" data-archive="'+index+'">Catat referensi arsip</button></details>'
  }).join('')||'Tidak ada hasil.'
+ $('fl').querySelectorAll('[data-profile]').forEach(b=>b.onclick=()=>profileView(db.families[+b.dataset.profile]))
  $('fl').querySelectorAll('[data-person]').forEach(b=>b.onclick=()=>openResident(db.people[+b.dataset.person],b))
  $('fl').querySelectorAll('[data-review]').forEach(b=>b.onclick=()=>{
   const f=db.families[+b.dataset.review]
