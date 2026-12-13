@@ -1,3 +1,4 @@
+import {musrenbang} from './musrenbang.mjs';
 import { handleD1Prepost, readDayunArchiveSummary, readD1PrepostResponses } from './prepost-d1.js';
 import { uploadPrepostSnapshot, readPrepostSnapshot } from './prepost-sync.js';
 import { prepostResponses } from './prepost-responses.js';
@@ -37,6 +38,7 @@ export default {
   async scheduled(controller, env, ctx) { ctx.waitUntil(runFruitLinkJob(env)); },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if(url.pathname==='/api/harapan-jaya/musrenbang')return musrenbang(request,env.PUBLIC_SNAPSHOTS,token=>verifyResponseAdmin(token,env));
     if (url.pathname === '/api/prepost/remove-response') {
       return handleD1Prepost(request, env.PREPOST_DB, null, token => verifyResponseAdmin(token, env));
     }

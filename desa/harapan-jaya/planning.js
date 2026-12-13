@@ -63,6 +63,17 @@ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.st
 function brief(r){return '<strong>'+esc(r.title)+'</strong><br>'+esc(r.dusun)+' · '+esc(r.year)+' · '+esc(r.priority)+'<br>'+esc(r.volume)+' · '+rup(r.cost)+'<br>'+esc(r.problem)+'<br>'+esc(r.funding)+' · SDGs '+sectors[r.sector][2].join(', ')}
 function summary(list){const mapped=list.filter(r=>r.cost!==null);return list.length+' usulan pada perangkat ini · '+(mapped.length?rup(mapped.reduce((s,r)=>s+r.cost,0))+' estimasi dari '+mapped.length+' usulan':'Belum ada estimasi biaya')}
 const tabLinks='<div class="pl-links"><a href="#pembangunan">Kebijakan</a><a href="#sdgs">18 SDGs Desa</a><a href="#indeks">Indeks Desa</a><a href="#musrenbang">Musrenbang</a></div>'
+const api='https://webgis-api.yayasangambut.org/api/harapan-jaya/musrenbang'
+function session(){try{return JSON.parse(localStorage.getItem('ygEditorSessionV1')||sessionStorage.getItem('ygEditorSessionV1')||'null')}catch{return null}}
+async function sync(change){
+ const options={cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(12000)}
+ if(change)Object.assign(options,{method:'POST',headers:{Authorization:'Bearer '+session()?.token,'Content-Type':'application/json'},body:JSON.stringify(change)})
+ const res=await fetch(api,options)
+ if(!res.ok)throw Error(({403:'Gunakan akun pengelola berwenang.',409:'Daftar telah berubah. Muat ulang sebelum melanjutkan.',422:'Periksa duplikasi, data pribadi dan lokasi dusun.'})[res.status]||'Daftar publik belum dapat dimuat.')
+ const data=await res.json()
+ if(!Array.isArray(data.rows))throw Error()
+ return data
+}
 function draw(){
 if(!$('pembangunan'))return
 const rows=read()
@@ -80,7 +91,12 @@ box('indeks','Indeks Desa','<p>Enam dimensi dari <a href="https://sid.kemendesa.
 function cards(info){$('dimCards').innerHTML=themes.map(([n,t,r,u],i)=>'<article><small>0'+(i+1)+'　/　'+rows.filter(x=>sectors[x.sector][1]===i).length+' usulan lokal</small><h2>'+n+'</h2><p>'+t+'</p><b>'+esc(info[i])+'</b><p>Data pelengkap · '+r+'</p><a href="#'+u+'">Lihat informasi desa →</a></article>').join('')}
 cards(themes.map(()=> 'Data belum tersedia'))
 fetch(base+'lingkungan.json?v=khg-yg2').then(r=>r.json()).then(d=>{const km=a=>(a.reduce((s,x)=>s+x[2],0)/1000).toLocaleString('id-ID',{maximumFractionDigits:2});cards([d.fac.length+' titik fasilitas terpetakan','Data partisipasi belum tersedia',d.sawah.length+' hamparan sawah terpetakan',km(d.water)+' km jaringan tata air',km(d.roads)+' km jalan terpetakan','Belum ada laporan APB Desa di portal'])}).catch(()=>{})
-box('musrenbang','Usulan Musrenbang','<p>Susun bahan musyawarah di peta. Usulan tersimpan di browser ini dan belum terkirim ke pemerintah desa. Unduh berkas GeoJSON untuk diserahkan kepada operator desa.</p><a class="btn" href="peta/?tema=usulan">Buka peta usulan →</a><div class="pl-links"><select id="vfilter" aria-label="Dusun"><option value="">Semua dusun</option>'+units.map(n=>'<option>'+n+'</option>').join('')+'<option>Periksa batas dusun</option></select><select id="yfilter" aria-label="Tahun"><option value="">Semua tahun</option>'+[...new Set(rows.map(r=>r.year))].sort().map(y=>'<option>'+esc(y)+'</option>').join('')+'</select><button id="exportPlan">Unduh GeoJSON</button><button id="printPlan">Cetak / PDF</button></div><p id="planCount"></p><div id="planList" class="grid"></div>')
+box('musrenbang','Usulan Musrenbang','<article class="pl-summary"><strong>Usulan publik</strong><p id="pubStatus" role="status">Memuat daftar…</p><div id="pubRows" class="grid"></div></article><h3>Draf di perangkat ini</h3><p>Susun bahan musyawarah di peta. Usulan tersimpan di browser ini dan belum terkirim ke pemerintah desa. Unduh berkas GeoJSON untuk diserahkan kepada operator desa.</p><a class="btn" href="peta/?tema=usulan">Buka peta usulan →</a><div class="pl-links"><select id="vfilter" aria-label="Dusun"><option value="">Semua dusun</option>'+units.map(n=>'<option>'+n+'</option>').join('')+'<option>Periksa batas dusun</option></select><select id="yfilter" aria-label="Tahun"><option value="">Semua tahun</option>'+[...new Set(rows.map(r=>r.year))].sort().map(y=>'<option>'+esc(y)+'</option>').join('')+'</select><button id="exportPlan">Unduh GeoJSON</button><button id="printPlan">Cetak / PDF</button></div><p id="planCount"></p><div id="planList" class="grid"></div>')
+const pub=$('pubStatus')
+sync().then(data=>{
+ pub.textContent=data.rows.length?'Diperbarui '+new Date(data.updated).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB · Usulan belum menjadi keputusan anggaran.':'Belum ada usulan yang diterbitkan.'
+ if(pub.isConnected)$('pubRows').innerHTML=data.rows.map(r=>'<article>'+brief(r)+'<p><a href="peta/?tema=usulan&publik=1&ref='+encodeURIComponent(r.id)+'">Lihat lokasi →</a></p></article>').join('')
+}).catch(()=>pub.textContent='Daftar publik belum dapat dimuat. Draf tetap tersedia.')
 function list(){const shown=rows.filter(r=>(!$('vfilter').value||r.dusun===$('vfilter').value)&&(!$('yfilter').value||String(r.year)===$('yfilter').value));$('planCount').textContent=summary(shown);$('planList').innerHTML=shown.map(r=>'<article>'+brief(r)+'<p><a href="peta/?tema=usulan&ref='+encodeURIComponent(r.id)+'">Lihat lokasi dan ubah →</a></p></article>').join('');$('exportPlan').disabled=!shown.length;$('exportPlan').onclick=()=>download(shown)}
 $('vfilter').onchange=$('yfilter').onchange=list;$('printPlan').onclick=()=>window.print();list()
 }
@@ -91,7 +107,7 @@ window.initHJPlan=({m,d,village,contains,inside,status,fit,boundary})=>{
  const layer=L.layerGroup().addTo(m)
  const panel=document.createElement('aside')
  panel.id='pl-map'
- panel.innerHTML='<a href="../#musrenbang">← Daftar usulan</a><button id="plNew">+ Tandai usulan</button><button id="plLoad">Impor</button><input type="file" hidden id="plFile" accept=".geojson,.json"><div id="plNote" role="status"></div>'
+ panel.innerHTML='<a href="../#musrenbang">← Daftar usulan</a><button id="plMode">Usulan publik</button><button id="plNew">+ Tandai usulan</button><button id="plLoad">Impor</button><input type="file" hidden id="plFile" accept=".geojson,.json"><div id="plNote" role="status"></div>'
  document.body.append(panel)
  const modal=document.createElement('dialog');modal.id='pl-modal';document.body.append(modal)
  modal.innerHTML='<form id="plForm"><strong>Usulan Musrenbang</strong><p id="plWhere"></p><p>Gunakan nama kegiatan dan lokasi umum. Hindari identitas warga, alamat rumah dan nomor dokumen.</p><label>Kegiatan<input required maxlength="120" name="title"></label><label>Masalah dan manfaat<textarea required name="problem" maxlength="380"></textarea></label><label>Bidang<select name="sector">'+opts(sectors)+'</select></label><small id="plGuide"></small><label>Tahun usulan<input type="number" min="2020" max="2100" name="year" required></label><label>Volume dan satuan<input name="volume" required maxlength="60" placeholder="Misalnya 200 meter"></label><label>Estimasi biaya (Rp), jika diketahui<input type="number" min="0" max="999999999999" name="cost"></label><label>Rencana pendanaan<select name="funding"><option>Belum ditentukan</option><option>APB Desa</option><option>APBD</option><option>APBN</option><option>CSR</option><option>Hibah</option><option>Swadaya</option></select></label><label>Prioritas usulan<select name="priority"><option>Belum dinilai</option><option>Tinggi</option><option>Sedang</option><option>Rendah</option></select></label><p id="plWarning"></p><button>Simpan draf</button><button type="button" id="plCancel">Batal</button><button id="plDelete" type="button">Hapus</button></form>'
@@ -108,12 +124,38 @@ window.initHJPlan=({m,d,village,contains,inside,status,fit,boundary})=>{
   $('plWhere').textContent=villageName(pt)+' · '+pt[1].toFixed(5)+', '+pt[0].toFixed(5)
   $('plDelete').hidden=!r;$('plWarning').textContent='Draf hanya tersimpan di perangkat ini.';guide();modal.showModal();modal.scrollTop=0
  }
+ let published=false,remote=null
+ async function review(r){
+  const withdraw=published
+  if(!withdraw&&(!valid(r.xy)||villageName(r.xy)!==r.dusun||!units.includes(r.dusun)))return alert('Periksa kembali lokasi dan dusun.')
+  const action=withdraw?'Tarik dari daftar publik':remote.rows.some(x=>x.id===r.id)?'Perbarui usulan publik':'Terbitkan usulan'
+  if(!confirm(action+'?\n'+r.title+' · '+r.dusun+' · '+r.year+'\n'+r.xy.join(', ')+(withdraw?'':'\nSaya sudah memeriksa isi dan lokasi, memastikan izin publikasi serta tidak ada data pribadi.')))return
+  try{
+   remote=await sync({revision:remote.revision,...(withdraw?{action:'withdraw',id:r.id}:{action:'publish',row:r,reviewed:true})})
+   m.closePopup();refresh();notice.textContent=withdraw?'Usulan ditarik dari publik.':'Usulan sudah terbit. Draf tetap di perangkat ini.'
+  }catch(e){alert(e.message||'Periksa koneksi lalu muat ulang.')}
+ }
+ $('plMode').onclick=async()=>{
+  if(!published){
+   try{remote=await sync()}catch{notice.textContent='Daftar publik belum dapat dimuat.';return}
+  }
+  published=!published;place(false)
+  $('plMode').textContent=published?'Draf saya':'Usulan publik'
+  $('plLoad').hidden=$('plNew').hidden=published
+  refresh()
+ }
  function refresh(){
-  layer.clearLayers();const rows=read();notice.textContent=summary(rows)
+  layer.clearLayers();const rows=published?remote.rows:read();notice.textContent=published?rows.length+' usulan publik':summary(rows)
   rows.forEach(r=>{
    const marker=L.marker([r.xy[1],r.xy[0]],{icon:L.divIcon({html:'<b style="display:block;text-align:center;background:#843974;color:white;border:2px solid white;border-radius:50%;font-size:18px">●</b>',className:'proposal-pin',iconSize:[26,26]})}).addTo(layer)
-   const pop=document.createElement('div');pop.innerHTML=brief(r)+'<br><br>';const b=document.createElement('button');b.textContent='Ubah draf';b.onclick=()=>edit(r.xy,r);pop.append(b);marker.bindPopup(pop)
-   if(r.id===q.get('ref')){m.setView(marker.getLatLng(),16);marker.openPopup()}
+   const pop=document.createElement('div');pop.innerHTML=brief(r)+'<br><br>';if(!published){const b=document.createElement('button');b.textContent='Ubah draf';b.onclick=()=>edit(r.xy,r);pop.append(b)}
+   if(remote&&session()?.token){
+    const btn=document.createElement('button')
+    btn.textContent=published?'Tarik publikasi':'Tinjau dan terbitkan'
+    btn.onclick=()=>review(r);pop.append(btn)
+   }
+   marker.bindPopup(pop)
+   if(published===q.has('publik')&&r.id===q.get('ref')){m.setView(marker.getLatLng(),16);marker.openPopup()}
   })
  }
  function place(on){placing=on;$('plNew').textContent=on?'Batal menandai':'+ Tandai usulan';m.getContainer().style.cursor=on?'crosshair':'';notice.textContent=on?'Klik satu lokasi di dalam batas desa.':summary(read())}
@@ -143,6 +185,12 @@ window.initHJPlan=({m,d,village,contains,inside,status,fit,boundary})=>{
  for(const f of fc.features){if(f.geometry.type!=='Point')throw Error();const r=normalize(f.properties,f.geometry.coordinates);if(!rows.some(x=>dup(x,r)))rows.push(r)}
  if(save(rows)){place(false);refresh();notice.textContent=(rows.length-before)+' usulan ditambahkan. Usulan serupa dilewati.'}
  }catch{notice.textContent='Gunakan GeoJSON hasil ekspor portal ini dengan titik di dalam desa. Tidak ada data yang diimpor.'}finally{ev.target.value=''}}
- refresh();if(!read().length)place(true);return ()=>placing
+ refresh()
+ if(q.has('publik'))$('plMode').click()
+ else{
+  if(!read().length)place(true)
+  if(session()?.token)sync().then(data=>{if(!published&&!remote){remote=data;if(!placing)refresh()}}).catch(()=>{})
+ }
+ return ()=>placing
 }
 })()
