@@ -22,9 +22,9 @@ if(code){
   const response=await fetch(broker+'/api/webgis/exchange',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code,state:pending.state,verifier:pending.verifier}),credentials:'omit',redirect:'error',signal:AbortSignal.timeout(20000)})
   const data=await response.json()
   const pemdes=data.scope==='hj-register'&&data.role==='viewer'&&data.sessionToken?.startsWith('hj-view-')
-  const admin=data.scope==='webgis-staff'&&data.email?.toLowerCase()==='mulyadi@yayasangambut.org'&&data.sessionToken?.startsWith('yg-google-')
-  if(!response.ok||data.ok!==true||!(pemdes||admin)||!(data.expiresAt>Date.now()))throw Error()
-  sessionStorage.setItem('hjViewer',JSON.stringify({token:data.sessionToken,expiresAt:data.expiresAt,...(admin?{email:data.email,name:data.name}:{})}))
+  const staff=data.scope==='webgis-staff'&&data.email?.toLowerCase().endsWith('@yayasangambut.org')&&data.sessionToken?.startsWith('yg-google-')
+  if(!response.ok||data.ok!==true||!(pemdes||staff)||!(data.expiresAt>Date.now()))throw Error()
+  sessionStorage.setItem('hjViewer',JSON.stringify({token:data.sessionToken,expiresAt:data.expiresAt,...(staff?{email:data.email,name:data.name}:{})}))
   location.replace('./register.html')
  }catch{msg.textContent='Sesi tidak dapat dibuka. Masuk kembali dengan akun Google yang terdaftar.';button.disabled=false}
 }
