@@ -7,10 +7,10 @@ const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replac
 const numberText=x=>x||'Belum tercatat'
 function session(){try{
  const viewer=JSON.parse(sessionStorage.getItem('hjViewer')||'null')
- if(viewer?.token?.startsWith('hj-view-')&&viewer.expiresAt>Date.now())return viewer
+ if(viewer)return /^(hj-view-|yg-google-)/.test(viewer.token)&&viewer.expiresAt>Date.now()?viewer:null
  return JSON.parse(localStorage.getItem('ygEditorSessionV1')||sessionStorage.getItem('ygEditorSessionV1'))}catch{return null}}
 let vault,stats,db,byId,counts,token=session()?.token,timer
-const lock=(event)=>{if(event?.type==='click'&&dirty&&!confirm('Kunci register dan abaikan perubahan yang belum disimpan?'))return;if(token?.startsWith('hj-view-')){
+const lock=(event)=>{if(event?.type==='click'&&dirty&&!confirm('Kunci register dan abaikan perubahan yang belum disimpan?'))return;if(token&&sessionStorage.getItem('hjViewer')){
  sessionStorage.removeItem('hjViewer')
  fetch('https://staff.yayasangambut.org/api/webgis/logout',{method:'POST',headers:{Authorization:'Bearer '+token},keepalive:true,credentials:'omit'}).catch(()=>{})
  }
@@ -20,7 +20,7 @@ if(window.top!==window.self)throw Error()
 async function call(route,body){
  if(token?.startsWith('hj-view-')&&((body&&body.mode!=='resident')||route!=='register'))throw Error('Akses Pemdes hanya untuk membaca.')
  const r=await fetch(base+route,{method:body?'POST':'GET',redirect:'error',cache:'no-store',credentials:'omit',headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined})
- if(!r.ok)throw Error(({403:'Masuk dengan akun Pemdes atau akun staf YG yang terdaftar.',409:'Register berubah. Buka kembali sebelum menyimpan.',422:'Periksa data, identitas dan hubungan keluarga. Perubahan belum disimpan.'})[r.status]||'Layanan tidak tersedia.')
+ if(!r.ok)throw Error(({403:'Masuk dengan akun Google yang terdaftar di SID Harapan Jaya.',409:'Register berubah. Buka kembali sebelum menyimpan.',422:'Periksa data, identitas dan hubungan keluarga. Perubahan belum disimpan.'})[r.status]||'Layanan tidak tersedia.')
  return r.json()
 }
 const opts=a=>a.map(v=>'<option>'+esc(v)+'</option>').join('')
@@ -117,7 +117,7 @@ function dashboard(){
 function display(content){
  $('records').hidden=false;$('records').innerHTML=content;$('records').scrollIntoView({block:'nearest'})
 }
-$('changes').onclick=()=>display('<h3>Riwayat pencatatan</h3>'+((db.events||[]).slice().reverse().map(x=>'<p>'+esc(x.date)+' · '+esc(x.kind)+(x.operator==='Pemdes Harapan Jaya'?' · Pemdes Harapan Jaya':'')+' · '+(x.kind===archiveKind?'4 dusun · 1.590 catatan':x.kind==='Perbaikan tautan KK'?esc(x.ref)+' · '+esc(x.reason)+' · '+esc(x.operator)+' ('+esc(x.source)+') · '+esc(new Date(x.recorded).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta'}))+' WIB<br>'+esc(reviewStates[x.previousReview?.result]||reviewStates.pending)+' → Belum diperiksa':x.kind==='Pemeriksaan arsip KK'?esc(x.ref)+' · '+esc(reviewStates[x.result])+' · '+esc(x.operator)+' ('+esc(x.source)+')':x.kind==='Referensi arsip KK'?esc(x.ref)+' · '+esc(x.operator):esc(byPerson(x.person)?.nama))+(x.kind==='Hubungkan KK'?'<br>KK …'+esc(x.last4)+' · Operator ('+esc(x.operatorSource)+') '+esc(x.operator)+' · '+esc(new Date(x.recorded).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'}))+' WIB':'')+'</p>').join('')||'Belum ada perubahan.'))
+$('changes').onclick=()=>display('<h3>Riwayat pencatatan</h3>'+((db.events||[]).slice().reverse().map(x=>'<p>'+esc(x.date)+' · '+esc(x.kind)+(x.operator?' · '+esc(x.operator):'')+' · '+(x.kind===archiveKind?'4 dusun · 1.590 catatan':x.kind==='Perbaikan tautan KK'?esc(x.ref)+' · '+esc(x.reason)+' · '+esc(x.operator)+' ('+esc(x.source)+') · '+esc(new Date(x.recorded).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta'}))+' WIB<br>'+esc(reviewStates[x.previousReview?.result]||reviewStates.pending)+' → Belum diperiksa':x.kind==='Pemeriksaan arsip KK'?esc(x.ref)+' · '+esc(reviewStates[x.result])+' · '+esc(x.operator)+' ('+esc(x.source)+')':x.kind==='Referensi arsip KK'?esc(x.ref)+' · '+esc(x.operator):esc(byPerson(x.person)?.nama))+(x.kind==='Hubungkan KK'?'<br>KK …'+esc(x.last4)+' · Operator ('+esc(x.operatorSource)+') '+esc(x.operator)+' · '+esc(new Date(x.recorded).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'}))+' WIB':'')+'</p>').join('')||'Belum ada perubahan.'))
 $('family').onclick=()=>{
  const personIndex=new Map(db.people.map((p,i)=>[p,i]))
  const members=new Map()
@@ -533,7 +533,7 @@ function openResident(p,origin){
   el.append(details)
  }
  const log=document.createElement('details')
- log.innerHTML='<summary>Riwayat warga · '+history.length+'</summary>'+(history.map(x=>'<p>'+esc(x.date)+' · '+esc(x.kind)+(x.operator==='Pemdes Harapan Jaya'?' · Pemdes Harapan Jaya':'')+'</p>').join('')||'<p>Belum ada perubahan tercatat.</p>')
+ log.innerHTML='<summary>Riwayat warga · '+history.length+'</summary>'+(history.map(x=>'<p>'+esc(x.date)+' · '+esc(x.kind)+(x.operator?' · '+esc(x.operator):'')+'</p>').join('')||'<p>Belum ada perubahan tercatat.</p>')
  const back=document.createElement('button')
  back.textContent='Kembali ke daftar'
  back.onclick=()=>{el.hidden=true;el.replaceChildren();const target=origin.isConnected?origin:$('search');target.focus();target.scrollIntoView({block:'center'})}
@@ -625,13 +625,13 @@ action('publish',async()=>{
  $('notice').textContent='Rekap diterbitkan tanpa identitas warga.'
 })
 try{
- if(!token||!(session()?.expiresAt>Date.now()))throw Error('Masuk dengan akun Pemdes atau akun staf YG yang terdaftar.')
+ if(!token||!(session()?.expiresAt>Date.now()))throw Error('Masuk dengan akun Google yang terdaftar di SID Harapan Jaya.')
  vault=await call('register')
  if(token.startsWith('hj-view-')&&!vault.readOnly)throw Error('Akses Pemdes tidak valid.')
  if(vault.readOnly)document.body.classList.add('viewer')
- $('login').hidden=true;loadSummary();$('workspace').hidden=false;$('msg').textContent='Sesi internal · Terkunci setelah 5 menit tanpa aktivitas.'
+ $('login').hidden=true;loadSummary();$('workspace').hidden=false;$('msg').textContent='Administrator SID · Terkunci setelah 5 menit tanpa aktivitas.'
  if(vault.canAddResidents)document.body.classList.add('residentIntake')
- if(vault.canEditResidents){document.body.classList.add('residentEditor');$('msg').textContent='Pemdes Harapan Jaya · Perbaiki atau verifikasi satu warga, lalu pilih Simpan perubahan.'}
+ if(vault.canEditResidents){document.body.classList.add('residentEditor');$('msg').textContent=(vault.staff?'Staf YG':'Pemdes Harapan Jaya')+' · Perbaiki atau verifikasi satu warga, lalu pilih Simpan perubahan.'}
  else if(vault.readOnly)$('msg').textContent='Pemdes Harapan Jaya · Hanya baca · Terkunci setelah 5 menit tanpa aktivitas.'
  if(vault.data)activate(vault)
  else{
@@ -644,4 +644,4 @@ try{
  setInterval(()=>{if(session()?.token!==token||!(session()?.expiresAt>Date.now()))lock()},3000)
  window.addEventListener('pagehide',()=>{$('workspace')?.remove()})
  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
-}catch(e){$('msg').textContent=e.message;$('login').hidden=false;$('villageLogin').hidden=false}
+}catch(e){$('msg').textContent=e.message;$('login').hidden=false}

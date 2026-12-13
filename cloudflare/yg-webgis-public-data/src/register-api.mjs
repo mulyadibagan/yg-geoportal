@@ -47,18 +47,28 @@ async function villageViewer(token){
   return user.ok===true&&user.scope==='hj-register'&&user.role==='viewer'&&Number(user.expiresAt)>Date.now()
  }catch{return false}
 }
-export async function registerApi(req,env,auth,viewer=villageViewer){
+export async function staffIdentity(token){
+ try{
+  const r=await fetch('https://staff.yayasangambut.org/api/webgis/introspect',{headers:{Authorization:'Bearer '+token},redirect:'error',signal:AbortSignal.timeout(8000)})
+  if(!r.ok)return null
+  const user=await r.json()
+  return user.ok===true&&user.scope==='webgis-staff'&&Number(user.expiresAt)>Date.now()?String(user.email||'').trim().toLowerCase():null
+ }catch{return null}
+}
+export async function registerApi(req,env,auth=staffIdentity,viewer=villageViewer){
  if(req.method==='OPTIONS')return new Response(null,{headers,status:204})
  if(!['GET','POST'].includes(req.method))return reply({},405)
  const token=/^Bearer ((?:yg-google-|hj-view-)\S+)$/i.exec(req.headers.get('Authorization')||'')?.[1]
  if(!token)return reply({},403)
- const readOnly=token.startsWith('hj-view-')
- if(readOnly?((req.method==='POST'&&!req.headers.get('content-type')?.startsWith('application/json'))||!await viewer(token)):!await auth(token))return reply({},403)
+ const village=token.startsWith('hj-view-')
+ const email=village?null:await auth(token)
+ if(village?((req.method==='POST'&&!req.headers.get('content-type')?.startsWith('application/json'))||!await viewer(token)):!(/^[^\s@]+@yayasangambut\.org$/.test(email)))return reply({},403)
+ const readOnly=village||email!=='mulyadi@yayasangambut.org'
  if(req.method==='POST'&&(!req.headers.get('content-type')?.startsWith('application/json')||Number(req.headers.get('content-length'))>16000000))return reply({},400)
  try{
   const ns=env.HJ_REGISTER
   const stub=ns.get(ns.idFromName('harapan-jaya'))
-  const response=await stub.fetch('https://sid.internal/'+(readOnly?'pemdes':'register'),{method:req.method,body:req.method==='POST'?await req.text():undefined})
+  const response=await stub.fetch('https://sid.internal/'+(readOnly?'pemdes':'register'),{method:req.method,headers:readOnly&&!village?{'X-SID-Staff':encodeURIComponent(email)}:{},body:req.method==='POST'?await req.text():undefined})
   if(!readOnly||!response.ok)return response
   const result=await response.json()
   if(result.data){
@@ -66,7 +76,7 @@ export async function registerApi(req,env,auth,viewer=villageViewer){
     delete row.previousFileId;delete row.fileId;delete row.previousReview
    }
   }
-  return reply({...result,readOnly:true,canEditResidents:true,canAddResidents:true})
+  return reply({...result,staff:!village,readOnly:true,canEditResidents:true,canAddResidents:true})
  }catch{return reply({},503)}
 }
 export function baseline(sql){
@@ -95,8 +105,8 @@ export class HarapanRegister{
    data[r.kind].push(JSON.parse(r.body))
   return {revision:meta.revision,data}
  }
- commit(b,pemdes=false){
-  const actor=pemdes?'Pemdes Harapan Jaya':'mulyadi@yayasangambut.org'
+ commit(b,pemdes=false,staff=''){
+  const actor=pemdes?(staff||'Pemdes Harapan Jaya'):'mulyadi@yayasangambut.org'
   if(pemdes&&b.mode!=='resident')return reply({},403)
   const old=this.read()
   if(b.revision!==old.revision)return reply({},409)
@@ -150,7 +160,7 @@ export class HarapanRegister{
   try{
    if(req.method==='GET')return reply(this.read())
    const b=await req.json()
-   return this.storage.transactionSync(()=>this.commit(b,new URL(req.url).pathname==='/pemdes'))
+   return this.storage.transactionSync(()=>this.commit(b,new URL(req.url).pathname==='/pemdes',decodeURIComponent(req.headers.get('X-SID-Staff')||'')))
   }catch(e){return reply({},e.message==='invalid'||e instanceof SyntaxError?422:500)}
  }
 }
