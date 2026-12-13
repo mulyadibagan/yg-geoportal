@@ -23,8 +23,8 @@ $('lock').onclick=lock
 if(window.top!==window.self)throw Error()
 async function call(route,body){
  if(token?.startsWith('hj-view-')&&((body&&body.mode!=='resident')||route!=='register'))throw Error('Akses Pemdes hanya untuk membaca.')
- const r=await fetch(base+route,{method:body?'POST':'GET',redirect:'error',cache:'no-store',credentials:'omit',headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined})
- if(!r.ok)throw Error(({403:'Masuk dengan akun Google yang terdaftar di SID Harapan Jaya.',409:'Register berubah. Buka kembali sebelum menyimpan.',422:'Periksa data, identitas dan hubungan keluarga. Perubahan belum disimpan.'})[r.status]||'Layanan tidak tersedia.')
+ const r=await fetch(base+route,{...(body?{}:{signal:AbortSignal.timeout(30000)}),method:body?'POST':'GET',redirect:'error',cache:'no-store',credentials:'omit',headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined})
+ if(!r.ok)throw Error(({403:'Sesi ditolak server SID. Masuk ulang dengan akun terdaftar. (SID-403)',503:'Layanan pemeriksaan sesi SID belum tersedia. Muat ulang halaman. (SID-503)',409:'Register berubah. Buka kembali sebelum menyimpan.',422:'Periksa data, identitas dan hubungan keluarga. Perubahan belum disimpan.'})[r.status]||'Layanan tidak tersedia.')
  return r.json()
 }
 const opts=a=>a.map(v=>'<option>'+esc(v)+'</option>').join('')
@@ -795,7 +795,7 @@ action('publish',async()=>{
  $('notice').textContent='Rekap diterbitkan tanpa identitas warga.'
 })
 try{
- if(!token||!(session()?.expiresAt>Date.now()))throw Error('Masuk dengan akun Google yang terdaftar di SID Harapan Jaya.')
+ if(!token||!(session()?.expiresAt>Date.now()))throw Error('Masuk dengan akun Google terdaftar untuk membuka SID.')
  vault=await call('register')
  if(token.startsWith('hj-view-')&&!vault.readOnly)throw Error('Akses Pemdes tidak valid.')
  if(vault.readOnly)document.body.classList.add('viewer')
@@ -814,4 +814,13 @@ try{
  setInterval(()=>{if(session()?.token!==token||!(session()?.expiresAt>Date.now()))lock()},3000)
  window.addEventListener('pagehide',()=>{$('workspace')?.remove()})
  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
-}catch(e){$('msg').textContent=e.message;$('login').hidden=false}
+ }catch(e){
+ $('state').textContent=token?'Register belum terbuka':'Silakan masuk'
+ $('msg').textContent=e.name==='TimeoutError'?'Server SID belum merespons. Muat ulang untuk mencoba lagi.':e.message
+ $('login').hidden=false
+ if(token){
+  const retry=document.createElement('button')
+  retry.textContent='Coba lagi';retry.onclick=()=>location.reload()
+  $('login').after(retry)
+ }
+}
