@@ -163,4 +163,12 @@ test('Pemdes edits and verifies a single resident with server attribution',async
  assert.equal(new Set(docs.map(v=>v.number)).size,3)
  assert.equal(docs[0].nik,correction.fields.nik)
  assert.equal((await post({...letter,revision:21,person:'40'})).status,422)
+
+ const entry={mode:'resident',kind:'Agenda surat keluar',person:'41',revision:21,fields:{letter:docs[0].id,number:'001/HJ',issued:docs[0].date,office:'Kepala Desa',signer:'Simulasi',to:'Contoh',address:''}}
+ assert.equal((await post({...entry,fields:{...entry.fields,issued:'2099-01-01'}})).status,422)
+ assert.equal((await post(entry)).status,200)
+ assert.equal((await post({...entry,revision:22})).status,422)
+ assert.equal((await post({...entry,revision:22,fields:{...entry.fields,letter:docs[1].id,number:'001 / hj'}})).status,422)
+ assert.equal((await via('support@yayasangambut.org',{...entry,revision:22,fields:{...entry.fields,letter:docs[1].id,number:'002/HJ'}})).status,200)
+ assert.ok(sid.read().data.events.at(-1).ref.endsWith('/0002'))
 })
