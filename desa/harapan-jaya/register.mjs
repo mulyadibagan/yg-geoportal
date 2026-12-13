@@ -95,7 +95,7 @@ function dashboard(){
 function display(content){
  $('records').hidden=false;$('records').innerHTML=content;$('records').scrollIntoView({block:'nearest'})
 }
-$('changes').onclick=()=>display('<h3>Riwayat pencatatan</h3>'+((db.events||[]).slice().reverse().map(x=>'<p>'+esc(x.date)+' · '+esc(x.kind)+' · '+esc(byPerson(x.person)?.nama)+'</p>').join('')||'Belum ada perubahan.'))
+$('changes').onclick=()=>display('<h3>Riwayat pencatatan</h3>'+((db.events||[]).slice().reverse().map(x=>'<p>'+esc(x.date)+' · '+esc(x.kind)+' · '+esc(byPerson(x.person)?.nama)+(x.kind==='Hubungkan KK'?'<br>KK …'+esc(x.last4)+' · Operator ('+esc(x.operatorSource)+') '+esc(x.operator)+' · '+esc(new Date(x.recorded).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'}))+' WIB':'')+'</p>').join('')||'Belum ada perubahan.'))
 $('family').onclick=()=>{
  display('<h3>Daftar keluarga</h3><input id="fq" placeholder="Nama anggota atau nomor KK" autocomplete="off"><div id="fl"></div>')
  const list=()=>{
@@ -131,6 +131,56 @@ $('plots').onclick=async()=>{
  $('parcel').innerHTML='<p>'+esc(r.location)+' · '+esc(r.area)+' m² · '+esc(r.date)+'</p><div class="pair"><div>Posisi di desa'+map(all,[...rings.map(d=>d[0]),r.ring])+'</div><div>Detail bidang'+map(r.ring,[r.ring])+'</div></div>'
  });document.querySelector('[data-plot]').click()
  }catch{display('Peta bidang belum dapat dimuat.')}
+}
+function verifyHousehold(data,person,no){
+ if(!person?.id||person.out||data.people.filter(x=>x.id===person.id).length!==1)throw Error('Periksa status dan identitas penduduk.')
+ if(data.families.some(f=>f.id===person.kk))throw Error('Penduduk sudah terhubung ke KK.')
+ if(!/^\d{16}$/.test(no))throw Error('Masukkan nomor KK 16 digit.')
+ const matches=data.families.filter(f=>String(f.no_kk)===no)
+ if(!matches.length)throw Error('KK tidak ditemukan. Periksa nomor pada dokumen.')
+ const f=matches[0]
+ if(matches.length!==1||!f.id||data.families.filter(x=>x.id===f.id).length!==1)throw Error('Identitas KK tidak unik. Periksa register keluarga.')
+ if(!/^[1-4]$/.test(String(f.dusun))||String(person.dusun)!==String(f.dusun))throw Error('Dusun berbeda atau belum dikenali. Periksa alamat terlebih dahulu.')
+ return f
+}
+function linkHousehold(p){
+ const source=db,el=$('edit')
+ const user=session(),account=[user?.email,user?.user?.email,user?.name,user?.user?.name].find(x=>typeof x==='string'&&x.trim())?.trim()
+ el.hidden=false
+ el.innerHTML='<h3>Hubungkan KK · '+esc(p.nama)+'</h3><p>Cocokkan nama dan alamat dengan dokumen KK.</p><form autocomplete="off">'+input('no','Nomor KK tujuan')+'<button>Periksa KK</button><p role="status"></p><div hidden></div><button type="button">Batal</button></form>'
+ const form=el.querySelector('form'),field=form.elements.no,preview=form.querySelector('div'),msg=form.querySelector('p')
+ form.dataset.linkKk='';field.inputMode='numeric'
+ const clear=()=>{preview.hidden=true;preview.replaceChildren();msg.textContent=''}
+ field.oninput=clear
+ form.querySelector('button[type=button]').onclick=()=>{el.hidden=true;el.replaceChildren()}
+ form.onsubmit=e=>{
+  e.preventDefault();clear()
+  try{
+   const no=field.value.trim(),family=verifyHousehold(source,p,no)
+   const members=source.people.filter(x=>x.kk===family.id)
+   preview.hidden=false
+   preview.innerHTML='<h4>'+esc(names[family.dusun-1])+' · KK …'+no.slice(-4)+'</h4><p>Anggota tercatat ('+members.length+') · '+(members.map(m=>esc(m.nama)).join(', ')||'Belum ada')+'</p>'+(account?'<p>Operator · '+esc(account)+'</p>':input('operator','Nama operator'))+'<label><input type="checkbox"> Saya telah mencocokkan penduduk dan KK dengan dokumen.</label><button type="button">Hubungkan ke KK</button>'
+   preview.querySelector('button').onclick=()=>{
+    try{
+     const operator=account||form.elements.operator.value.trim()
+     if(!operator||!preview.querySelector('[type=checkbox]').checked)throw Error('Lengkapi operator dan konfirmasi pemeriksaan dokumen.')
+     if(db!==source||!token||token!==session()?.token||!(session()?.expiresAt>Date.now())||field.value.trim()!==no||verifyHousehold(db,p,no)!==family)throw Error('Data atau sesi berubah. Buka kembali register.')
+     const date=today()
+     if(date<db.date)throw Error('Periksa tanggal register.')
+     if(!confirm('Hubungkan '+p.nama+' ke KK berakhiran '+no.slice(-4)+'?'))return
+     const next=structuredClone(db)
+     next.people.find(x=>x.id===p.id).kk=family.id
+     next.events??=[]
+     next.events.push({kind:'Hubungkan KK',person:p.id,date,recorded:new Date().toISOString(),operator,operatorSource:account?'sesi':'manual',previousKK:p.kk??null,familyId:family.id,last4:no.slice(-4)})
+     next.date=date
+     dirty=true;show(next,false)
+     $('notice').textContent='Hubungan KK belum tersimpan. Pilih Simpan register terenkripsi.'
+     $('save').scrollIntoView({block:'center'})
+    }catch(err){msg.textContent=err.message}
+   }
+  }catch(err){msg.textContent=err.message}
+ }
+ el.scrollIntoView({block:'center'});field.focus()
 }
 function edit(kind,p){
  const f=byId.get(p?.kk),el=$('edit')
@@ -207,6 +257,7 @@ function show(d,saved){
  page=0;$('departure').value='';$('search').value='';$('missing').checked=false;dashboard();find()
 }
 function find(){
+ if($('edit').querySelector('[data-link-kk]')){$('edit').hidden=true;$('edit').replaceChildren()}
  const departure=$('departure').value
  $('prev').disabled=$('next').disabled=true
  const q=$('search').value.trim().toLowerCase(),area=$('area').value
@@ -219,9 +270,12 @@ function find(){
  for(const p of hits.slice(page*25,page*25+25)){
  const b=document.createElement('button');b.textContent=p.nama+' · '+(names[p.dusun-1]||'Dusun belum dikenali')+' · NIK '+numberText(p.nik)+' · KK '+numberText(byId.get(p.kk)?.no_kk)+(p.out?' · '+p.out.kind:'')
  b.onclick=()=>{
- const f=byId.get(p.kk),el=$('focus');el.hidden=false
+ const f=byId.get(p.kk),el=$('focus');if($('edit').querySelector('[data-link-kk]')){$('edit').hidden=true;$('edit').replaceChildren()}el.hidden=false
  el.innerHTML='<h2>'+esc(p.nama)+'</h2><p>'+(names[p.dusun-1]||'Dusun belum dikenali')+' · RT '+esc(p.rt)+' / RW '+esc(p.rw)+'</p><p>NIK '+esc(numberText(p.nik))+' · KK '+esc(numberText(f?.no_kk))+' · Lahir '+esc(p.tanggal_lahir)+'</p><h3>Anggota keluarga</h3>'+(f?db.people.filter(x=>x.kk===f.id).map(x=>'<p>'+esc(x.nama)+' · '+esc(numberText(x.nik))+'</p>').join(''):'Belum terhubung ke KK.')
 
+ if(!f&&!p.out){
+  const link=document.createElement('button');link.textContent='Hubungkan KK';link.onclick=()=>linkHousehold(p);el.append(link)
+ }
  for(const k of (p.out?['Bidang']:['Perbaikan','Pindah dusun','Pindah keluar','Meninggal','Surat','Bidang'])){
  const btn=document.createElement('button');btn.textContent=k;btn.onclick=()=>edit(k,p);el.append(btn)}
  if(p.out)el.append(document.createTextNode(p.out.kind+' · '+p.out.date))
