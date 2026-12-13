@@ -1,3 +1,4 @@
+import {agendaKind,recordOutgoing} from '../../../desa/harapan-jaya/agenda.mjs'
 import {draft} from '../../../desa/harapan-jaya/surat.mjs'
 import {household,familyKinds} from '../../../desa/harapan-jaya/keluarga.mjs'
 import {mutation,types} from '../../../desa/harapan-jaya/mutasi.mjs'
@@ -9,6 +10,7 @@ function updateResident(data,b){
  const p=data.people.find(x=>x.id===person)
  const adding=['Kelahiran','Datang'].includes(kind)
  valid(adding?!Object.hasOwn(b,'person'):p&&!p.out)
+ if(kind===agendaKind)return recordOutgoing(data,b)
  if(kind==='Surat')return draft(data,b)
  if(familyKinds.includes(kind))return household(data,b)
  if(types.includes(kind))return mutation(data,b)
@@ -82,7 +84,7 @@ export async function registerApi(req,env,auth=staffIdentity,viewer=villageViewe
     delete row.previousFileId;delete row.fileId;delete row.previousReview
    }
   }
-  return reply({...result,staff:!village,readOnly:true,canEditResidents:true,canAddResidents:true,canMutate:true,canManageFamilies:true,canDraft:true})
+  return reply({...result,staff:!village,readOnly:true,canEditResidents:true,canAddResidents:true,canMutate:true,canManageFamilies:true,canDraft:true,canAgenda:true})
  }catch{return reply({},503)}
 }
 export function baseline(sql){
@@ -141,6 +143,7 @@ export class HarapanRegister{
     if(kind==='letters')valid(b.mode==='resident'&&b.kind==='Surat')
     if(kind==='events'){
      valid(!prev&&typeof row.kind==='string')
+     if(row.kind===agendaKind)valid(b.mode==='resident'&&b.kind===agendaKind)
      row.operator=actor;row.recorded=stamp;row.source='sesi'
     }
     if(kind==='people'||kind==='families')valid(/^[1-4]$/.test(String(row.dusun)))
