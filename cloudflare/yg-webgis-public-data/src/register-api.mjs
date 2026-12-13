@@ -1,10 +1,39 @@
+import {change} from '../../../desa/harapan-jaya/services.mjs'
+import {labels} from '../../../desa/harapan-jaya/demografi.mjs'
+function updateResident(data,b){
+ valid(data&&b.mode==='resident'&&Object.keys(b).every(k=>['revision','mode','person','kind','fields'].includes(k)))
+ const {person,kind,fields}=b,date=today()
+ const p=data.people.find(x=>x.id===person)
+ valid(p&&!p.out)
+ if(kind==='Verifikasi penduduk'){
+  valid(!fields&&!p.verifiedAt)
+  const next=structuredClone(data)
+  next.people.find(x=>x.id===person).verifiedAt=new Date().toISOString()
+  next.date=date
+  next.events.push({person,kind,date})
+  return next
+ }
+ valid(kind==='Perbaikan'&&fields)
+ const keys=['nama','nik','lahir','sex','dusun','no','rt','rw',...Object.keys(labels)]
+ valid(Object.keys(fields).length===keys.length&&keys.every(k=>typeof fields[k]==='string'&&fields[k].length<=120))
+ valid(['','1','2'].includes(fields.sex)&&(!p.nik||fields.nik)&&(!p.tanggal_lahir||fields.lahir))
+ valid(data.families.filter(f=>f.no_kk===fields.no).length===1)
+ const next=change(data,{...fields,kind,person,date})
+ const row=next.people.find(x=>x.id===person)
+ for(const k of Object.keys(labels)){
+  valid(!fields[k]||Object.hasOwn(labels[k],fields[k]))
+  row[k]=fields[k]
+ }
+ delete row.verifiedAt
+ return next
+}
 import {parseSid} from '../../../desa/harapan-jaya/sid-parser.mjs'
 const headers={'Access-Control-Allow-Origin':'https://webgisyg.id','Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'Authorization, Content-Type','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}
 const reply=(data,status=200)=>Response.json(data,{status,headers})
 const groups=['people','families','letters','plots','events']
 const valid=ok=>{if(!ok)throw new Error('invalid')}
 const today=()=>new Date(Date.now()+25200000).toISOString().slice(0,10)
-const actor='mulyadi@yayasangambut.org'
+
 async function villageViewer(token){
  try{
   const r=await fetch('https://staff.yayasangambut.org/api/webgis/hj-register',{headers:{Authorization:'Bearer '+token},redirect:'error',signal:AbortSignal.timeout(8000)})
@@ -19,12 +48,12 @@ export async function registerApi(req,env,auth,viewer=villageViewer){
  const token=/^Bearer ((?:yg-google-|hj-view-)\S+)$/i.exec(req.headers.get('Authorization')||'')?.[1]
  if(!token)return reply({},403)
  const readOnly=token.startsWith('hj-view-')
- if(readOnly?(req.method!=='GET'||!await viewer(token)):!await auth(token))return reply({},403)
+ if(readOnly?((req.method==='POST'&&!req.headers.get('content-type')?.startsWith('application/json'))||!await viewer(token)):!await auth(token))return reply({},403)
  if(req.method==='POST'&&(!req.headers.get('content-type')?.startsWith('application/json')||Number(req.headers.get('content-length'))>16000000))return reply({},400)
  try{
   const ns=env.HJ_REGISTER
   const stub=ns.get(ns.idFromName('harapan-jaya'))
-  const response=await stub.fetch('https://sid.internal/register',{method:req.method,body:req.method==='POST'?await req.text():undefined})
+  const response=await stub.fetch('https://sid.internal/'+(readOnly?'pemdes':'register'),{method:req.method,body:req.method==='POST'?await req.text():undefined})
   if(!readOnly||!response.ok)return response
   const result=await response.json()
   if(result.data){
@@ -32,7 +61,7 @@ export async function registerApi(req,env,auth,viewer=villageViewer){
     delete row.previousFileId;delete row.fileId;delete row.previousReview
    }
   }
-  return reply({...result,readOnly:true})
+  return reply({...result,readOnly:true,canEditResidents:true})
  }catch{return reply({},503)}
 }
 export function baseline(sql){
@@ -61,13 +90,15 @@ export class HarapanRegister{
    data[r.kind].push(JSON.parse(r.body))
   return {revision:meta.revision,data}
  }
- commit(b){
+ commit(b,pemdes=false){
+  const actor=pemdes?'Pemdes Harapan Jaya':'mulyadi@yayasangambut.org'
+  if(pemdes&&b.mode!=='resident')return reply({},403)
   const old=this.read()
   if(b.revision!==old.revision)return reply({},409)
   const initial=!old.revision
   if(initial!== (b.mode==='baseline'))return reply({},409)
   let data
-  try{data=initial?baseline(b.sql):b.data}catch{return reply({},422)}
+  try{data=pemdes?updateResident(old.data,b):initial?baseline(b.sql):b.data}catch{return reply({},422)}
   valid(data&&/^\d{4}-\d{2}-\d{2}$/.test(data.date)&&data.date<=today()&&data.date>=(old.data?.date||'2014-01-09')&&new Date(data.date).toISOString().slice(0,10)===data.date)
   const version=old.revision+1,stamp=new Date().toISOString()
   let changed=0
@@ -114,7 +145,7 @@ export class HarapanRegister{
   try{
    if(req.method==='GET')return reply(this.read())
    const b=await req.json()
-   return this.storage.transactionSync(()=>this.commit(b))
+   return this.storage.transactionSync(()=>this.commit(b,new URL(req.url).pathname==='/pemdes'))
   }catch(e){return reply({},e.message==='invalid'||e instanceof SyntaxError?422:500)}
  }
 }
