@@ -205,3 +205,24 @@ test('Worker auth uses manual redirects and rejects redirected or unavailable id
   assert.equal((await get(token)).status,503)
  }
 })
+
+test('facility GPS checks are private, append-only, independent of residents',async()=>{
+ const sid=setup(),env={HJ_REGISTER:{idFromName:x=>x,get:()=>({fetch:(url,opt)=>sid.fetch(new Request(url,opt))})}}
+ const call=(token,b)=>registerApi(new Request('https://test/api/harapan-jaya/fasilitas',{method:b?'POST':'GET',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json','X-Operator':'fake'},body:JSON.stringify(b)}),env,async token=>token==='yg-google-test'?'staff@yayasangambut.org':null,async token=>token==='hj-view-test')
+ const v={id:13,version:0,lat:-0.4591562,lon:102.7655699,accuracy:8,at:Date.now(),result:'Sesuai',note:''}
+ for(const token of ['none','yg-google-invalid','hj-view-invalid']){
+  assert.equal((await call(token)).status,403)
+  assert.equal((await call(token,v)).status,403)
+ }
+ for(const patch of [{accuracy:35},{id:14},{lat:0},{at:1},{operator:'fake'},{result:'Tidak ditemukan'},{lat:-0.46}])assert.equal((await call('hj-view-test',{...v,...patch})).status,422)
+ const saved=await call('hj-view-test',v)
+ assert.equal(saved.status,200)
+ assert.equal((await saved.json()).visit.operator,'Pemdes Harapan Jaya')
+ assert.equal((await call('yg-google-test',v)).status,409)
+ assert.equal((await call('yg-google-test',{...v,version:1,lat:-0.46,result:'Usulkan koreksi',note:'Test'})).status,200)
+ const r=await (await call('hj-view-test')).json()
+ assert.equal(r.visits.length,2)
+ assert.equal(r.visits[0].operator,'staff@yayasangambut.org')
+ assert.equal(r.visits[0].site[2],v.lat)
+ assert.equal(sid.read().revision,0)
+})
