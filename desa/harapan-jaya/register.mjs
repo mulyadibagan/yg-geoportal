@@ -165,16 +165,42 @@ $('next').onclick=()=>{page++;find()}
 $('missing').onchange=()=>{page=0;find()}
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=true}})
 
+function reviewFamilies(unlinked){
+ const rows=$('kkRows')
+ rows.replaceChildren()
+ $('kkSummary').textContent='Belum terhubung ke KK · '+unlinked.length+' catatan'
+ $('kkReview').open=false
+ if(!unlinked.length){rows.textContent='Semua catatan terhubung ke KK.';return}
+ const areas=names.map((name,i)=>[String(i+1),name])
+ const unknown=unlinked.filter(p=>!areas.some(([id])=>id===String(p.dusun))).length
+ if(unknown)areas.push(['unknown','Dusun belum dikenali'])
+ for(const [id,name] of areas){
+  const n=id==='unknown'?unknown:unlinked.filter(p=>String(p.dusun)===id).length
+  const button=document.createElement('button'),count=document.createElement('strong')
+  button.type='button';button.disabled=!n;count.textContent=n+' catatan'
+  button.append(name,count)
+  button.onclick=()=>{
+   $('area').value=id;$('missing').checked=true
+   $('search').value=$('departure').value=''
+   page=0;find()
+   $('area').focus({preventScroll:true})
+   $('search').closest('section').scrollIntoView({block:'start'})
+  }
+  rows.append(button)
+ }
+}
 function show(d,saved){
  const {people,families,date}=d
  byId=new Map(families.map(f=>[f.id,f]))
  counts=names.map((n,i)=>[people.filter(r=>+r.dusun===i+1).length,families.filter(r=>+r.dusun===i+1).length])
- const missing=people.filter(p=>!byId.has(p.kk)).length
+ const unlinked=people.filter(p=>!byId.has(p.kk)),missing=unlinked.length
  db=d;$('loaded').hidden=false;$('focus').hidden=true;$('focus').replaceChildren()
  $('heading').textContent='Posisi data · '+date
  $('summary').textContent=people.length+' catatan penduduk · '+families.length+' keluarga · '+missing+' catatan belum terhubung ke KK. Semua status tercakup.'
  $('stats').innerHTML=names.map((n,i)=>'<p>'+n+' · '+counts[i][0]+' penduduk · '+counts[i][1]+' KK</p>').join('')
  $('area').innerHTML='<option value="">Semua dusun</option>'+names.map((n,i)=>'<option value="'+(i+1)+'">'+n+'</option>').join('')
+ if(people.some(p=>!names.some((_,i)=>String(i+1)===String(p.dusun))))$('area').add(new Option('Dusun belum dikenali','unknown'))
+ reviewFamilies(unlinked)
  $('writePass').value='';$('writePass').parentElement.hidden=saved
  $('save').disabled=saved;$('publish').disabled=!saved
  $('notice').textContent=saved?'Register terbuka.':'Pratinjau pada perangkat ini. Periksa tanggal sebelum menyimpan.'
@@ -186,15 +212,15 @@ function find(){
  const q=$('search').value.trim().toLowerCase(),area=$('area').value
  $('focus').hidden=true;$('focus').replaceChildren();$('hits').replaceChildren()
  if(q.length>0&&q.length<3){$('hits').textContent='Masukkan minimal tiga karakter.';return}
- const hits=db.people.filter(p=>(!area||String(p.dusun)===area)&&(!departure||(departure==='none'?!p.out:p.out?.kind===departure))&&(!$('missing').checked||!byId.has(p.kk))&&[p.nama,p.nik,byId.get(p.kk)?.no_kk].some(x=>!q||String(x??'').toLowerCase().includes(q)))
+ const hits=db.people.filter(p=>(!area||(area==='unknown'?!names.some((_,i)=>String(i+1)===String(p.dusun)):String(p.dusun)===area))&&(!departure||(departure==='none'?!p.out:p.out?.kind===departure))&&(!$('missing').checked||!byId.has(p.kk))&&[p.nama,p.nik,byId.get(p.kk)?.no_kk].some(x=>!q||String(x??'').toLowerCase().includes(q)))
  page=Math.max(0,Math.min(page,Math.ceil(hits.length/25)-1))
  $('prev').disabled=page===0;$('next').disabled=(page+1)*25>=hits.length
  $('hits').textContent=hits.length+' hasil · Halaman '+(page+1)+' / '+Math.max(1,Math.ceil(hits.length/25))
  for(const p of hits.slice(page*25,page*25+25)){
- const b=document.createElement('button');b.textContent=p.nama+' · '+names[p.dusun-1]+' · NIK '+numberText(p.nik)+' · KK '+numberText(byId.get(p.kk)?.no_kk)+(p.out?' · '+p.out.kind:'')
+ const b=document.createElement('button');b.textContent=p.nama+' · '+(names[p.dusun-1]||'Dusun belum dikenali')+' · NIK '+numberText(p.nik)+' · KK '+numberText(byId.get(p.kk)?.no_kk)+(p.out?' · '+p.out.kind:'')
  b.onclick=()=>{
  const f=byId.get(p.kk),el=$('focus');el.hidden=false
- el.innerHTML='<h2>'+esc(p.nama)+'</h2><p>'+names[p.dusun-1]+' · RT '+esc(p.rt)+' / RW '+esc(p.rw)+'</p><p>NIK '+esc(numberText(p.nik))+' · KK '+esc(numberText(f?.no_kk))+' · Lahir '+esc(p.tanggal_lahir)+'</p><h3>Anggota keluarga</h3>'+(f?db.people.filter(x=>x.kk===f.id).map(x=>'<p>'+esc(x.nama)+' · '+esc(numberText(x.nik))+'</p>').join(''):'Belum terhubung ke KK.')
+ el.innerHTML='<h2>'+esc(p.nama)+'</h2><p>'+(names[p.dusun-1]||'Dusun belum dikenali')+' · RT '+esc(p.rt)+' / RW '+esc(p.rw)+'</p><p>NIK '+esc(numberText(p.nik))+' · KK '+esc(numberText(f?.no_kk))+' · Lahir '+esc(p.tanggal_lahir)+'</p><h3>Anggota keluarga</h3>'+(f?db.people.filter(x=>x.kk===f.id).map(x=>'<p>'+esc(x.nama)+' · '+esc(numberText(x.nik))+'</p>').join(''):'Belum terhubung ke KK.')
 
  for(const k of (p.out?['Bidang']:['Perbaikan','Pindah dusun','Pindah keluar','Meninggal','Surat','Bidang'])){
  const btn=document.createElement('button');btn.textContent=k;btn.onclick=()=>edit(k,p);el.append(btn)}
