@@ -19,17 +19,20 @@ header{top:5px}footer{bottom:22px}header strong{font-size:15px}
 #home,#pick,#base button,#locate{font-size:12px;padding:4px;min-height:32px}
 #panelToggle{bottom:24px}.leaflet-popup-content{max-height:45dvh;overflow:auto}
 }
-</style>
+#network{max-width:260px;padding:5px 0 8px;color:#844500}#retry{margin:4px 0;min-height:36px}</style>
 <div id="map" aria-label="Peta interaktif Harapan Jaya"></div><header><a href="/desa/harapan-jaya/">← Beranda Desa</a><strong>Harapan Jaya</strong>Tempuling · Indragiri Hilir<div id="base" role="group" aria-label="Peta dasar" hidden><button id="sat" aria-pressed="true">Satelit</button><button id="street" aria-pressed="false">Jalan</button></div><button id="locate" hidden><span aria-hidden="true">◎</span> <span data-location-label>Lokasi Saya</span></button></header>
-<button id="panelToggle" hidden aria-label="Sembunyikan panel peta" aria-pressed="false" title="Sembunyikan panel peta">⛶</button><footer><div id="status" role="status" aria-live="polite">Memuat peta desa…</div><div id="tools" hidden><button id="home">Seluruh desa</button><select aria-label="Pilih dusun" id="pick"><option value="">Pilih dusun</option></select></div><details><summary>Legenda &amp; sumber</summary><div id="legend"></div></details></footer>
+<button id="panelToggle" hidden aria-label="Sembunyikan panel peta" aria-pressed="false" title="Sembunyikan panel peta">⛶</button><footer><div id="network" role="status" hidden><span></span> <button id="retry" hidden>Coba lagi</button></div><div id="status" role="status" aria-live="polite">Memuat peta desa…</div><div id="tools" hidden><button id="home">Seluruh desa</button><select aria-label="Pilih dusun" id="pick"><option value="">Pilih dusun</option></select></div><details><summary>Legenda &amp; sumber</summary><div id="legend"></div></details></footer>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="/js/user-location-control.js"></script>
 <script src="/desa/harapan-jaya/planning.js?v=3"></script><script>
 (async()=>{
 const status=document.querySelector('#status'),pick=document.querySelector('#pick');
 try{
-const json=async url=>{const r=await fetch(url,{cache:'no-cache'});if(!r.ok)throw Error(r.status);return r.json()};
-const [village,d,e]=await Promise.all([json('/desa/harapan-jaya/batas-kerja.geojson'),json('/desa/harapan-jaya/layers.json'),json('/desa/harapan-jaya/lingkungan.json?v=khg-yg2')]);
+const json=async url=>{
+ const ctl=new AbortController(),id=setTimeout(()=>ctl.abort(),15000)
+ try{const r=await fetch(url,{cache:'no-cache',signal:ctl.signal});if(!r.ok)throw Error(r.status);return await r.json()}finally{clearTimeout(id)}
+};
+const [village,d]=await Promise.all([json('/desa/harapan-jaya/batas-kerja.geojson'),json('/desa/harapan-jaya/layers.json')]);
 if(!village?.geometry?.coordinates?.length||village.properties?.WADMKC!=='Tempuling'||village.properties.WADMKD!=='Harapan Jaya')throw Error('Batas desa belum tersedia');
 const m=L.map('map',{zoomControl:false,zoomSnap:.25});
 const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'});
@@ -47,6 +50,15 @@ const boundary=L.geoJSON(village,{style:{color:'#663784',weight:3,fill:false}}).
 const overlays={'Batas kerja desa':boundary,'Dusun':areas};
 const fmt=m=>m>=1000?(m/1000).toLocaleString('id-ID',{maximumFractionDigits:2})+' km':Math.round(m)+' m';
 const colors={'Jalan Poros':'#e44e22','Jalan Pemda':'#ff8c29','Jalan Desa':'#ffba42','Lorong':'#ffd482','Belum diklasifikasi':'#c49a72','Sungai':'#068aff','Parit':'#00d6cf','Saluran Sekunder':'#62c5ff'};
+let e=null,labels
+const layers={},legend=document.querySelector('#legend');
+const swatch=c=>'<i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:'+c+'"></i> ';
+const palette={peat:['#f4d498','#eeb149','#b86f3b','#713631'],forest:['#caed92','#00835d','#b481d9','#bfc2c5'],khg:['#18f5f2']};
+const titles={peat:'Gambut · BBSDLP 2019',khg:'KHG · WebGIS YG',forest:'Fungsi kawasan · SK 903'};
+function cls(k,n){return k==='peat'?[50,100,200,300].indexOf(parseInt(n)):k==='forest'?['APL','HP','HPK','Tanpa klasifikasi'].indexOf(n):0}
+function addEnvironment(data){
+ if(!['peat','khg','forest','fac','sawah','roads','water','profiles'].every(k=>Array.isArray(data?.[k]))||data.profiles.length!==4||!data.profiles.every(p=>Array.isArray(p?.[1]))||!data.khg[0]?.[0])throw Error('Data lingkungan belum lengkap')
+ const e=data,overlays={}
 const groups={};
 for(const [key,rows] of [['jalan',e.roads],['sungai',e.water]]){
  rows.forEach(([type,name,length],i)=>{
@@ -54,15 +66,9 @@ for(const [key,rows] of [['jalan',e.roads],['sungai',e.water]]){
  if(!groups[label])groups[label]=L.layerGroup();
  L.geoJSON({type:'MultiLineString',coordinates:d[key][i]},{style:{color:colors[type],weight:type==='Sungai'?4:2.6,dashArray:type==='Belum diklasifikasi'?'5 4':null}}).bindPopup('<b>'+(name||label)+'</b><br>'+type+' · Segmen '+(i+1)+'<br>Panjang garis '+fmt(length)).addTo(groups[label])
  })}
-const layers={},legend=document.querySelector('#legend');
-const swatch=c=>'<i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:'+c+'"></i> ';
-const palette={peat:['#f4d498','#eeb149','#b86f3b','#713631'],forest:['#caed92','#00835d','#b481d9','#bfc2c5'],khg:['#18f5f2']};
-const titles={peat:'Gambut · BBSDLP 2019',khg:'KHG · WebGIS YG',forest:'Fungsi kawasan · SK 903'};
-const labels={peat:['50–<100 cm','100–<200 cm','200–<300 cm','300–<500 cm'],forest:['APL · Areal penggunaan lain','HP · Hutan produksi','HPK · Hutan produksi yang dapat dikonversi','Tanpa klasifikasi'],khg:[e.khg[0][0]]};
-
-function cls(k,n){return k==='peat'?[50,100,200,300].indexOf(parseInt(n)):k==='forest'?['APL','HP','HPK','Tanpa klasifikasi'].indexOf(n):0}
+labels={peat:['50–<100 cm','100–<200 cm','200–<300 cm','300–<500 cm'],forest:['APL · Areal penggunaan lain','HP · Hutan produksi','HPK · Hutan produksi yang dapat dikonversi','Tanpa klasifikasi'],khg:[e.khg[0][0]]};
 for(const k of ['peat','forest','khg']){
- m.createPane(k).style.zIndex={peat:355,forest:360,khg:370}[k];
+ (m.getPane(k)||m.createPane(k)).style.zIndex={peat:355,forest:360,khg:370}[k];
  layers[k]=L.layerGroup(e[k].map(([n,g])=>L.geoJSON(g,{pane:k,interactive:false,style:{color:palette[k][cls(k,n)],fillOpacity:k==='peat'?0.34:k==='forest'?0.14:0.025,weight:k==='khg'?3:1.6,dashArray:k==='khg'?'9 5':k==='forest'?'4 3':null}})));
 }
 
@@ -72,6 +78,9 @@ overlays['Fasilitas · arsip (13)']=fac;
 for(const [label,grp] of Object.entries(groups))overlays[swatch(colors[label]||colors['Belum diklasifikasi'])+label+' ('+grp.getLayers().length+')']=grp;
 const fields=L.layerGroup(e.sawah.map((coordinates,i)=>L.geoJSON({type:'Polygon',coordinates},{style:{color:'#ffffff',weight:2,fillColor:'#adff5b',fillOpacity:.63}}).bindPopup('<b>Sawah terpetakan</b><br>'+['67,08','49,94'][i]+' ha · Peta pemanfaatan lahan desa<br>Luas tanam saat ini belum tersedia.')));
 overlays['Sawah terpetakan']=fields;
+ for(const [title,layer] of Object.entries(overlays))selector.addOverlay(layer,title)
+ if(theme==='sawah')fields.addTo(m)
+}
 const cover=L.tileLayer('https://tiles.globalforestwatch.org/idn_land_cover_2017/latest/dynamic/{z}/{x}/{y}.png',{bounds:boundary.getBounds(),maxNativeZoom:12,maxZoom:19,opacity:.72,attribution:'Global Forest Watch · Indonesia 2017'});
 overlays['Tutupan lahan 2017']=cover;
 cover.on('tileerror',()=>{if(m.hasLayer(cover))status.textContent='Sebagian peta tutupan lahan 2017 tidak dapat dimuat.'});
@@ -89,8 +98,8 @@ status.textContent=fires.getLayers().length+' titik panas · 30 hari hingga '+ne
 }catch{if(m.hasLayer(fires))status.textContent='Data titik panas belum dapat dimuat.'}});
 fires.on('remove',()=>status.textContent='Klik peta untuk melihat keterangan.');
 const apLayer=L.layerGroup();overlays['Pembangunan · APB Desa']=apLayer;
-L.control.layers(null,overlays).addTo(m);
-function keyView(){legend.innerHTML=Object.keys(titles).filter(k=>m.hasLayer(layers[k])).map(k=>'<b>'+titles[k]+'</b>'+labels[k].map((n,i)=>'<div>'+swatch(palette[k][i])+n.replaceAll('<','&lt;')+'</div>').join('')).join('')+'<p>Pilih ikon lapisan di kanan atas untuk menampilkan data tambahan. Klik peta untuk membaca informasi lingkungan meskipun lapisannya disembunyikan. KHG bersumber dari peta Fungsi Ekosistem Gambut yang diolah Yayasan Gambut. Titik merah muda menunjukkan fasilitas terpetakan. Peta ini menunjukkan persebaran wilayah dan tidak menetapkan hak atas tanah.</p>'}
+const selector=L.control.layers(null,overlays).addTo(m);
+function keyView(){legend.innerHTML=Object.keys(titles).filter(k=>e&&m.hasLayer(layers[k])).map(k=>'<b>'+titles[k]+'</b>'+labels[k].map((n,i)=>'<div>'+swatch(palette[k][i])+n.replaceAll('<','&lt;')+'</div>').join('')).join('')+'<p>Pilih ikon lapisan di kanan atas untuk menampilkan data tambahan. Klik peta untuk membaca informasi lingkungan meskipun lapisannya disembunyikan. KHG bersumber dari peta Fungsi Ekosistem Gambut yang diolah Yayasan Gambut. Titik merah muda menunjukkan fasilitas terpetakan. Peta ini menunjukkan persebaran wilayah dan tidak menetapkan hak atas tanah.</p>'}
 m.on('overlayadd overlayremove',keyView);keyView();
 function inside([x,y],r){let yes=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const [a,b]=r[i],[u,v]=r[j];if((b>y)!=(v>y)&&x<(u-a)*(y-b)/(v-b)+a)yes=!yes}return yes}
 function contains(pt,g){return (g.type==='Polygon'?[g.coordinates]:g.coordinates).some(r=>inside(pt,r[0])&&!r.slice(1).some(h=>inside(pt,h)))}
@@ -101,6 +110,7 @@ function inspect(ev){
  const i=d.dusun.findIndex(r=>inside(pt,r[0]));
  let html=i<0?'Harapan Jaya':'<b>Dusun '+names[i]+'</b>';
  for(const k of ['peat','khg','forest']){
+ if(!e)break;
  const found=e[k].find(([n,g])=>contains(pt,g));
  html+='<br>'+titles[k]+'<br><strong style="font-size:14px">'+(found?labels[k][cls(k,found[0])].replaceAll('<','&lt;'):'Tidak terpetakan di titik ini')+'</strong>'}
  L.popup().setLatLng(ev.latlng).setContent(html).openOn(m)
@@ -144,7 +154,7 @@ toggle.onclick=()=>{
 let resizing
 m.on('resize',()=>{clearTimeout(resizing);resizing=setTimeout(()=>{if(!m.getContainer().querySelector('.leaflet-popup')&&m.getZoom()<15)fitSelection()},150)})
 const reset=()=>{legendBox.open=false;pick.value='';m.closePopup();fit(boundary)};
-pick.onchange=()=>{legendBox.open=false;if(pick.value==='')return reset();areas.addTo(m);const l=dusun[+pick.value];fit(l);L.popup({offset:[0,-19]}).setLatLng(centers[+pick.value]).setContent("<b>Dusun "+names[+pick.value]+"</b><br>"+e.profiles[+pick.value][0]+" titik fasilitas terpetakan<br>"+e.profiles[+pick.value][1].join(", ")).openOn(m)};
+pick.onchange=()=>{legendBox.open=false;if(pick.value==='')return reset();areas.addTo(m);const l=dusun[+pick.value];fit(l);L.popup({offset:[0,-19]}).setLatLng(centers[+pick.value]).setContent("<b>Dusun "+names[+pick.value]+"</b>"+(e?"<br>"+e.profiles[+pick.value][0]+" titik fasilitas terpetakan<br>"+e.profiles[+pick.value][1].join(", "):"")).openOn(m)};
 document.querySelector('#home').onclick=reset;
 status.textContent='Klik wilayah untuk melihat informasi titik';status.style.marginBottom='7px';document.querySelector('#tools').hidden=false;reset();const locate=document.querySelector('#locate');
 if(window.YGUserLocation){
@@ -163,11 +173,29 @@ if(window.YGUserLocation){
 }
 const theme=new URLSearchParams(location.search).get('tema');if(theme==='usulan')document.body.classList.remove('compactMap');
 if(theme==='usulan'&&window.initHJPlan)placingPlan=window.initHJPlan({m,d,village,contains,inside,status,fit,boundary});
-if(theme==='sawah')fields.addTo(m);
+const notice=document.querySelector('#network'),retry=document.querySelector('#retry')
+async function loadExtra(){
+ notice.hidden=false;retry.hidden=true
+ notice.querySelector('span').textContent='Memuat lapisan tambahan…'
+ try{
+  const data=await json('/desa/harapan-jaya/lingkungan.json?v=khg-yg2')
+  addEnvironment(data);e=data;keyView();notice.hidden=true
+  if(pick.value!==''&&m.getContainer().querySelector('.leaflet-popup'))pick.onchange()
+ }catch{
+  notice.querySelector('span').textContent='Lapisan tambahan belum tersedia. Batas desa dan dusun tetap aktif.'
+  retry.hidden=false
+ }
+}
+retry.onclick=loadExtra
+loadExtra()
 if(theme==='tutupan')cover.addTo(m);
 if(theme==='karhutla')fires.addTo(m);
 const requested=new URLSearchParams(location.search).get('dusun');if(names.includes(requested)){pick.value=String(names.indexOf(requested));pick.onchange()}
 import('../apb.mjs').then(()=>window.dispatchEvent(new CustomEvent('hj-apb-map',{detail:{m,layer:apLayer,status,pick}}))).catch(()=>{if(theme==='apb')status.textContent='Peta anggaran belum dapat dimuat.'})
-}catch(e){status.textContent='Peta belum dapat dimuat. Coba muat ulang halaman.';console.error(e)}
+ }catch(e){
+ status.textContent='Peta dasar atau batas wilayah belum dapat dimuat. Periksa koneksi.'
+ const retry=document.querySelector('#retry');retry.parentElement.hidden=false;retry.hidden=false;retry.onclick=()=>location.reload()
+ console.error(e)
+}
 })();
 </script></html>
