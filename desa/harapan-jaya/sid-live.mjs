@@ -1,0 +1,476 @@
+import {today,change,polygon} from './services.mjs'
+import {parseSid} from './sid-parser.mjs'
+const $=id=>document.getElementById(id),base='https://webgis-api.yayasangambut.org/api/harapan-jaya/'
+const names=['Suka Jadi','Tunas Baru','Sumber Harum','Sungai Makam']
+const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const numberText=x=>x||'Belum tercatat'
+function session(){try{return JSON.parse(localStorage.getItem('ygEditorSessionV1')||sessionStorage.getItem('ygEditorSessionV1'))}catch{return null}}
+let vault,stats,db,byId,counts,token=session()?.token,timer
+const lock=(event)=>{if(event?.type==='click'&&dirty&&!confirm('Kunci register dan abaikan perubahan yang belum disimpan?'))return;dirty=false;db=null;byId=null;token=null;$('workspace')?.remove();$('paper').replaceChildren();location.replace('./#penduduk')}
+$('lock').onclick=lock
+if(window.top!==window.self)throw Error()
+async function call(route,body){
+ const r=await fetch(base+route,{method:body?'POST':'GET',redirect:'error',cache:'no-store',credentials:'omit',headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined})
+ if(!r.ok)throw Error(({403:'Masuk dengan akun Google Mulyadi di Yayasan Gambut untuk membuka register.',409:'Register berubah. Buka kembali sebelum menyimpan.',422:'Periksa data, identitas dan hubungan keluarga. Perubahan belum disimpan.'})[r.status]||'Layanan tidak tersedia.')
+ return r.json()
+}
+const opts=a=>a.map(v=>'<option>'+esc(v)+'</option>').join('')
+const input=(n,t,v='',type='text')=>'<label>'+t+'<input autocomplete="off" name="'+n+'" type="'+type+'" maxlength="120" value="'+esc(v).replaceAll('"','&quot;')+'"></label>'
+let layers,dirty=false,page=0
+const byPerson=id=>db.people.find(p=>p.id===id)
+async function loadSummary(){
+ try{
+ const [a,b,c]=await Promise.all(['apb','musrenbang','statistik'].map(k=>fetch(base+k,{cache:'no-store'}).then(r=>r.json())))
+ const report=a.reports[0],sum=report?.rows.reduce((s,r)=>s+r.budget,0),real=report?.rows.every(r=>r.spent!=null)?report.rows.reduce((s,r)=>s+r.spent,0):null
+ $('overview').innerHTML='<a href="./#keuangan">Belanja kegiatan · '+esc(report?.period||'Belum ada laporan')+'</a><p>'+(report?'Pagu Rp'+sum.toLocaleString('id-ID')+' · Realisasi '+(real==null?'belum lengkap':'Rp'+real.toLocaleString('id-ID')):'Menunggu laporan APB Desa')+'</p><a href="./#musrenbang">'+b.rows.length+' usulan publik</a> · <a href="./#tma">Muka air</a> · <a href="./#karhutla">Karhutla</a><p>Rekap publik · '+esc(c.data?.date||'Arsip 9 Januari 2014')+'</p>'
+ }catch{$('overview').textContent='Ringkasan pembangunan belum dapat dimuat.'}
+}
+function dashboard(){
+ page=0
+ $('edit').hidden=true;$('edit').replaceChildren()
+ $('records').innerHTML=''
+ const events=db.events||[],plots=db.plots||[],letters=db.letters||[]
+ $('totals').textContent=db.people.filter(p=>!p.out).length+' catatan tanpa mutasi keluar baru · '+db.people.filter(p=>p.out).length+' keluar atau meninggal · '+letters.length+' draf surat · '+plots.length+' bidang'
+ $('family').textContent='Keluarga ('+db.families.length+')'
+ $('changes').textContent='Riwayat ('+events.length+')'
+ $('letters').textContent='Surat ('+letters.length+')'
+ $('plots').textContent='Tanah ('+plots.length+')'
+ $('records').hidden=true
+}
+function display(content){
+ $('records').hidden=false;$('records').innerHTML=content;$('records').scrollIntoView({block:'nearest'})
+}
+$('changes').onclick=()=>display('<h3>Riwayat pencatatan</h3>'+((db.events||[]).slice().reverse().map(x=>'<p>'+esc(x.date)+' · '+esc(x.kind)+' · '+(x.kind==='Perbaikan tautan KK'?esc(x.ref)+' · '+esc(x.reason)+' · '+esc(x.operator)+' ('+esc(x.source)+') · '+esc(new Date(x.recorded).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta'}))+' WIB<br>'+esc(reviewStates[x.previousReview?.result]||reviewStates.pending)+' → Belum diperiksa':x.kind==='Pemeriksaan arsip KK'?esc(x.ref)+' · '+esc(reviewStates[x.result])+' · '+esc(x.operator)+' ('+esc(x.source)+')':x.kind==='Referensi arsip KK'?esc(x.ref)+' · '+esc(x.operator):esc(byPerson(x.person)?.nama))+(x.kind==='Hubungkan KK'?'<br>KK …'+esc(x.last4)+' · Operator ('+esc(x.operatorSource)+') '+esc(x.operator)+' · '+esc(new Date(x.recorded).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'}))+' WIB':'')+'</p>').join('')||'Belum ada perubahan.'))
+$('family').onclick=()=>{
+ const members=new Map()
+ for(const person of db.people){
+  if(!members.has(person.kk))members.set(person.kk,[])
+  members.get(person.kk).push(person)
+ }
+ const rows=db.families.map((f,index)=>({
+  f,index,area:names.findIndex((_,i)=>String(i+1)===String(f.dusun)),
+  linked:!!f.kkArchives?.some(d=>/^[\w-]{10,200}$/.test(d.fileId||''))
+ }))
+ const areas=names.map((name,i)=>[i,name])
+ if(rows.some(r=>r.area===-1))areas.push([-1,'Dusun belum dikenali'])
+ const docs=db.families.flatMap(f=>f.kkArchives||[])
+ const status=d=>d.review?.result||'pending'
+ const summary=items=>{
+  const n=items.filter(r=>r.linked).length
+  return n+' dari '+items.length+' KK punya referensi · '+(items.length-n)+' belum'
+ }
+ display('<h3>Referensi arsip KK</h3><p><strong>'+summary(rows)+'</strong></p>'+
+ '<p>Pemeriksaan manual per dokumen · '+Object.entries(reviewStates).map(([k,label])=>label+' '+docs.filter(d=>status(d)===k).length).join(' · ')+'</p>'+
+ '<details><summary>Rekap per dusun</summary><p>Setiap keluarga dihitung sekali meskipun memiliki beberapa versi. Status ini tidak memeriksa isi atau izin file di Drive.</p>'+
+ areas.map(([id,name])=>{
+  const group=rows.filter(r=>r.area===id)
+  return '<div><strong>'+esc(name)+'</strong><br>'+summary(group)+(group.some(r=>!r.linked)?'<br><button type="button" data-missing-kk="'+id+'">Lihat yang belum · '+esc(name)+'</button>':'')+'</div>'
+ }).join('')+'</details><h3>Daftar keluarga</h3>'+
+ '<label>Dusun <select id="fArea"><option value="">Semua dusun</option>'+areas.map(([id,name])=>'<option value="'+id+'">'+esc(name)+'</option>').join('')+'</select></label>'+
+ '<label>Referensi Drive <select id="fState"><option value="">Semua KK</option><option value="missing">Belum ada referensi</option><option value="linked">Sudah ada referensi</option>'+Object.entries(reviewStates).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')+'</select></label>'+
+ '<label>Nama, nomor KK atau kode arsip <input id="fq" autocomplete="off"></label><button type="button" id="fClear">Atur ulang</button><p role="status" id="fCount"></p><div id="fl"></div>')
+ const list=()=>{
+ const v=$('fq').value.trim().toLowerCase(),area=$('fArea').value,state=$('fState').value
+ let count=0
+ $('fl').innerHTML=rows.map(({f,index,area:id,linked})=>{
+ if(area!==''&&String(id)!==area)return ''
+ if(state==='linked'&&!linked||state==='missing'&&linked)return ''
+ if(Object.hasOwn(reviewStates,state)&&!f.kkArchives?.some(d=>status(d)===state))return ''
+ const a=members.get(f.id)||[]
+ if(v&&!String(f.no_kk||'').includes(v)&&!f.kkArchives?.some(d=>d.ref.toLowerCase().includes(v))&&!a.some(x=>x.nama.toLowerCase().includes(v)))return ''
+ count++
+ return '<details><summary>'+esc(numberText(f.no_kk))+' · '+(names[id]||'Dusun belum dikenali')+' · '+a.length+' anggota · '+(linked?'Ada referensi':'Belum ada referensi')+'</summary>'+a.map(p=>'<p>'+esc(p.nama)+' · '+esc(p.out?.kind||numberText(p.nik))+'</p>').join('')+archiveList(f,index)+'<button type="button" data-archive="'+index+'">Catat referensi arsip</button></details>'
+ }).join('')||'Tidak ada hasil.'
+ $('fl').querySelectorAll('[data-review]').forEach(b=>b.onclick=()=>{
+  const f=db.families[+b.dataset.review]
+  reviewArchive(f,f.kkArchives[+b.dataset.doc])
+ })
+ $('fl').querySelectorAll('[data-archive]').forEach(b=>b.onclick=()=>archiveForm(db.families[+b.dataset.archive]))
+ $('fCount').textContent=count+' keluarga'
+ }
+ const filter=(area,state)=>{
+  $('fq').value='';$('fArea').value=area;$('fState').value=state;list()
+  $('fState').focus();$('fArea').scrollIntoView({block:'center'})
+ }
+ $('records').querySelectorAll('[data-missing-kk]').forEach(b=>b.onclick=()=>filter(b.dataset.missingKk,'missing'))
+ $('fClear').onclick=()=>filter('','')
+ $('fq').oninput=$('fArea').onchange=$('fState').onchange=list;list()
+}
+$('letters').onclick=()=>{
+ display('<h3>Draf surat</h3>'+((db.letters||[]).map((v,i)=>'<button data-letter="'+i+'">'+esc(v.number)+' · '+esc(v.nama)+'</button> ').join('')||'Pilih warga untuk menyusun surat.'))
+ document.querySelectorAll('[data-letter]').forEach(b=>b.onclick=()=>{
+ const v=db.letters[b.dataset.letter]
+ $('paper').innerHTML='<h2>PEMERINTAH DESA HARAPAN JAYA</h2><p>Kecamatan Tempuling, Kabupaten Indragiri Hilir</p><hr><h3>DRAF · '+esc(v.type)+'</h3><p>Nomor draf '+esc(v.number)+'</p><p>Nama　'+esc(v.nama)+'</p><p>Dusun　'+names[v.dusun-1]+'</p><p>Keperluan　'+esc(v.purpose)+'</p><p>Harapan Jaya, '+esc(v.date)+'</p><small>Bahan pemeriksaan Pemdes. Belum disahkan.</small>'
+ $('paper').hidden=false;window.print();$('paper').hidden=true;$('paper').replaceChildren()
+ })
+}
+async function geodata(){return layers??=(await (await fetch('./layers.json')).json()).dusun}
+$('plots').onclick=async()=>{
+ if(!db.plots?.length)return display('Pilih warga untuk menambahkan bidang.')
+ try{
+ const rings=await geodata()
+ display('<h3>Peta bidang internal</h3><small>Sketsa lokasi dari titik yang dicatat. Periksa batas dan hak pada dokumen asli.</small><div id="parcel"></div>'+db.plots.map((p,i)=>'<button data-plot="'+i+'">'+esc(p.number)+' · '+esc(byPerson(p.person)?.nama)+'</button> ').join(''))
+ document.querySelectorAll('[data-plot]').forEach(b=>b.onclick=()=>{
+ const r=db.plots[b.dataset.plot],all=rings.flatMap(d=>d[0])
+ function map(points,shapes){
+ const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]),x=Math.min(...xs),y=Math.max(...ys),scale=Math.min(430/(Math.max(...xs)-x),275/(y-Math.min(...ys)))
+ const project=([a,b])=>[10+(a-x)*scale,10+(y-b)*scale].join(',')
+ return '<svg viewBox="0 0 450 295" width="100%">'+shapes.map((s,i)=>'<polygon stroke="#07554b" fill="'+(i===shapes.length-1?'#e4a137':'#d8eee1')+'" points="'+s.map(project).join(' ')+'"/>').join('')+'<circle fill="#bd5725" r="4" cx="'+project(r.ring[0]).split(',')[0]+'" cy="'+project(r.ring[0]).split(',')[1]+'"/></svg>'
+ }
+ $('parcel').innerHTML='<p>'+esc(r.location)+' · '+esc(r.area)+' m² · '+esc(r.date)+'</p><div class="pair"><div>Posisi di desa'+map(all,[...rings.map(d=>d[0]),r.ring])+'</div><div>Detail bidang'+map(r.ring,[r.ring])+'</div></div>'
+ });document.querySelector('[data-plot]').click()
+ }catch{display('Peta bidang belum dapat dimuat.')}
+}
+function verifyHousehold(data,person,no){
+ if(!person?.id||person.out||data.people.filter(x=>x.id===person.id).length!==1)throw Error('Periksa status dan identitas penduduk.')
+ if(data.families.some(f=>f.id===person.kk))throw Error('Penduduk sudah terhubung ke KK.')
+ if(!/^\d{16}$/.test(no))throw Error('Masukkan nomor KK 16 digit.')
+ const matches=data.families.filter(f=>String(f.no_kk)===no)
+ if(!matches.length)throw Error('KK tidak ditemukan. Periksa nomor pada dokumen.')
+ const f=matches[0]
+ if(matches.length!==1||!f.id||data.families.filter(x=>x.id===f.id).length!==1)throw Error('Identitas KK tidak unik. Periksa register keluarga.')
+ if(!/^[1-4]$/.test(String(f.dusun))||String(person.dusun)!==String(f.dusun))throw Error('Dusun berbeda atau belum dikenali. Periksa alamat terlebih dahulu.')
+ return f
+}
+function operatorName(){
+ const user=session()
+ return [user?.email,user?.user?.email,user?.name,user?.user?.name].find(x=>typeof x==='string'&&x.trim())?.trim()
+}
+function driveId(value){
+ try{
+  const url=new URL(value)
+  if(url.origin!=='https://drive.google.com'||url.username||url.password)return ''
+  const id=url.pathname==='/open'?url.searchParams.get('id'):url.pathname.match(/^\/file\/d\/([\w-]+)(?:\/view|\/preview)?\/?$/)?.[1]
+  return /^[\w-]{10,200}$/.test(id||'')?id:''
+ }catch{return ''}
+}
+const reviewStates={pending:'Belum diperiksa',verified:'Sesuai dan akses terbatas',access:'File tidak dapat dibuka',unknown:'Izin belum dapat diperiksa',sharing:'Izin perlu diperbaiki',mismatch:'Dokumen tidak sesuai'}
+function correctArchiveLink(f,d){
+ const source=db,account=operatorName(),el=$('edit')
+ el.innerHTML='<h3>Perbaiki tautan · '+esc(d.ref)+'</h3><p>KK …'+esc(String(f.no_kk).slice(-4))+' · Terbit '+esc(d.issued)+'</p><p>Gunakan untuk salinan dokumen yang sama. Jika tanggal terbit berubah, catat arsip baru. File dan izin di Drive tetap seperti semula.</p>'+
+ '<form autocomplete="off"><label>Tautan file Google Drive pengganti<input name="drive" type="url" maxlength="2048" required></label>'+
+ '<label>Alasan<select name="reason" required><option value="">Pilih alasan</option><option>Tautan salah</option><option>File lama tidak tersedia</option><option>Salinan lebih jelas</option></select></label>'+
+ (account?'<p>Operator · '+esc(account)+'</p>':input('operator','Nama operator'))+
+ '<label><input type="checkbox" name="checkedDoc" required> Saya sudah mencocokkan nomor KK, tanggal terbit dan akses terbatas file pengganti.</label><p role="status"></p><button>Ganti tautan</button> <button type="button">Batal</button></form>'
+ const form=el.querySelector('form')
+ form.querySelector('[type=button]').onclick=()=>reviewArchive(f,d)
+ form.onsubmit=e=>{
+  e.preventDefault()
+  const warn=msg=>form.querySelector('[role=status]').textContent=msg
+  const fileId=driveId(form.elements.drive.value.trim()),operator=account||form.elements.operator.value.trim(),reason=form.elements.reason.value
+  if(!fileId)return warn('Gunakan tautan file Google Drive.')
+  if(fileId===d.fileId)return warn('Tautan mengarah ke file yang sama.')
+  if(!reason||!operator||!form.elements.checkedDoc.checked)return warn('Lengkapi alasan, operator dan konfirmasi.')
+  if(db!==source||!token||session()?.token!==token||!(session()?.expiresAt>Date.now()))return warn('Buka kembali register.')
+  if(db.families.some(x=>x.kkArchives?.some(a=>a.fileId===fileId)))return warn('File sudah tercatat pada arsip lain.')
+  if(!confirm('Ganti tautan '+d.ref+' dan kembalikan status ke Belum diperiksa?'))return
+  const next=structuredClone(db)
+  const doc=next.families[db.families.indexOf(f)].kkArchives[f.kkArchives.indexOf(d)]
+  next.events??=[]
+  next.events.push({kind:'Perbaikan tautan KK',date:today(),recorded:new Date().toISOString(),familyId:f.id,ref:d.ref,operator,source:account?'sesi':'manual',reason,previousFileId:d.fileId,fileId,previousReview:d.review||null})
+  doc.fileId=fileId
+  delete doc.review
+  dirty=true;show(next,false)
+  $('notice').textContent='Tautan diperbarui. Simpan perubahan, lalu periksa ulang dokumen.'
+  $('save').scrollIntoView({block:'center'})
+ }
+ el.scrollIntoView({block:'center'})
+}
+function reviewArchive(f,d){
+ const source=db,account=operatorName(),el=$('edit')
+ const link=/^[\w-]{10,200}$/.test(d.fileId||'')?'<a href="https://drive.google.com/file/d/'+d.fileId+'/view" target="_blank" rel="noopener noreferrer">Buka file di Drive ↗</a>':''
+ el.hidden=false
+ el.innerHTML=link+'<h3>Periksa arsip '+esc(d.ref)+'</h3><p>KK …'+esc(String(f.no_kk).slice(-4))+' · Terbit '+esc(d.issued)+'</p><p>Buka PDF di Drive. Cocokkan nomor KK dan tanggal terbit. Periksa akses umum serta daftar orang yang memiliki akses. Jika izin tidak dapat diperiksa, jangan tandai sesuai.</p><form autocomplete="off"><label>Hasil pemeriksaan <select required name="result"><option value="">Pilih hasil</option>'+Object.entries(reviewStates).slice(1).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')+'</select></label>'+(account?'<p>Operator · '+esc(account)+'</p>':input('operator','Nama operator'))+'<p role="status"></p><button>Catat hasil</button> <button type="button">Batal</button></form>'
+ const repair=document.createElement('button')
+ repair.type='button';repair.textContent='Perbaiki tautan';repair.onclick=()=>correctArchiveLink(f,d)
+ el.append(repair)
+ const form=el.querySelector('form')
+ form.querySelector('[type=button]').onclick=()=>{el.hidden=true;el.replaceChildren()}
+ form.onsubmit=e=>{
+  e.preventDefault()
+  const result=form.elements.result.value,operator=account||form.elements.operator.value.trim()
+  const warn=message=>form.querySelector('[role=status]').textContent=message
+  if(!link&&result==='verified')return warn('Referensi file tidak valid.')
+  if(!operator||!Object.hasOwn(reviewStates,result)||result==='pending')return warn('Lengkapi hasil dan operator.')
+  if(source!==db||!token||session()?.token!==token||!(session()?.expiresAt>Date.now()))return warn('Buka kembali register.')
+  if(!confirm('Catat hasil untuk '+d.ref+' · '+reviewStates[result]+'?'))return
+  const next=structuredClone(db),recorded=new Date().toISOString()
+  const review={result,operator,source:account?'sesi':'manual',recorded}
+  next.families[db.families.indexOf(f)].kkArchives[f.kkArchives.indexOf(d)].review=review
+  next.events??=[]
+  next.events.push({...review,kind:'Pemeriksaan arsip KK',date:today(),familyId:f.id,ref:d.ref})
+  dirty=true;show(next,false)
+  $('notice').textContent='Hasil belum tersimpan. Pilih Simpan perubahan.'
+  $('save').scrollIntoView({block:'center'})
+ }
+ el.scrollIntoView({block:'center'})
+}
+function archiveList(f,index){
+ const docs=[...(f.kkArchives||[])].sort((a,b)=>b.issued.localeCompare(a.issued))
+ return '<h4>Referensi arsip KK ('+docs.length+')</h4>'+docs.map(d=>'<p>Terbit '+esc(d.issued)+' · '+esc(d.ref)+'<br>Dicatat oleh '+esc(d.operator)+' ('+esc(d.source)+')'+(/^[\w-]{10,200}$/.test(d.fileId||'')?'<br><a target="_blank" rel="noopener noreferrer" href="https://drive.google.com/file/d/'+d.fileId+'/view">Buka KK di Google Drive ↗</a>':'')+'<br>'+esc(reviewStates[d.review?.result]||reviewStates.pending)+(d.review?' · '+esc(d.review.operator)+' · '+esc(new Date(d.review.recorded).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'}))+' WIB':'')+(index===undefined?'':'<br><button type="button" data-review="'+index+'" data-doc="'+f.kkArchives.indexOf(d)+'">Periksa arsip '+esc(d.ref)+'</button>')+'</p>').join('')
+}
+function archiveForm(f){
+ const source=db,account=operatorName(),el=$('edit')
+ el.hidden=false
+ el.innerHTML='<h3>Referensi arsip · KK …'+esc(String(f.no_kk).slice(-4))+'</h3><p>Gunakan kode penyimpanan internal tanpa NIK, nomor KK atau tautan. Simpan PDF di folder privat Google Drive. Periksa akses file di Drive sebelum menyalin tautan. SID hanya menyimpan referensi.</p><form autocomplete="off">'+input('ref','Kode arsip')+input('issued','Tanggal terbit','','date')+input('drive','Tautan file Google Drive','','url')+(account?'<p>Operator · '+esc(account)+'</p>':input('operator','Nama operator'))+'<label><input name="checkedDoc" type="checkbox"> Saya sudah mencocokkan KK dan tanggal terbit serta memeriksa bahwa akses Drive dibatasi untuk pihak berwenang.</label><p role="status"></p><button>Catat referensi</button> <button type="button">Batal</button></form>'
+ const form=el.querySelector('form')
+ form.elements.drive.maxLength=2048
+ form.querySelector('[type=button]').onclick=()=>{el.hidden=true;el.replaceChildren()}
+ form.onsubmit=async e=>{
+  e.preventDefault()
+  const msg=form.querySelector('p[role=status]'),ref=form.elements.ref.value.trim().toUpperCase(),issued=form.elements.issued.value,operator=account||form.elements.operator.value.trim(),fileId=driveId(form.elements.drive.value.trim())
+  try{
+   if(!/^[A-Z0-9_-]{3,48}$/.test(ref)||/\d{16}/.test(ref))throw Error('Gunakan 3–48 huruf, angka, tanda hubung atau garis bawah tanpa nomor identitas.')
+   if(!issued||issued>today()||!operator||!form.elements.checkedDoc.checked)throw Error('Periksa tanggal terbit, nama operator dan konfirmasi dokumen.')
+   if(!f.id||!/^\d{16}$/.test(String(f.no_kk))||source.families.some(x=>x!==f&&(x.id===f.id||String(x.no_kk)===String(f.no_kk))))throw Error('Periksa identitas keluarga dan nomor KK.')
+   if(!fileId)throw Error('Gunakan tautan file Google Drive, bukan tautan folder.')
+   if(!form.isConnected||db!==source||!token||session()?.token!==token||!(session()?.expiresAt>Date.now()))throw Error('Sesi atau register berubah.')
+   if(db.families.some(x=>x.kkArchives?.some(d=>d.ref===ref||fileId===d.fileId)))throw Error('Kode arsip atau PDF sudah tercatat.')
+   if(!confirm('Catat '+ref+' untuk KK …'+String(f.no_kk).slice(-4)+' terbit '+issued+'?'))return
+   const next=structuredClone(db),target=next.families.find(x=>x.id===f.id),recorded=new Date().toISOString()
+   target.kkArchives??=[]
+   target.kkArchives.push({ref,issued,fileId,operator,source:account?'sesi':'manual',recorded})
+   next.events??=[]
+   next.events.push({kind:'Referensi arsip KK',date:today(),familyId:f.id,operator,ref,recorded})
+   dirty=true;show(next,false)
+   $('notice').textContent='Referensi belum tersimpan. Pilih Simpan perubahan.'
+   $('save').scrollIntoView({block:'center'})
+  }catch(err){msg.textContent=err.message}
+ }
+ el.scrollIntoView({block:'center'})
+}
+function linkHousehold(p){
+ const source=db,el=$('edit')
+ const account=operatorName()
+ el.hidden=false
+ el.innerHTML='<h3>Hubungkan KK · '+esc(p.nama)+'</h3><p>Cocokkan nama dan alamat dengan dokumen KK.</p><form autocomplete="off">'+input('no','Nomor KK tujuan')+'<button>Periksa KK</button><p role="status"></p><div hidden></div><button type="button">Batal</button></form>'
+ const form=el.querySelector('form'),field=form.elements.no,preview=form.querySelector('div'),msg=form.querySelector('p')
+ form.dataset.linkKk='';field.inputMode='numeric'
+ const clear=()=>{preview.hidden=true;preview.replaceChildren();msg.textContent=''}
+ field.oninput=clear
+ form.querySelector('button[type=button]').onclick=()=>{el.hidden=true;el.replaceChildren()}
+ form.onsubmit=e=>{
+  e.preventDefault();clear()
+  try{
+   const no=field.value.trim(),family=verifyHousehold(source,p,no)
+   const members=source.people.filter(x=>x.kk===family.id)
+   preview.hidden=false
+   preview.innerHTML='<h4>'+esc(names[family.dusun-1])+' · KK …'+no.slice(-4)+'</h4>'+archiveList(family)+'<p>Anggota tercatat ('+members.length+') · '+(members.map(m=>esc(m.nama)).join(', ')||'Belum ada')+'</p>'+(account?'<p>Operator · '+esc(account)+'</p>':input('operator','Nama operator'))+'<label><input type="checkbox"> Saya telah mencocokkan penduduk dan KK dengan dokumen.</label><button type="button">Hubungkan ke KK</button>'
+   preview.querySelector('button').onclick=()=>{
+    try{
+     const operator=account||form.elements.operator.value.trim()
+     if(!operator||!preview.querySelector('[type=checkbox]').checked)throw Error('Lengkapi operator dan konfirmasi pemeriksaan dokumen.')
+     if(db!==source||!token||token!==session()?.token||!(session()?.expiresAt>Date.now())||field.value.trim()!==no||verifyHousehold(db,p,no)!==family)throw Error('Data atau sesi berubah. Buka kembali register.')
+     const date=today()
+     if(date<db.date)throw Error('Periksa tanggal register.')
+     if(!confirm('Hubungkan '+p.nama+' ke KK berakhiran '+no.slice(-4)+'?'))return
+     const next=structuredClone(db)
+     next.people.find(x=>x.id===p.id).kk=family.id
+     next.events??=[]
+     next.events.push({kind:'Hubungkan KK',person:p.id,date,recorded:new Date().toISOString(),operator,operatorSource:account?'sesi':'manual',previousKK:p.kk??null,familyId:family.id,last4:no.slice(-4)})
+     next.date=date
+     dirty=true;show(next,false)
+     $('notice').textContent='Hubungan KK belum tersimpan. Pilih Simpan perubahan.'
+     $('save').scrollIntoView({block:'center'})
+    }catch(err){msg.textContent=err.message}
+   }
+  }catch(err){msg.textContent=err.message}
+ }
+ el.scrollIntoView({block:'center'});field.focus()
+}
+function edit(kind,p){
+ const f=byId.get(p?.kk),el=$('edit')
+ let body=''
+ if(['Kelahiran','Datang','Pindah dusun','Perbaikan'].includes(kind)){
+ body=input('nama','Nama lengkap',p?.nama)+input('nik','NIK',p?.nik)+input('lahir','Tanggal lahir',p?.tanggal_lahir,'date')+
+ '<label>Jenis kelamin<select name="sex"><option value="">Belum tercatat</option><option value="1">Laki-laki</option><option value="2">Perempuan</option></select></label>'+
+ '<label>Dusun<select name="dusun">'+names.map((n,i)=>'<option value="'+(i+1)+'">'+n+'</option>').join('')+'</select></label>'+
+ input('no','Nomor KK tujuan',f?.no_kk)+input('rt','RT',p?.rt)+input('rw','RW',p?.rw)+'<label><input type="checkbox" name="newKK"> Buat KK jika belum terdaftar</label>'
+ }else if(kind==='Surat')body='<label>Jenis surat<select name="type">'+opts(['Keterangan domisili','Keterangan usaha','Surat pengantar','Surat keterangan'])+'</select></label>'+input('number','Nomor draf')+input('purpose','Keperluan')
+ else if(kind==='Bidang')body=input('number','Nomor surat tanah')+input('area','Luas pada dokumen (m²)')+input('location','Lokasi bidang')+'<label>Batas bidang · satu pasang bujur dan lintang per baris<textarea name="coords" rows="6" placeholder="102.7848, -0.4530"></textarea></label>'
+ el.hidden=false;el.innerHTML='<h3>'+esc(kind)+' · '+esc(p?.nama||'Penduduk baru')+'</h3><form autocomplete="off"><div class="pair">'+input('date','Tanggal pencatatan',today(),'date')+body+'</div><p role="status"></p><button>Catat perubahan</button> <button type="button">Batal</button></form>'
+ const form=el.querySelector('form')
+ if(p&&form.elements.dusun){form.elements.dusun.value=p.dusun;form.elements.sex.value=p.sex}
+ el.querySelector('[type=button]').onclick=()=>{el.hidden=true;el.replaceChildren()}
+ form.onsubmit=async ev=>{
+ ev.preventDefault()
+ try{
+ const v=Object.fromEntries([...new FormData(form)].map(([k,x])=>[k,x.trim()]))
+ if(kind==='Bidang'){v.area=Number(v.area);v.ring=polygon(v.coords,await geodata())}
+ const next=change(db,{...v,kind,person:p?.id})
+ if(p&&['Perbaikan','Pindah dusun'].includes(kind))delete next.people.find(x=>x.id===p.id).verifiedAt
+ if(!confirm('Catat '+kind+' dalam register? Pilih Simpan perubahan setelah memeriksa hasilnya.'))return
+ dirty=true;show(next,false);$('notice').textContent='Perubahan belum tersimpan. Gunakan Simpan perubahan.';$('save').scrollIntoView({block:'center'})
+ }catch(e){el.querySelector('p').textContent=e.message}
+ }
+ el.scrollIntoView({block:'center'})
+}
+$('born').onclick=()=>edit('Kelahiran')
+$('arrival').onclick=()=>edit('Datang')
+$('prev').onclick=()=>{page--;find()}
+$('next').onclick=()=>{page++;find()}
+$('missing').onchange=()=>{page=0;find()}
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=true}})
+
+function reviewFamilies(unlinked){
+ const rows=$('kkRows')
+ rows.replaceChildren()
+ $('kkSummary').textContent='Belum terhubung ke KK · '+unlinked.length+' catatan'
+ $('kkReview').open=false
+ if(!unlinked.length){rows.textContent='Semua catatan terhubung ke KK.';return}
+ const areas=names.map((name,i)=>[String(i+1),name])
+ const unknown=unlinked.filter(p=>!areas.some(([id])=>id===String(p.dusun))).length
+ if(unknown)areas.push(['unknown','Dusun belum dikenali'])
+ for(const [id,name] of areas){
+  const n=id==='unknown'?unknown:unlinked.filter(p=>String(p.dusun)===id).length
+  const button=document.createElement('button'),count=document.createElement('strong')
+  button.type='button';button.disabled=!n;count.textContent=n+' catatan'
+  button.append(name,count)
+  button.onclick=()=>{
+   $('area').value=id;$('missing').checked=true
+   $('search').value=$('checkState').value=$('departure').value=''
+   page=0;find()
+   $('area').focus({preventScroll:true})
+   $('search').closest('section').scrollIntoView({block:'start'})
+  }
+  rows.append(button)
+ }
+}
+function show(d,saved){
+ const {people,families,date}=d
+ byId=new Map(families.map(f=>[f.id,f]))
+ counts=names.map((n,i)=>[people.filter(r=>+r.dusun===i+1).length,families.filter(r=>+r.dusun===i+1).length])
+ const unlinked=people.filter(p=>!byId.has(p.kk)),missing=unlinked.length
+ db=d;$('loaded').hidden=false;$('focus').hidden=true;$('focus').replaceChildren()
+ $('heading').textContent='Posisi data · '+date
+ $('summary').textContent=people.length+' catatan penduduk · '+families.length+' keluarga · '+missing+' catatan belum terhubung ke KK. Semua status tercakup.'
+ $('stats').innerHTML=names.map((n,i)=>'<p>'+n+' · '+counts[i][0]+' penduduk · '+counts[i][1]+' KK</p>').join('')
+ $('area').innerHTML='<option value="">Semua dusun</option>'+names.map((n,i)=>'<option value="'+(i+1)+'">'+n+'</option>').join('')
+ if(people.some(p=>!names.some((_,i)=>String(i+1)===String(p.dusun))))$('area').add(new Option('Dusun belum dikenali','unknown'))
+ reviewFamilies(unlinked)
+ const checked=people.filter(p=>p.verifiedAt&&!p.out).length
+ const pending=people.filter(p=>!p.verifiedAt&&!p.out).length
+ $('state').textContent=saved?'Register desa · revisi '+vault.revision:'Perubahan belum disimpan'
+ $('metrics').innerHTML=[['Catatan penduduk',people.length],['Kartu keluarga',families.length],['Terverifikasi',checked],['Belum diverifikasi',pending]].map(([k,v])=>'<div>'+k+'<b>'+v.toLocaleString('id-ID')+'</b></div>').join('')
+ $('baselineNote').textContent='Data awal 9 Januari 2014 · '+people.filter(p=>p.out).length+' mutasi keluar atau meninggal. Verifikasi dihitung untuk warga tanpa mutasi keluar.'
+ $('save').disabled=saved;$('publish').disabled=!saved||pending>0||people.some(p=>p.out)
+ $('publish').hidden=$('publish').disabled
+ $('checkState').value=''
+ $('notice').textContent=saved?'Register terbuka.':'Periksa hasil, lalu pilih Simpan perubahan.'
+ page=0;$('departure').value='';$('search').value='';$('missing').checked=false;dashboard();find()
+}
+function find(){
+ if($('edit').querySelector('[data-link-kk]')){$('edit').hidden=true;$('edit').replaceChildren()}
+ const departure=$('departure').value
+ $('prev').disabled=$('next').disabled=true
+ const q=$('search').value.trim().toLowerCase(),area=$('area').value
+ $('focus').hidden=true;$('focus').replaceChildren();$('hits').replaceChildren()
+ if(q.length>0&&q.length<3){$('hits').textContent='Masukkan minimal tiga karakter.';return}
+ const hits=db.people.filter(p=>(!$('checkState').value||(!p.out&&!!p.verifiedAt===($('checkState').value==='checked')))&&(!area||(area==='unknown'?!names.some((_,i)=>String(i+1)===String(p.dusun)):String(p.dusun)===area))&&(!departure||(departure==='none'?!p.out:p.out?.kind===departure))&&(!$('missing').checked||!byId.has(p.kk))&&[p.nama,p.nik,byId.get(p.kk)?.no_kk].some(x=>!q||String(x??'').toLowerCase().includes(q)))
+ page=Math.max(0,Math.min(page,Math.ceil(hits.length/25)-1))
+ $('prev').disabled=page===0;$('next').disabled=(page+1)*25>=hits.length
+ $('hits').textContent=hits.length+' hasil · Halaman '+(page+1)+' / '+Math.max(1,Math.ceil(hits.length/25))
+ for(const p of hits.slice(page*25,page*25+25)){
+ const b=document.createElement('button');b.textContent=p.nama+' · '+(names[p.dusun-1]||'Dusun belum dikenali')+' · '+(p.out?p.out.kind:p.verifiedAt?'Terverifikasi':'Belum diverifikasi')
+ b.onclick=()=>{
+ const f=byId.get(p.kk),el=$('focus');if($('edit').querySelector('[data-link-kk]')){$('edit').hidden=true;$('edit').replaceChildren()}el.hidden=false
+ el.innerHTML='<h2>'+esc(p.nama)+'</h2><p>'+(names[p.dusun-1]||'Dusun belum dikenali')+' · RT '+esc(p.rt)+' / RW '+esc(p.rw)+'</p><p>NIK '+esc(numberText(p.nik))+' · KK '+esc(numberText(f?.no_kk))+' · Lahir '+esc(p.tanggal_lahir)+'</p><h3>Anggota keluarga</h3>'+(f?db.people.filter(x=>x.kk===f.id).map(x=>'<p>'+esc(x.nama)+' · '+esc(numberText(x.nik))+'</p>').join(''):'Belum terhubung ke KK.')
+
+ if(!p.out){
+  const verify=document.createElement('button')
+  verify.textContent=p.verifiedAt?'Sudah diverifikasi':'Verifikasi penduduk'
+  verify.disabled=!!p.verifiedAt
+  verify.onclick=()=>{
+   if(!f||!/^\d{16}$/.test(p.nik)||!/^\d{16}$/.test(f.no_kk)||String(p.dusun)!==String(f.dusun)||db.people.filter(x=>x.nik===p.nik).length!==1||db.families.filter(x=>x.no_kk===f.no_kk).length!==1)return alert('Periksa NIK, hubungan KK, duplikasi dan dusun terlebih dahulu.')
+   if(!confirm('Sudah mencocokkan identitas, alamat dan status domisili '+p.nama+' dengan data terkini Pemdes?'))return
+   const next=structuredClone(db)
+   next.people.find(x=>x.id===p.id).verifiedAt=new Date().toISOString()
+   next.date=today();next.events??=[]
+   next.events.push({person:p.id,kind:'Verifikasi penduduk',date:next.date})
+   dirty=true;show(next,false);$('save').scrollIntoView({block:'center'})
+  }
+  el.append(verify)
+ }
+ if(!f&&!p.out){
+  const link=document.createElement('button');link.textContent='Hubungkan KK';link.onclick=()=>linkHousehold(p);el.append(link)
+ }
+ for(const k of (p.out?['Bidang']:['Perbaikan','Pindah dusun','Pindah keluar','Meninggal','Surat','Bidang'])){
+ const btn=document.createElement('button');btn.textContent=k;btn.onclick=()=>edit(k,p);el.append(btn)}
+ if(p.out)el.append(document.createTextNode(p.out.kind+' · '+p.out.date))
+ el.scrollIntoView({block:'nearest'})
+ };$('hits').append(b)
+ }
+}
+$('resetFilters').onclick=()=>{
+ $('search').value=$('area').value=$('checkState').value=$('departure').value=''
+ $('missing').checked=false
+ page=0;find();$('search').focus()
+}
+$('checkState').onchange=$('departure').onchange=$('search').oninput=$('area').onchange=()=>{page=0;find()}
+function action(id,fn){
+ $(id).onclick=async()=>{try{await fn()}catch(e){$('msg').textContent=e.name==='OperationError'?'Frasa sandi tidak sesuai atau data rusak.':e.message;$('msg').scrollIntoView()}}
+}
+// Keep only the three SID tables and whitelisted fields. No SQL is executed.
+function projection(tables){
+ const quote=s=>"'"+String(s).replaceAll('\\','\\\\').replaceAll("'","''")+"'"
+ const key=s=>String.fromCharCode(96)+s+String.fromCharCode(96)
+ return Object.entries(tables).map(([table,rows])=>{
+  const columns=Object.keys(rows[0])
+  return 'INSERT INTO '+key(table)+' ('+columns.map(key).join(',')+') VALUES '+rows.map(row=>'('+columns.map(k=>quote(row[k]??'')).join(',')+')').join(',')+';'
+ }).join('\n')
+}
+function activate(result){
+ vault=result;dirty=false
+ $('file').value='';$('importer').hidden=true
+ show(result.data,true)
+}
+action('preview',async()=>{
+ const file=$('file').files[0]
+ if(!file||file.size>12000000||vault.data)throw Error('Pilih cadangan awal SID 2014.')
+ const tables=parseSid(await file.text())
+ if(tables.tweb_penduduk.length!==1590||tables.tweb_keluarga.length!==427||tables.tweb_dusun.length!==4)throw Error('Jumlah data tidak cocok dengan arsip awal.')
+ if(!confirm('Gunakan 1.590 catatan penduduk dan 427 KK tanggal 9 Januari 2014 sebagai data awal? Belum ada data yang dianggap terverifikasi.'))return
+ $('preview').disabled=true
+ try{activate(await call('register',{mode:'baseline',revision:0,sql:projection(tables)}))}
+ finally{$('preview').disabled=false}
+})
+action('save',async()=>{
+ if(!dirty||!db)return
+ const pending=db
+ $('workspace').inert=true
+ try{
+  const result=await call('register',{revision:vault.revision,data:pending})
+  activate(result)
+  $('notice').textContent='Tersimpan di database desa · revisi '+result.revision
+  $('msg').textContent='Perubahan tersimpan.'
+ }finally{$('workspace').inert=false}
+})
+action('publish',async()=>{
+ 
+ if(dirty||db.people.some(p=>!p.verifiedAt||p.out))throw Error('Selesaikan verifikasi data terlebih dahulu.')
+ if(!stats)stats=await call('statistik')
+ if(!confirm('Terbitkan hanya tanggal dan jumlah catatan penduduk, komposisi jenis kelamin dan jumlah keluarga per dusun? Pastikan Pemdes telah memeriksa dan mengizinkan rekap ini.'))return
+ if(db.date==='2014-01-09'&&JSON.stringify(counts)!=='[[488,131],[274,74],[368,111],[460,111]]')throw Error('Jumlah tidak cocok dengan arsip 2014.')
+ if(stats.data&&db.date<stats.data.date)throw Error('Rekap yang lebih baru sudah tersedia.')
+ const [a,b,c,d]=counts
+ const sexes=[4,3,2,1].map(n=>[1,2].map(s=>db.people.filter(p=>+p.dusun===n&&+p.sex===s).length))
+ stats=await call('statistik',{revision:stats.revision,date:db.date,counts:[d,c,b,a],sexes,reviewed:true})
+ $('notice').textContent='Rekap diterbitkan tanpa identitas warga.'
+})
+try{
+ if(!token||!(session()?.expiresAt>Date.now()))throw Error('Masuk dengan akun Google Mulyadi di Yayasan Gambut untuk membuka register.')
+ vault=await call('register')
+ $('login').hidden=true;loadSummary();$('workspace').hidden=false;$('msg').textContent='Sesi internal · Terkunci setelah 5 menit tanpa aktivitas.'
+ if(vault.data)activate(vault)
+ else{
+  $('state').textContent='Data awal belum dimuat'
+  $('metrics').innerHTML='<div>Arsip penduduk<b>1.590</b></div><div>Arsip keluarga<b>427</b></div><div>Dusun<b>4</b></div><div>Data awal<b>2014</b></div>'
+  $('archive').href=(await call('sid')).archive
+  $('importer').hidden=false
+ }
+ const reset=()=>{clearTimeout(timer);timer=setTimeout(lock,300000)}
+ reset();for(const ev of ['pointerdown','keydown'])document.addEventListener(ev,reset)
+ setInterval(()=>{if(session()?.token!==token||!(session()?.expiresAt>Date.now()))lock()},3000)
+ window.addEventListener('pagehide',()=>{$('workspace')?.remove()})
+ window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+}catch(e){$('msg').textContent=e.message;$('login').hidden=false}

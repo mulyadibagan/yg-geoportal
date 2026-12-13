@@ -75,10 +75,13 @@ export class HarapanRegister{
     if(kind==='people'&&!initial){
      valid(typeof row.nama==='string'&&row.nama.trim())
      if(row.kk!==prev?.kk)valid(data.families.some(f=>f.id===row.kk&&String(f.dusun)===String(row.dusun)))
-     if(row.verifiedAt!==prev?.verifiedAt){
+     const identityChanged=prev&&['nama','nik','kk','dusun','tanggal_lahir','rt','rw','sex'].some(k=>prev[k]!==row[k])
+     if(row.verifiedAt&&row.verifiedAt!==prev?.verifiedAt){
+      const family=data.families.find(f=>f.id===row.kk)
+      valid(family&&String(family.dusun)===String(row.dusun)&&/^\d{16}$/.test(family.no_kk)&&/^\d{16}$/.test(row.nik)&&data.people.filter(x=>x.nik===row.nik).length===1&&data.families.filter(f=>f.no_kk===family.no_kk).length===1)
       valid(!row.out&&data.events.slice(old.data.events.length).some(e=>e.kind==='Verifikasi penduduk'&&e.person===row.id))
       row.verifiedAt=stamp
-     }
+     }else if(identityChanged||row.out)delete row.verifiedAt
     }
     this.sql.exec('INSERT INTO records VALUES(?,?,?,?)',kind,id,version,JSON.stringify(row))
     changed++
