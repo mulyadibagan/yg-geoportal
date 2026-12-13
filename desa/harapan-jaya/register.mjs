@@ -6,13 +6,58 @@ const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replac
 const numberText=x=>x||'Belum tercatat'
 function session(){try{return JSON.parse(localStorage.getItem('ygEditorSessionV1')||sessionStorage.getItem('ygEditorSessionV1'))}catch{return null}}
 let vault,stats,db,byId,counts,token=session()?.token,timer
-const lock=()=>{dirty=false;db=null;byId=null;token=null;$('workspace')?.remove();$('paper').replaceChildren();location.replace('./#penduduk')}
+const lock=()=>{forget();dirty=false;db=null;byId=null;token=null;$('workspace')?.remove();$('paper').replaceChildren();location.replace('./#penduduk')}
 $('lock').onclick=lock
 if(window.top!==window.self)throw Error()
 async function call(route,body){
  const r=await fetch(base+route,{method:body?'POST':'GET',redirect:'error',cache:'no-store',credentials:'omit',headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined})
  if(!r.ok)throw Error(({403:'Masuk dengan akun Google Mulyadi di Yayasan Gambut untuk membuka register.',409:'Register berubah. Buka kembali sebelum menyimpan.',422:'Data belum memenuhi syarat. Periksa tanggal dan jumlah per dusun.'})[r.status]||'Layanan tidak tersedia.')
  return r.json()
+}
+const memo='hj-register-key'
+function forget(){
+ try{const c=JSON.parse(sessionStorage.getItem(memo));sessionStorage.removeItem(memo);if(c?.id)expireKey(c.id)}catch{}
+}
+async function cacheKey(key){
+ forget()
+ if(!$('remember').checked||!window.indexedDB)return
+ try{
+ const id=crypto.randomUUID()
+ const db=await device()
+ const tx=db.transaction('unlock','readwrite')
+ tx.objectStore('unlock').clear()
+ tx.objectStore('unlock').put(key,id)
+ await new Promise((ok,no)=>{tx.oncomplete=ok;tx.onabort=no})
+ db.close()
+ sessionStorage.setItem(memo,JSON.stringify({id,until:Date.now()+300000,revision:vault.revision,session:await fingerprint()}))
+ setTimeout(()=>expireKey(id),300000)
+ }catch{forget();$('notice').textContent='Buka otomatis tidak tersedia di browser ini.'}
+}
+function device(){return new Promise((ok,no)=>{
+ const r=indexedDB.open('hj-sid-device',1)
+ r.onupgradeneeded=()=>r.result.createObjectStore('unlock')
+ r.onsuccess=()=>ok(r.result);r.onerror=no
+})}
+async function expireKey(id){
+ try{const d=await device();d.transaction('unlock','readwrite').objectStore('unlock').delete(id);d.close()}catch{}
+}
+async function fingerprint(){return b64(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))))}
+async function resume(){
+ try{
+ const c=JSON.parse(sessionStorage.getItem(memo))
+ if(!c)return
+ if(c.until<=Date.now()||c.revision!==vault.revision||c.session!==await fingerprint()){forget();return}
+ const d=await device()
+ const key=await new Promise((ok,no)=>{const r=d.transaction('unlock').objectStore('unlock').get(c.id);r.onsuccess=()=>ok(r.result);r.onerror=no})
+ d.close()
+ const {iv,cipher}=vault.data
+ const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(iv)},key,bytes(cipher))
+ if(c.until<=Date.now()||token!==session()?.token){forget();return}
+ show(JSON.parse(new TextDecoder().decode(raw)),true)
+ $('remember').checked=true
+ $('hits').scrollIntoView({block:'center'})
+ setTimeout(()=>expireKey(c.id),c.until-Date.now())
+ }catch{forget()}
 }
 const b64=a=>{let s='';for(const b of a)s+=String.fromCharCode(b);return btoa(s)}
 const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0))
@@ -167,23 +212,32 @@ action('preview',async()=>{
  for(const a of [people,families])if(new Set(a.map(r=>r.id)).size!==a.length||a.some(r=>!r.id||!names[r.dusun-1]))throw Error('Periksa ID dan nama dusun.')
  if(vault.data)throw Error('Register sudah aktif. Buka register tersimpan untuk memperbarui data.')
  if(dirty&&!confirm('Ganti perubahan yang belum tersimpan?'))return
- dirty=true;show({people,families,date},false);$('loaded').scrollIntoView()
+ dirty=true;show({people,families,date},false);$('hits').scrollIntoView({block:'center'})
 })
+$('file').onchange=()=>{if($('file').files.length)$('preview').click()}
+$('pass').onkeydown=e=>{if(e.key==='Enter'&&vault?.data)$('open').click()}
 action('save',async()=>{
  if(!confirm('Simpan register pada server dalam bentuk terenkripsi?'+(vault.data?' Register sebelumnya akan diganti.':'')))return
  const pass=$('writePass').value
  if(vault.data)await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(vault.data.iv)},await key(bytes(vault.data.salt),pass),bytes(vault.data.cipher))
  else if(pass!==$('pass').value){$('pass').focus();throw Error('Konfirmasi frasa baru dengan mengisi frasa yang sama di kolom pembuka register dan kolom penyimpanan.')}
  const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12))
- const cipher=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await key(salt,pass),new TextEncoder().encode(JSON.stringify(db))))
- await call('sid',{revision:vault.revision,salt:b64(salt),iv:b64(iv),cipher:b64(cipher)})
- dirty=false;location.reload()
+ const secret=await key(salt,pass)
+ const cipher=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},secret,new TextEncoder().encode(JSON.stringify(db))))
+ const data={salt:b64(salt),iv:b64(iv),cipher:b64(cipher)}
+ const result=await call('sid',{revision:vault.revision,...data})
+ vault={...vault,data,revision:result.revision}
+ dirty=false;$('pass').value='';$('importer').hidden=true;$('open').disabled=false
+ $('state').textContent='Register terenkripsi tersedia.'
+ show(db,true);$('notice').textContent='Tersimpan. Register tetap terbuka.'
+ await cacheKey(secret)
 })
 action('open',async()=>{
  if(dirty&&!confirm('Buka versi terakhir dan abaikan perubahan?'))return
  const {iv,salt,cipher}=vault.data
- const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(iv)},await key(bytes(salt)),bytes(cipher))
- $('pass').value='';dirty=false;show(JSON.parse(new TextDecoder().decode(raw)),true);$('loaded').scrollIntoView()
+ const secret=await key(bytes(salt))
+ const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(iv)},secret,bytes(cipher))
+ $('pass').value='';dirty=false;show(JSON.parse(new TextDecoder().decode(raw)),true);$('hits').scrollIntoView({block:'center'});await cacheKey(secret)
 })
 action('publish',async()=>{
  
@@ -204,6 +258,7 @@ try{
  $('state').textContent=vault.data?'Register terenkripsi tersedia.':'Belum ada register tersimpan. Mulai dengan impor arsip.'
  if(!vault.data)$('state').textContent='Aktivasi pertama · Buka arsip melalui langkah di bawah. Untuk menyimpan, masukkan frasa baru yang sama di kedua kolom sandi.'
  $('open').disabled=!vault.data;$('importer').open=!vault.data;$('importer').hidden=!!vault.data
+ if(vault.data)await resume()
  const reset=()=>{clearTimeout(timer);timer=setTimeout(lock,300000)}
  reset();for(const ev of ['pointerdown','keydown'])document.addEventListener(ev,reset)
  setInterval(()=>{if(session()?.token!==token||!(session()?.expiresAt>Date.now()))lock()},3000)
