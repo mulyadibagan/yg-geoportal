@@ -1,4 +1,4 @@
-import layers from '../../../desa/harapan-jaya/layers.json'
+import layers from '../../../desa/harapan-jaya/layers.json' with {type:'json'}
 function inside([x,y],r){let yes=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const [a,b]=r[i],[u,v]=r[j];if((b>y)!=(v>y)&&x<(u-a)*(y-b)/(v-b)+a)yes=!yes}return yes}
 const key='internal/harapan-jaya/musrenbang.json'
 const headers={'Access-Control-Allow-Origin':'https://webgisyg.id','Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'Authorization, Content-Type','Cache-Control':'no-store'}
