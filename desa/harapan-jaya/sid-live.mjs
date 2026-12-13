@@ -117,7 +117,7 @@ function dashboard(){
 function display(content){
  $('records').hidden=false;$('records').innerHTML=content;$('records').scrollIntoView({block:'nearest'})
 }
-$('changes').onclick=()=>display('<h3>Riwayat pencatatan</h3>'+((db.events||[]).slice().reverse().map(x=>'<p>'+esc(x.date)+' · '+esc(x.kind)+(x.operator==='Pemdes Harapan Jaya'?' · Pemdes Harapan Jaya':'')+' · '+(x.kind===archiveKind?'4 dusun · 1.590 catatan':x.kind==='Perbaikan tautan KK'?esc(x.ref)+' · '+esc(x.reason)+' · '+esc(x.operator)+' ('+esc(x.source)+') · '+esc(new Date(x.recorded).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta'}))+' WIB<br>'+esc(reviewStates[x.previousReview?.result]||reviewStates.pending)+' → Belum diperiksa':x.kind==='Pemeriksaan arsip KK'?esc(x.ref)+' · '+esc(reviewStates[x.result])+' · '+esc(x.operator)+' ('+esc(x.source)+')':x.kind==='Referensi arsip KK'?esc(x.ref)+' · '+esc(x.operator):esc(byPerson(x.person)?.nama))+(x.kind==='Hubungkan KK'?'<br>KK …'+esc(x.last4)+' · Operator ('+esc(x.operatorSource)+') '+esc(x.operator)+' · '+esc(new Date(x.recorded).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'}))+' WIB':'')+'</p>').join('')||'Belum ada perubahan.'))
+$('changes').onclick=()=>display('<h3>Riwayat pencatatan</h3>'+((db.events||[]).slice().reverse().map(x=>'<p>'+esc(x.date)+' · '+esc(x.kind)+(x.operator?' · '+esc(x.operator):'')+' · '+(x.kind===archiveKind?'4 dusun · 1.590 catatan':x.kind==='Perbaikan tautan KK'?esc(x.ref)+' · '+esc(x.reason)+' · '+esc(x.operator)+' ('+esc(x.source)+') · '+esc(new Date(x.recorded).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta'}))+' WIB<br>'+esc(reviewStates[x.previousReview?.result]||reviewStates.pending)+' → Belum diperiksa':x.kind==='Pemeriksaan arsip KK'?esc(x.ref)+' · '+esc(reviewStates[x.result])+' · '+esc(x.operator)+' ('+esc(x.source)+')':x.kind==='Referensi arsip KK'?esc(x.ref)+' · '+esc(x.operator):esc(byPerson(x.person)?.nama))+(x.kind==='Hubungkan KK'?'<br>KK …'+esc(x.last4)+' · Operator ('+esc(x.operatorSource)+') '+esc(x.operator)+' · '+esc(new Date(x.recorded).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'}))+' WIB':'')+'</p>').join('')||'Belum ada perubahan.'))
 $('family').onclick=()=>{
  const personIndex=new Map(db.people.map((p,i)=>[p,i]))
  const members=new Map()
@@ -533,7 +533,7 @@ function openResident(p,origin){
   el.append(details)
  }
  const log=document.createElement('details')
- log.innerHTML='<summary>Riwayat warga · '+history.length+'</summary>'+(history.map(x=>'<p>'+esc(x.date)+' · '+esc(x.kind)+(x.operator==='Pemdes Harapan Jaya'?' · Pemdes Harapan Jaya':'')+'</p>').join('')||'<p>Belum ada perubahan tercatat.</p>')
+ log.innerHTML='<summary>Riwayat warga · '+history.length+'</summary>'+(history.map(x=>'<p>'+esc(x.date)+' · '+esc(x.kind)+(x.operator?' · '+esc(x.operator):'')+'</p>').join('')||'<p>Belum ada perubahan tercatat.</p>')
  const back=document.createElement('button')
  back.textContent='Kembali ke daftar'
  back.onclick=()=>{el.hidden=true;el.replaceChildren();const target=origin.isConnected?origin:$('search');target.focus();target.scrollIntoView({block:'center'})}
@@ -631,7 +631,7 @@ try{
  if(vault.readOnly)document.body.classList.add('viewer')
  $('login').hidden=true;loadSummary();$('workspace').hidden=false;$('msg').textContent='Administrator SID · Terkunci setelah 5 menit tanpa aktivitas.'
  if(vault.canAddResidents)document.body.classList.add('residentIntake')
- if(vault.canEditResidents){document.body.classList.add('residentEditor');$('msg').textContent='Pemdes Harapan Jaya · Perbaiki atau verifikasi satu warga, lalu pilih Simpan perubahan.'}
+ if(vault.canEditResidents){document.body.classList.add('residentEditor');$('msg').textContent=(vault.staff?'Staf YG':'Pemdes Harapan Jaya')+' · Perbaiki atau verifikasi satu warga, lalu pilih Simpan perubahan.'}
  else if(vault.readOnly)$('msg').textContent='Pemdes Harapan Jaya · Hanya baca · Terkunci setelah 5 menit tanpa aktivitas.'
  if(vault.data)activate(vault)
  else{
