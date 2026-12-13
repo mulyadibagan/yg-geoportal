@@ -1,0 +1,59 @@
+name: SID synthetic layout
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  layout:
+    if: github.head_ref == 'hj-peta-mobile-1213'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            desa/harapan-jaya
+            js/user-location-control.js
+          sparse-checkout-cone-mode: false
+      - run: |
+          pip install playwright
+          npm install --prefix /tmp/maptest leaflet@1.9.4 --ignore-scripts
+          python -m http.server 8133 --bind 127.0.0.1 >/dev/null 2>&1 &
+          python - <<'PY'
+          import json
+          from playwright.sync_api import sync_playwright
+          origin='http://127.0.0.1:8133'
+          with sync_playwright() as p:
+           b=p.chromium.launch(channel='chrome')
+           for w,h in [(320,568),(390,844),(667,375),(1366,768)]:
+            t=b.new_page(viewport=dict(width=w,height=h),is_mobile=w<800,has_touch=w<800)
+            t.set_default_timeout(5500)
+            def route(r):
+             url=r.request.url
+             if url.startswith(origin):return r.continue_()
+             if url.endswith(('leaflet.js','leaflet.css')):return r.fulfill(path='/tmp/maptest/node_modules/leaflet/dist/'+url.split('/')[-1])
+             r.abort()
+            t.route('**/*',route)
+            t.on('pageerror',lambda e:print('Error',str(e)[:110]))
+            t.goto(origin+'/desa/harapan-jaya/peta/')
+            t.wait_for_selector('#pick')
+            assert t.is_visible('#locate')
+            assert t.locator('#pick option').count()==5
+            assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+            for target in ['#pick','#home','#locate','#panelToggle','footer summary','#sat','#street']:
+             assert t.eval_on_selector(target,"e=>{let r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight&&e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}"),(w,target)
+            t.click('#street')
+            assert t.get_attribute('#street','aria-pressed')=='true'
+            t.click('#sat')
+            t.click('footer summary')
+            assert t.is_visible('#legend')
+            t.click('#home')
+            t.select_option('#pick','2')
+            assert 'Tunas Baru' in t.inner_text('.leaflet-popup')
+            t.click('#home')
+            t.click('#panelToggle')
+            assert not t.is_visible('footer') and not t.is_visible('header')
+            t.click('#panelToggle')
+            assert t.is_visible('footer') and t.is_visible('header')
+            print(w,'passed')
+          PY
