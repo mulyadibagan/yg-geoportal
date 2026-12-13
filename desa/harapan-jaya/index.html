@@ -1,0 +1,32 @@
+<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Harapan Jaya · Portal Desa WebGIS YG</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>body{margin:0;font:15px system-ui;color:#103e35}#map{position:fixed;inset:0;background:#ecf1eb}header,footer{position:fixed;z-index:1000;left:12px;background:#074539;color:white;padding:12px 16px;border-radius:13px;box-shadow:0 3px 15px #1233;max-width:calc(100vw - 108px)}header{top:12px}a{color:inherit}strong{display:block;font-size:20px}footer{bottom:30px;font-size:12px;background:#fffffff5;color:#17493e}button{padding:7px 11px;color:white;background:#07574a;border:0;border-radius:7px;margin-right:8px;cursor:pointer}select{padding:5px;max-width:100%}.leaflet-control-layers{font-size:14px}.leaflet-control-layers-expanded{max-width:44vw}@media(max-width:600px){header{font-size:12px}strong{font-size:17px}footer{left:6px;max-width:calc(100vw - 48px)}select{font-size:12px}}</style>
+<div id="map" aria-label="Peta interaktif Harapan Jaya"></div><header><a href="/desa/">← Portal Desa</a><strong>Harapan Jaya</strong>Tempuling · Indragiri Hilir</header>
+<footer><div id="status">Memuat peta desa…</div><div id="tools" hidden><button id="home">Seluruh desa</button><select aria-label="Pilih dusun" id="pick"><option value="">Pilih dusun</option></select></div></footer>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(async()=>{
+const status=document.querySelector('#status'),pick=document.querySelector('#pick');
+try{
+const json=async url=>{const r=await fetch(url,{cache:'no-cache'});if(!r.ok)throw Error(r.status);return r.json()};
+const [fc,d]=await Promise.all([json('/data/desa_intervensi.geojson'),json('/desa/harapan-jaya/layers.json')]);
+const village=fc.features.find(f=>f.properties.WADMKD==='Harapan Jaya'&&f.properties.WADMKC==='Tempuling');
+if(!village)throw Error('Batas desa belum tersedia');
+const m=L.map('map',{zoomControl:false,zoomSnap:.25});
+const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(m);
+const names=['Sungai Makam','Sumber Harum','Tunas Baru','Sukajadi'];
+const dusun=d.dusun.map((coordinates,i)=>{pick.add(new Option('Dusun '+names[i],i));return L.geoJSON({type:'Polygon',coordinates},{style:{color:'#367859',weight:1.4,fillColor:['#60bc98','#f2bc47','#64bddd','#a9c75a'][i],fillOpacity:.42}}).bindPopup('Dusun '+names[i])});
+const areas=L.featureGroup(dusun).addTo(m);
+const line=(coordinates,color,title)=>L.geoJSON({type:'MultiLineString',coordinates:coordinates.flat()},{style:{color,weight:2.4}}).bindPopup(title).addTo(m);
+const river=line(d.sungai,'#007ac4','Sungai'),road=line(d.jalan,'#ae5214','Jalan');
+const boundary=L.geoJSON(village,{style:{color:'#663784',weight:3,fill:false}}).bindPopup('Batas kerja Desa Harapan Jaya').addTo(m);
+L.control.layers(null,{'Batas kerja desa':boundary,'Dusun':areas,'Jalan':road,'Sungai':river}).addTo(m);
+L.control.zoom({position:'topright'}).addTo(m);
+const fit=l=>m.fitBounds(l.getBounds(),{paddingTopLeft:[22,104],paddingBottomRight:[44,110]});
+const reset=()=>{pick.value='';m.closePopup();fit(boundary)};
+pick.onchange=()=>{if(pick.value==='')return reset();areas.addTo(m);const l=dusun[+pick.value];fit(l);l.openPopup()};
+document.querySelector('#home').onclick=reset;
+status.textContent='Batas kerja · Sumber data desa · 4 dusun';status.style.marginBottom='7px';document.querySelector('#tools').hidden=false;reset();
+}catch(e){status.textContent='Peta belum dapat dimuat. Coba muat ulang halaman.';console.error(e)}
+})();
+</script></html>
