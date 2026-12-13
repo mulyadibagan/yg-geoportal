@@ -1,4 +1,4 @@
-import {labels,titles,summarize,distribution} from './demografi.mjs'
+import {labels,titles,summarize,distribution,ageText} from './demografi.mjs?v=2'
 import {today,change,polygon} from './services.mjs'
 import {parseSid} from './sid-parser.mjs'
 const $=id=>document.getElementById(id),base='https://webgis-api.yayasangambut.org/api/harapan-jaya/'
@@ -29,18 +29,27 @@ async function loadSummary(){
 const archiveKind='Rekap demografi 2014'
 const archiveEvent=()=>db.events?.find(e=>e.kind===archiveKind&&Array.isArray(e.groups))
 function drawDemo(){
- const historic=$('demoSource').value==='archive',area=$('demoArea').value,k=$('demoMetric').value
+ const k=$('demoMetric').value,area=$('demoArea').value
+ const source=$('demoSource')
+ source.options[0].hidden=k!=='age'
+ source.options[0].disabled=k!=='age'
+ if(k!=='age'&&source.value==='auto')source.value='archive'
+ const historic=source.value==='archive',automatic=source.value==='auto'
  const file=archiveEvent()
  $('demoSetup').hidden=!!file||!historic
  const rows=$('demoRows')
  rows.replaceChildren()
  if(historic&&!file){$('demoInfo').textContent='Rekap arsip belum tersedia.';return}
  const date=today()
+ const selected=historic?[]:db.people.filter(p=>!p.out&&(automatic||p.verifiedAt)&&(!area||String(p.dusun)===area))
  const groups=historic?file.groups.filter((_,i)=>!area||String(i+1)===area):
-  [summarize(db.people.filter(p=>!p.out&&p.verifiedAt&&(!area||String(p.dusun)===area)),date)]
+  [summarize(selected,date)]
  const values=distribution(groups,k),total=values.reduce((s,[,n])=>s+n,0)
  const unknown=values.find(([label])=>label==='Belum tercatat')?.[1]||0
- $('demoInfo').textContent=total?(historic?'Arsip 9 Januari 2014':'Terverifikasi · '+date)+' · '+total.toLocaleString('id-ID')+' orang · '+(total-unknown).toLocaleString('id-ID')+' dengan data '+titles[k].toLowerCase()+(k==='age'?' · Umur dihitung pada tanggal laporan.':''):'Belum ada warga terverifikasi untuk pilihan ini.'
+ const dated=new Intl.DateTimeFormat('id-ID',{dateStyle:'long',timeZone:'Asia/Jakarta'}).format(new Date(date+'T00:00:00Z'))
+ $('demoInfo').textContent=automatic?
+ 'Umur per '+dated+' · '+(total-unknown).toLocaleString('id-ID')+' dari '+total.toLocaleString('id-ID')+' catatan memiliki tanggal lahir yang dapat digunakan. '+selected.filter(p=>!p.verifiedAt).length.toLocaleString('id-ID')+' catatan belum diverifikasi. Catatan keluar dan meninggal dikecualikan.':
+ total?(historic?'Arsip 9 Januari 2014':'Terverifikasi · '+date)+' · '+total.toLocaleString('id-ID')+' orang · '+(total-unknown).toLocaleString('id-ID')+' dengan data '+titles[k].toLowerCase()+(k==='age'?' · Umur dihitung pada tanggal laporan.':''):'Belum ada warga terverifikasi untuk pilihan ini.'
  for(const [label,n] of values){
   const line=document.createElement('div'),num=document.createElement('strong'),bar=document.createElement('progress')
   num.textContent=n.toLocaleString('id-ID')+' · '+(100*n/total).toLocaleString('id-ID',{maximumFractionDigits:1})+'%'
@@ -52,7 +61,26 @@ function drawDemo(){
 }
 for(const [k,v] of Object.entries(titles))$('demoMetric').add(new Option(v,k))
 names.forEach((n,i)=>$('demoArea').add(new Option(n,i+1)))
-$('demoArea').onchange=$('demoSource').onchange=$('demoMetric').onchange=drawDemo
+$('demoArea').onchange=$('demoSource').onchange=drawDemo
+$('demoMetric').onchange=()=>{
+ if($('demoMetric').value==='age'&&$('demoSource').value!=='verified')$('demoSource').value='auto'
+ drawDemo()
+}
+let ageDay=today(),ageTimer
+function refreshAge(){
+ const date=today()
+ if(date!==ageDay&&db&&$('workspace')){
+  ageDay=date
+  if($('demoMetric').value==='age')drawDemo()
+  const age=$('residentAge')
+  if(age)age.textContent=ageText(age.dataset.birth,date)
+ }
+ clearTimeout(ageTimer)
+ if($('workspace'))ageTimer=setTimeout(refreshAge,86400000-(Date.now()+25200000)%86400000+100)
+}
+refreshAge()
+window.addEventListener('focus',refreshAge)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshAge()})
 $('demoLoad').onclick=async()=>{
  const file=$('demoFile').files[0],source=db
  if(!file||file.size>30000||dirty||archiveEvent())return alert('Pilih rekap awal setelah menyimpan perubahan lain.')
@@ -462,6 +490,12 @@ function openResident(p,origin){
   '<p>'+esc(names[p.dusun-1]||'Dusun belum dikenali')+' · RT '+esc(p.rt||'—')+' / RW '+esc(p.rw||'—')+'</p>'+
   '<dl class="facts">'+[['NIK',numberText(p.nik)],['Nomor KK',numberText(f?.no_kk)],['Tanggal lahir',p.tanggal_lahir||'Belum tercatat'],['Jenis kelamin',({1:'Laki-laki',2:'Perempuan'})[p.sex]||'Belum tercatat'],...Object.keys(labels).map(k=>[titles[k],labels[k][p[k]]||'Belum tercatat'])].map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+esc(v)+'</dd></div>').join('')+'</dl>'+
   '<h3>Anggota keluarga · '+members.length+'</h3><div id="houseMembers"></div>'
+ const age=document.createElement('div')
+ age.innerHTML='<dt>Umur hari ini · kelompok umur</dt><dd id="residentAge"></dd>'
+ el.querySelector('.facts').append(age)
+ $('residentAge').dataset.birth=p.tanggal_lahir||''
+ $('residentAge').textContent=p.out?'Mutasi keluar atau meninggal':ageText(p.tanggal_lahir,today())
+ if(p.out)$('residentAge').removeAttribute('id')
  if(!f)$('houseMembers').textContent='Belum terhubung ke KK.'
  for(const member of members){
   const btn=document.createElement('button')
