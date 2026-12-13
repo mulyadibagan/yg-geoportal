@@ -190,19 +190,52 @@ function letterBody(v,info={}){
 function agenda(){
  const letters=new Map(db.letters.map((v,i)=>[v.id,{v,i}]))
  const rows=db.events.filter(x=>x.kind===agendaKind).reverse()
- display('<button id="draftList">Daftar draf</button><h3>Buku agenda surat keluar</h3>'+input('query','Cari nomor, nama, tujuan atau penandatangan')+'<label>Bulan surat<input type="month" id="agMonth"></label><p id="agCount"></p><div id="agRows"></div>')
+ display('<button id="draftList">Daftar draf</button><h3>Buku agenda surat keluar</h3>'+input('query','Cari nomor, nama, tujuan atau penandatangan')+'<label>Bulan surat<input type="month" id="agMonth"></label><button id="agReset">Semua surat</button><p id="agCount"></p><div id="agSummary"></div><button id="agTotals">Cetak rekap tanpa nama</button> <button id="agBook">Cetak agenda internal</button><p id="agNote" role="status"></p><div id="agRows"></div>')
  $('draftList').onclick=()=>$('letters').click()
  const q=$('records').querySelector('[name=query]')
+ const monthName=key=>new Date(key+'-01T00:00:00Z').toLocaleDateString('id-ID',{month:'long',year:'numeric',timeZone:'Asia/Jakarta'})
+ $('agReset').onclick=()=>{q.value='';$('agMonth').value='';render()}
  function render(){
   const hits=rows.filter(x=>x.issued.startsWith($('agMonth').value)&&[x.ref,x.number,x.to,x.signer,letters.get(x.letter)?.v.nama,letters.get(x.letter)?.v.type].join(' ').toLowerCase().includes(q.value.toLowerCase().trim()))
   $('agCount').textContent=hits.length+' surat keluar'
+  const months=new Map()
+  for(const x of hits){
+   const key=x.issued.slice(0,7)
+   if(!months.has(key))months.set(key,new Map())
+   const group=months.get(key),type=letters.get(x.letter).v.type
+   group.set(type,(group.get(type)||0)+1)
+  }
+  const summary=[...months.keys()].sort().reverse().map(key=>{
+   const group=months.get(key),total=[...group.values()].reduce((s,n)=>s+n,0)
+   return '<section class="agPeriod"><strong>'+esc(monthName(key))+' · '+total+' surat</strong><dl>'+[...group].sort().map(([type,n])=>'<div><dt>'+esc(type)+'</dt><dd>'+n+'</dd></div>').join('')+'</dl></section>'
+  }).join('')
+  $('agSummary').innerHTML=summary
+  $('agNote').textContent=hits.length?'Cetakan mengikuti filter. Agenda internal memuat nama warga.':''
+  $('agTotals').disabled=$('agBook').disabled=!hits.length
+  function print(internal){
+   if(!hits.length||!token||session()?.token!==token||session().expiresAt<=Date.now())return
+   const safe=value=>esc(String(value??'').replace(/(?:\d[ .-]*){16,}/g,'[disamarkan]'))
+   const period=$('agMonth').value?monthName($('agMonth').value):'Semua bulan'
+   const title=internal?'Buku agenda surat keluar · Internal':'Rekap bulanan surat keluar'
+   const detail=internal?'<table><thead><tr><th>Tanggal dan agenda</th><th>Nomor dan jenis</th><th>Nama dan tujuan</th><th>Penandatangan</th></tr></thead><tbody>'+[...hits].sort((a,b)=>a.issued.localeCompare(b.issued)||a.ref.localeCompare(b.ref)).map(x=>{
+    const v=letters.get(x.letter).v
+    return '<tr><td>'+esc(x.issued)+'<br>'+esc(x.ref)+'</td><td>'+safe(x.number)+'<br>'+esc(v.type)+'</td><td>'+safe(v.nama)+'<br>'+safe(x.to)+'</td><td>'+safe(x.office)+'<br>'+safe(x.signer)+'</td></tr>'
+   }).join('')+'</tbody></table>':summary
+   const paper=$('paper')
+   try{
+    paper.innerHTML='<div class="agPrint"><strong>Desa Harapan Jaya · Kecamatan Tempuling</strong><h2>'+title+'</h2><p>'+esc(period)+(q.value.trim()?' · Hasil pencarian terbatas':'')+' · '+hits.length+' surat</p>'+detail+'<p>Dicetak '+today()+' · Register revisi '+vault.revision+'</p></div>'
+    paper.hidden=false;window.print()
+   }finally{paper.hidden=true;paper.replaceChildren()}
+  }
+  $('agTotals').onclick=()=>print(false)
+  $('agBook').onclick=()=>print(true)
   $('agRows').innerHTML=hits.map(x=>{
    const {v,i}=letters.get(x.letter)
    return '<article><strong>Agenda '+esc(x.ref)+' · '+esc(x.issued)+'</strong><p>'+esc(x.number)+' · '+esc(v.type)+' · '+esc(v.nama)+'</p><p>Tujuan · '+esc(x.to)+'<br>'+esc(x.office)+' · '+esc(x.signer)+'<br>Dicatat oleh '+esc(x.operator)+'</p><button data-show="'+i+'">Lihat draf asal</button></article>'
   }).join('')||'<p>Belum ada surat yang cocok.</p>'
   $('agRows').querySelectorAll('button').forEach(b=>b.onclick=()=>previewLetter(db.letters[b.dataset.show]))
  }
- q.oninput=$('agMonth').onchange=render;render()
+ q.oninput=$('agMonth').oninput=$('agMonth').onchange=render;render()
 }
 function previewLetter(v){
  const entry=db.events.find(x=>x.kind===agendaKind&&x.letter===v.id)
