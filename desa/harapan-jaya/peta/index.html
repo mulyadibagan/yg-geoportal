@@ -5,7 +5,7 @@
 <footer><div id="status" role="status" aria-live="polite">Memuat peta desa…</div><div id="tools" hidden><button id="home">Seluruh desa</button><select aria-label="Pilih dusun" id="pick"><option value="">Pilih dusun</option></select></div><details><summary>Legenda &amp; sumber</summary><div id="legend"></div></details></footer>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="/js/user-location-control.js"></script>
-<script src="/desa/harapan-jaya/planning.js?v=2"></script><script>
+<script src="/desa/harapan-jaya/planning.js?v=3"></script><script>
 (async()=>{
 const status=document.querySelector('#status'),pick=document.querySelector('#pick');
 try{
@@ -70,6 +70,7 @@ L.circleMarker([y,x],{radius:7,color:'white',weight:2,fillColor:'#e44522',fillOp
 status.textContent=fires.getLayers().length+' titik panas · 30 hari hingga '+new Date(data.generatedAt).toLocaleDateString('id-ID',{timeZone:'Asia/Jakarta'});
 }catch{if(m.hasLayer(fires))status.textContent='Data titik panas belum dapat dimuat.'}});
 fires.on('remove',()=>status.textContent='Klik peta untuk melihat keterangan.');
+const apLayer=L.layerGroup();overlays['Pembangunan · APB Desa']=apLayer;
 L.control.layers(null,overlays).addTo(m);
 function keyView(){legend.innerHTML=Object.keys(titles).filter(k=>m.hasLayer(layers[k])).map(k=>'<b>'+titles[k]+'</b>'+labels[k].map((n,i)=>'<div>'+swatch(palette[k][i])+n.replaceAll('<','&lt;')+'</div>').join('')).join('')+'<p>Pilih ikon lapisan di kanan atas untuk menampilkan data tambahan. Klik peta untuk membaca informasi lingkungan meskipun lapisannya disembunyikan. KHG bersumber dari peta Fungsi Ekosistem Gambut yang diolah Yayasan Gambut. Titik merah muda menunjukkan fasilitas terpetakan. Peta ini menunjukkan persebaran wilayah dan tidak menetapkan hak atas tanah.</p>'}
 m.on('overlayadd overlayremove',keyView);keyView();
@@ -129,6 +130,7 @@ if(theme==='sawah')fields.addTo(m);
 if(theme==='tutupan')cover.addTo(m);
 if(theme==='karhutla')fires.addTo(m);
 const requested=new URLSearchParams(location.search).get('dusun');if(names.includes(requested)){pick.value=String(names.indexOf(requested));pick.onchange()}
+import('../apb.mjs').then(()=>window.dispatchEvent(new CustomEvent('hj-apb-map',{detail:{m,layer:apLayer,status,pick}}))).catch(()=>{if(theme==='apb')status.textContent='Peta anggaran belum dapat dimuat.'})
 }catch(e){status.textContent='Peta belum dapat dimuat. Coba muat ulang halaman.';console.error(e)}
 })();
 </script></html>

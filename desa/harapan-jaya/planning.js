@@ -95,7 +95,7 @@ box('musrenbang','Usulan Musrenbang','<article class="pl-summary"><strong>Usulan
 const pub=$('pubStatus')
 sync().then(data=>{
  pub.textContent=data.rows.length?'Diperbarui '+new Date(data.updated).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB · Usulan belum menjadi keputusan anggaran.':'Belum ada usulan yang diterbitkan.'
- if(pub.isConnected)$('pubRows').innerHTML=data.rows.map(r=>'<article>'+brief(r)+'<p><a href="peta/?tema=usulan&publik=1&ref='+encodeURIComponent(r.id)+'">Lihat lokasi →</a></p></article>').join('')
+ if(pub.isConnected)$('pubRows').innerHTML=data.rows.map(r=>'<article>'+brief(r)+'<p><a href="peta/?tema=usulan&publik=1&ref='+encodeURIComponent(r.id)+'">Lihat lokasi →</a> · <a href="?usulan='+encodeURIComponent(r.id)+'#keuangan">Telusuri APB Desa →</a></p></article>').join('')
 }).catch(()=>pub.textContent='Daftar publik belum dapat dimuat. Draf tetap tersedia.')
 function list(){const shown=rows.filter(r=>(!$('vfilter').value||r.dusun===$('vfilter').value)&&(!$('yfilter').value||String(r.year)===$('yfilter').value));$('planCount').textContent=summary(shown);$('planList').innerHTML=shown.map(r=>'<article>'+brief(r)+'<p><a href="peta/?tema=usulan&ref='+encodeURIComponent(r.id)+'">Lihat lokasi dan ubah →</a></p></article>').join('');$('exportPlan').disabled=!shown.length;$('exportPlan').onclick=()=>download(shown)}
 $('vfilter').onchange=$('yfilter').onchange=list;$('printPlan').onclick=()=>window.print();list()
@@ -148,7 +148,7 @@ window.initHJPlan=({m,d,village,contains,inside,status,fit,boundary})=>{
   layer.clearLayers();const rows=published?remote.rows:read();notice.textContent=published?rows.length+' usulan publik':summary(rows)
   rows.forEach(r=>{
    const marker=L.marker([r.xy[1],r.xy[0]],{icon:L.divIcon({html:'<b style="display:block;text-align:center;background:#843974;color:white;border:2px solid white;border-radius:50%;font-size:18px">●</b>',className:'proposal-pin',iconSize:[26,26]})}).addTo(layer)
-   const pop=document.createElement('div');pop.innerHTML=brief(r)+'<br><br>';if(!published){const b=document.createElement('button');b.textContent='Ubah draf';b.onclick=()=>edit(r.xy,r);pop.append(b)}
+   const pop=document.createElement('div');pop.innerHTML=brief(r)+(published?'<p><a href="../?usulan='+encodeURIComponent(r.id)+'#keuangan">Telusuri APB Desa →</a></p>':'<br><br>');if(!published){const b=document.createElement('button');b.textContent='Ubah draf';b.onclick=()=>edit(r.xy,r);pop.append(b)}
    if(remote&&session()?.token){
     const btn=document.createElement('button')
     btn.textContent=published?'Tarik publikasi':'Tinjau dan terbitkan'
