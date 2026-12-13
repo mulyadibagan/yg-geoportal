@@ -83,6 +83,7 @@ function refreshAge(){
  const date=today()
  if(date!==ageDay&&db&&$('workspace')){
   ageDay=date
+  flowRefresh()
   if($('demoMetric').value==='age')drawDemo()
   const age=$('residentAge')
   if(age)age.textContent=ageText(age.dataset.birth,date)
@@ -590,7 +591,55 @@ function reviewFamilies(unlinked){
   rows.append(button)
  }
 }
+const fmt=n=>n.toLocaleString('id-ID')
+const pct=(n,total)=>total?(n/total).toLocaleString('id-ID',{style:'percent',maximumFractionDigits:1}):'—'
+function movementSummary(){
+ const month=$('flowMonth').value
+ const period=month||today().slice(0,7)
+ const kinds=['Kelahiran','Datang','Meninggal','Pindah keluar','Pindah dusun']
+ const totals=new Map()
+ for(const event of db.events||[]){
+  const index=kinds.indexOf(event.kind)
+  if(index<0||!event.date)continue
+  const key=event.date.slice(0,7)
+  if(!totals.has(key))totals.set(key,[0,0,0,0,0])
+  totals.get(key)[index]++
+ }
+ const name=key=>new Date(key+'-01T00:00:00Z').toLocaleDateString('id-ID',{month:'long',year:'numeric',timeZone:'Asia/Jakarta'})
+ const counts=totals.get(period)||[0,0,0,0,0]
+ const delta=counts[0]+counts[1]-counts[2]-counts[3]
+ const signed=n=>(n>0?'+':'')+fmt(n)
+ $('flowTotal').textContent=name(period)+' · '+(totals.has(period)?'Perubahan bersih '+signed(delta)+' jiwa':'Belum ada mutasi tercatat')
+ $('flowKinds').innerHTML=kinds.map((k,i)=>'<div>'+k+'<b>'+fmt(counts[i])+'</b></div>').join('')
+ const series=Array.from({length:6},(_,i)=>{
+  const d=new Date(period+'-01T00:00:00Z')
+  d.setUTCMonth(d.getUTCMonth()-5+i)
+  const key=d.toISOString().slice(0,7),[a,b,c,e]=totals.get(key)||[0,0,0,0]
+  return {key,plus:a+b,minus:c+e}
+ })
+ const max=Math.max(1,...series.flatMap(x=>[x.plus,x.minus]))
+ $('flowChart').innerHTML=series.map(({key,plus,minus})=>'<div><strong>'+name(key)+'</strong><span>Masuk '+fmt(plus)+'</span><progress aria-label="Lahir dan datang '+name(key)+'" max="'+max+'" value="'+plus+'"></progress><span>Keluar '+fmt(minus)+'</span><progress aria-label="Meninggal dan pindah keluar '+name(key)+'" max="'+max+'" value="'+minus+'"></progress></div>').join('')
+}
+function flowRefresh(){
+ const current=today().slice(0,7),el=$('flowMonth')
+ if(!el.value||el.value===el.max)el.value=current
+ el.max=current
+ movementSummary()
+}
+$('flowMonth').onchange=()=>{
+ const el=$('flowMonth')
+ if(!el.value||!el.validity.valid||!/^\d{4}-\d{2}$/.test(el.value))el.value=today().slice(0,7)
+ movementSummary()
+}
+$('flowNow').onclick=()=>{$('flowMonth').value=today().slice(0,7);movementSummary()}
 function villageProgress(people){
+ const active=people.filter(p=>!p.out),doneAll=active.filter(p=>p.verifiedAt).length
+ $('verifiedShare').textContent=fmt(doneAll)+' dari '+fmt(active.length)+' warga aktif terverifikasi · '+pct(doneAll,active.length)
+ $('sexChart').innerHTML=['Laki-laki','Perempuan','Belum tercatat'].map((label,i)=>{
+  const n=active.filter(p=>i===2?![1,2].includes(+p.sex):+p.sex===i+1).length
+  return '<div><span>'+label+'</span><b>'+fmt(n)+' · '+pct(n,active.length)+'</b><progress aria-label="'+label+'" value="'+n+'" max="'+Math.max(1,active.length)+'"></progress></div>'
+ }).join('')
+ flowRefresh()
  const container=$('stats')
  container.replaceChildren()
  names.forEach((name,i)=>{
@@ -600,7 +649,7 @@ function villageProgress(people){
   const card=document.createElement('div')
   card.innerHTML='<strong>'+name+'</strong><small>'+counts[i][0]+' warga aktif · '+counts[i][1]+' KK</small>'+
    '<progress aria-label="Verifikasi '+name+'" value="'+done+'" max="'+Math.max(1,residents.length)+'"></progress>'+
-   '<small>'+done+' dari '+residents.length+' terverifikasi</small>'
+   '<small>'+done+' dari '+residents.length+' terverifikasi · '+pct(done,residents.length)+'</small>'
   const btn=document.createElement('button')
   btn.textContent=remaining?(vault.readOnly&&!vault.canEditResidents?'Lihat ':'Periksa ')+remaining+' warga':'Tidak ada antrean'
   btn.disabled=!remaining
