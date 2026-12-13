@@ -5,7 +5,8 @@ button.onclick=async()=>{
  try{
   button.disabled=true
   const verifier=random(),state=random()
-  sessionStorage.setItem('hjAuth',JSON.stringify({verifier,state,created:Date.now()}))
+  const facility=Number(new URLSearchParams(location.search).get('fasilitas'))
+  sessionStorage.setItem('hjAuth',JSON.stringify({verifier,state,created:Date.now(),facility}))
   const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier)))
   const challenge=btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')
   location.assign(broker+'/auth/hj-register?'+new URLSearchParams({state,challenge}))
@@ -25,6 +26,6 @@ if(code){
   const staff=data.scope==='webgis-staff'&&data.email?.toLowerCase().endsWith('@yayasangambut.org')&&data.sessionToken?.startsWith('yg-google-')
   if(!response.ok||data.ok!==true||!(pemdes||staff)||!(data.expiresAt>Date.now()))throw Error()
   sessionStorage.setItem('hjViewer',JSON.stringify({token:data.sessionToken,expiresAt:data.expiresAt,...(staff?{email:data.email,name:data.name}:{})}))
-  location.replace('./register.html')
+  location.replace(Number.isInteger(pending.facility)&&pending.facility>=1&&pending.facility<=13?'./fasilitas.html?id='+pending.facility:'./register.html')
  }catch{msg.textContent='Sesi tidak dapat dibuka. Masuk kembali dengan akun Google yang terdaftar.';button.disabled=false}
 }

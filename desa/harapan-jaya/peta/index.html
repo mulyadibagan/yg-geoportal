@@ -32,7 +32,7 @@ header{top:5px}footer{bottom:22px}header strong{font-size:15px}
 #resultsHJ button:hover,#resultsHJ button:focus{background:#d5eee1}
 #resultsHJ small{display:block;margin-top:3px}
 @media(max-height:500px){#quickHJ button{min-height:32px}#findHJ[open]{gap:4px;padding:9px}}
-</style>
+.leaflet-popup-content a.checkSite{display:inline-block;background:#07574a;color:white;padding:10px 12px;border-radius:8px;text-decoration:none;margin-top:6px;font-weight:bold}</style>
 <div id="map" aria-label="Peta interaktif Harapan Jaya"></div><header><a href="/desa/harapan-jaya/">← Beranda Desa</a><strong>Harapan Jaya</strong>Tempuling · Indragiri Hilir<div id="base" role="group" aria-label="Peta dasar" hidden><button id="sat" aria-pressed="true">Satelit</button><button id="street" aria-pressed="false">Jalan</button></div><div id="quickHJ"><button id="searchHJ" hidden aria-haspopup="dialog">Cari lokasi</button><button id="locate" hidden><span aria-hidden="true">◎</span> <span data-location-label>Lokasi Saya</span></button></div></header>
 <dialog id="findHJ" aria-labelledby="findTitle"><div><strong id="findTitle">Cari lokasi</strong><button id="closeHJ">Tutup</button></div><input id="queryHJ" type="search" placeholder="Nama lokasi atau dusun" aria-label="Nama lokasi atau dusun" autocomplete="off" autofocus><select id="kindHJ" aria-label="Jenis lokasi"><option value="">Semua jenis</option><option>Dusun</option><option>Fasilitas</option><option>Jalan</option><option>Perairan</option></select><small id="countHJ" role="status"></small><div id="resultsHJ"></div></dialog>
 <button id="panelToggle" hidden aria-label="Sembunyikan panel peta" aria-pressed="false" title="Sembunyikan panel peta">⛶</button><footer><div id="network" role="status" hidden><span></span> <button id="retry" hidden>Coba lagi</button></div><div id="status" role="status" aria-live="polite">Memuat peta desa…</div><div id="tools" hidden><button id="home">Seluruh desa</button><select aria-label="Pilih dusun" id="pick"><option value="">Pilih dusun</option></select></div><details><summary>Legenda &amp; sumber</summary><div id="legend"></div></details></footer>
@@ -87,7 +87,7 @@ for(const k of ['peat','forest','khg']){
 }
 
 for(const k of ['peat','khg','forest'])overlays[titles[k]]=layers[k];
-const fac=L.layerGroup(e.fac.map(([name,x,y])=>L.circleMarker([y,x],{radius:6,color:'#fff',weight:2,fillColor:'#a32457',fillOpacity:1}).bindPopup('<b>'+name+'</b><br>Titik arsip · perlu verifikasi lapangan')));
+const fac=L.layerGroup(e.fac.map(([name,x,y],i)=>L.circleMarker([y,x],{radius:6,color:'#fff',weight:2,fillColor:'#a32457',fillOpacity:1}).bindPopup('<b>'+name+'</b><br>Titik arsip · perlu verifikasi lapangan<br><a class="checkSite" href="../fasilitas.html?id='+(i+1)+'">Verifikasi lapangan</a>')));
 overlays['Fasilitas · arsip (13)']=fac;
 for(const [label,grp] of Object.entries(groups))overlays[swatch(colors[label]||colors['Belum diklasifikasi'])+label+' ('+grp.getLayers().length+')']=grp;
 const fields=L.layerGroup(e.sawah.map((coordinates,i)=>L.geoJSON({type:'Polygon',coordinates},{style:{color:'#ffffff',weight:2,fillColor:'#adff5b',fillOpacity:.63}}).bindPopup('<b>Sawah terpetakan</b><br>'+['67,08','49,94'][i]+' ha · Peta pemanfaatan lahan desa<br>Luas tanam saat ini belum tersedia.')));
@@ -183,7 +183,7 @@ function indexExtras(data){
   const info=(area<0?'Dusun belum terpetakan':'Dusun '+names[area])+' · Titik '+(i+1)
   places.push({title,kind:'Fasilitas',tags:tags[title],info,open(){
    m.setView([y,x],17,{animate:false})
-   highlight(L.circleMarker([y,x],{radius:9,color:'#fff',weight:3,fillColor:'#b51753',fillOpacity:1}),title,info+' · Arsip, perlu verifikasi lapangan')
+   highlight(L.circleMarker([y,x],{radius:9,color:'#fff',weight:3,fillColor:'#b51753',fillOpacity:1}),title,info+' · Arsip, perlu verifikasi lapangan',i+1)
   }})
  })
  for(const [key,rows,category] of [['jalan',data.roads,'Jalan'],['sungai',data.water,'Perairan']]){
@@ -197,10 +197,15 @@ function indexExtras(data){
  }
  if(dialog.open)renderSearch()
 }
-function highlight(layer,title,info){
+function highlight(layer,title,info,siteId){
  foundLayer=layer.addTo(m)
  const text=document.createElement('div')
  text.textContent=title+' · '+info
+ if(siteId){
+  const link=document.createElement('a')
+  link.href='../fasilitas.html?id='+siteId;link.className='checkSite';link.textContent='Verifikasi lapangan'
+  text.append(document.createElement('br'),link)
+ }
  const target=layer.getLayers?layer.getLayers()[0]:layer
  target.bindPopup(text,{autoPanPaddingTopLeft:[12,Math.min(180,m.getSize().y*.28)],autoPanPaddingBottomRight:[20,Math.min(155,m.getSize().y*.25)]}).openPopup()
 }
@@ -248,6 +253,8 @@ async function loadExtra(){
  try{
   const data=await json('/desa/harapan-jaya/lingkungan.json?v=khg-yg2')
   addEnvironment(data);e=data;indexExtras(data);keyView();notice.hidden=true
+  const requestedSite=Number(new URLSearchParams(location.search).get('fasilitas'))
+  if(Number.isInteger(requestedSite)&&requestedSite>0&&requestedSite<=data.fac.length&&pick.value===''&&!foundLayer)places.filter(p=>p.kind==='Fasilitas')[requestedSite-1].open()
   if(pick.value!==''&&selectedPopup?.isOpen())selectedPopup.setContent(popupText(+pick.value))
  }catch{
   notice.querySelector('span').textContent='Lapisan tambahan belum tersedia. Batas desa dan dusun tetap aktif.'
