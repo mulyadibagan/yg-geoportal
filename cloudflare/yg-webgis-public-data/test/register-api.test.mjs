@@ -172,3 +172,22 @@ test('Pemdes edits and verifies a single resident with server attribution',async
  assert.equal((await via('support@yayasangambut.org',{...entry,revision:22,fields:{...entry.fields,letter:docs[1].id,number:'002/HJ'}})).status,200)
  assert.ok(sid.read().data.events.at(-1).ref.endsWith('/0002'))
 })
+
+test('Worker auth uses manual redirects and rejects redirected or unavailable identity services',async t=>{
+ const env={HJ_REGISTER:{idFromName:x=>x,get:()=>({fetch:()=>Response.json({revision:1,data:{events:[]}})})}}
+ const get=token=>registerApi(new Request('https://test/',{headers:{Authorization:'Bearer '+token}}),env)
+ let status=200
+ t.mock.method(globalThis,'fetch',async(url,init)=>{
+  if(init.redirect!=='manual')throw Error('Unsupported redirect mode')
+  const village=url.endsWith('hj-register')
+  return Response.json({ok:true,scope:village?'hj-register':'webgis-staff',role:village?'viewer':'admin',email:'mulyadi@yayasangambut.org',expiresAt:Date.now()+60000},{status})
+ })
+ for(const token of ['yg-google-test','hj-view-test']){
+  status=200
+  assert.equal((await get(token)).status,200)
+  status=302
+  assert.equal((await get(token)).status,403)
+  status=503
+  assert.equal((await get(token)).status,503)
+ }
+})
