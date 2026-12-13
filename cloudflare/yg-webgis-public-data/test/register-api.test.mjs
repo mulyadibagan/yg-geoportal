@@ -50,7 +50,7 @@ test('register restricted before database read',async()=>{
  for(const headers of [{},{Authorization:'Bearer yg-google-example'}])assert.equal((await registerApi(new Request('https://test/',{headers}),{},async()=>false)).status,403)
 })
 
-test('SID desa: scope khusus hanya membaca register',async()=>{
+test('SID desa: akses register dibatasi',async()=>{
  const req=method=>new Request('https://test/',{method,headers:{Authorization:'Bearer hj-view-simulated'}})
  const denied=()=>{throw Error('No staff or write path expected')}
  const env={HJ_REGISTER:{idFromName:x=>x,get:()=>({fetch:()=>Response.json({revision:1,data:{events:[{fileId:'old'}]}})})}}
@@ -61,4 +61,29 @@ test('SID desa: scope khusus hanya membaca register',async()=>{
  const data=await res.json()
  assert.equal(data.readOnly,true)
  assert.equal(data.data.events[0].fileId,undefined)
+})
+
+test('Pemdes edits and verifies a single resident with server attribution',async()=>{
+ const sid=setup()
+ const submit=(url,b)=>sid.fetch(new Request('https://test/'+url,{method:'POST',body:JSON.stringify(b)}))
+ await submit('',{revision:0,mode:'baseline',sql:seed()})
+ const old=sid.read(),no='1234567890123456'
+ old.data.families.find(f=>f.id==='1').no_kk=no
+ old.data.events.push({kind:'KK'})
+ assert.equal((await submit('',old)).status,200)
+ const env={HJ_REGISTER:{idFromName:x=>x,get:()=>({fetch:(url,opt)=>sid.fetch(new Request(url,opt))})}}
+ const post=b=>registerApi(new Request('https://test/',{method:'POST',headers:{Authorization:'Bearer hj-view-test','Content-Type':'application/json'},body:JSON.stringify(b)}),env,()=>false,()=>true)
+ const fields={nama:'Contoh',nik:no,lahir:'2000-01-01',sex:'1',dusun:'1',no,rt:'1',rw:'1',agama:'',pendidikan_terakhir:'',status_kawin:'',usaha:''}
+ const edit={revision:2,mode:'resident',kind:'Perbaikan',person:'40',fields}
+ assert.equal((await post(old)).status,403)
+ assert.equal((await post({...edit,data:{}})).status,422)
+ assert.equal((await post({...edit,kind:'Meninggal'})).status,422)
+ assert.equal((await post(edit)).status,200)
+ assert.equal((await post(edit)).status,409)
+ assert.equal((await post({...edit,revision:3,person:'41'})).status,422)
+ assert.equal((await post({revision:3,mode:'resident',kind:'Verifikasi penduduk',person:'40'})).status,200)
+ assert.ok(sid.read().data.people.find(x=>x.id==='40').verifiedAt)
+ assert.equal(sid.read().data.events.at(-1).operator,'Pemdes Harapan Jaya')
+ assert.equal((await post({...edit,revision:4,fields:{...fields,nama:'Baru'}})).status,200)
+ assert.ok(!sid.read().data.people.find(x=>x.id==='40').verifiedAt)
 })
