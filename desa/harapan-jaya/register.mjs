@@ -199,7 +199,7 @@ action('publish',async()=>{
 try{
  if(!token||!(session()?.expiresAt>Date.now()))throw Error('Masuk dengan akun Google Mulyadi di Yayasan Gambut untuk membuka register.')
  vault=await call('sid');stats=await call('statistik').catch(()=>null)
- loadSummary();$('workspace').hidden=false;$('msg').textContent='Register terkunci otomatis setelah 5 menit tanpa aktivitas.'
+ $('login').hidden=true;loadSummary();$('workspace').hidden=false;$('msg').textContent='Register terkunci otomatis setelah 5 menit tanpa aktivitas.'
  $('archive').href=vault.archive
  $('state').textContent=vault.data?'Register terenkripsi tersedia.':'Belum ada register tersimpan. Mulai dengan impor arsip.'
  if(!vault.data)$('state').textContent='Aktivasi pertama · Buka arsip melalui langkah di bawah. Untuk menyimpan, masukkan frasa baru yang sama di kedua kolom sandi.'
