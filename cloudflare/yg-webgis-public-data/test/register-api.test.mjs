@@ -171,6 +171,20 @@ test('Pemdes edits and verifies a single resident with server attribution',async
  assert.equal((await post({...entry,revision:22,fields:{...entry.fields,letter:docs[1].id,number:'001 / hj'}})).status,422)
  assert.equal((await via('support@yayasangambut.org',{...entry,revision:22,fields:{...entry.fields,letter:docs[1].id,number:'002/HJ'}})).status,200)
  assert.ok(sid.read().data.events.at(-1).ref.endsWith('/0002'))
+ const profile={mode:'resident',kind:'Profil keluarga',person:'41',revision:23,fields:{family:family.id,head:'41',condition:'Kebutuhan dasar terpenuhi',links:[['42','Anak']],aid:{program:'Contoh',received:'2025-03-12'}}}
+ assert.equal((await post({...profile,fields:{...profile.fields,links:[['1','Anak']]}})).status,422)
+ assert.equal((await post({...profile,fields:{...profile.fields,head:'42'}})).status,422)
+ assert.equal((await post(profile)).status,200)
+ profile.revision++
+ assert.equal((await post(profile)).status,422)
+ profile.fields.aid.received='2099-01-01'
+ assert.equal((await post(profile)).status,422)
+ profile.fields.aid.received='2025-04-12'
+ assert.equal((await via('support@yayasangambut.org',profile)).status,200)
+ const saved=sid.read().data
+ assert.equal(saved.events.filter(e=>e.kind==='Profil keluarga').length,2)
+ assert.equal(saved.events.at(-1).operator,'support@yayasangambut.org')
+ assert.equal(saved.people.length,1592)
 })
 
 test('Worker auth uses manual redirects and rejects redirected or unavailable identity services',async t=>{
