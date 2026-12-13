@@ -31,7 +31,7 @@ jobs:
              state['last']=payload['kind']
              if payload['kind']=='Surat':
               who=state['data']['people'][2]
-              state['data']['letters'].append(dict(**payload['fields'],person=who['id'],nama=who['nama'],nik=who['nik'],sex=who['sex'],dusun=who['dusun'],kk=who['kk'],checked=who['verifiedAt'],number='DRAF/HJ/2026/0001',date='2026-12-13'))
+              state['data']['letters'].append(dict(**payload['fields'],person=who['id'],nama=who['nama'],nik=who['nik'],sex=who['sex'],dusun=who['dusun'],kk=who['kk'],lahir=who['tanggal_lahir'],checked=who['verifiedAt'],number='DRAF/HJ/2026/0001',date='2026-12-13'))
              state['revision']+=1
             else:state.update(revision=2,data=payload['data'])
            r.fulfill(json=state if r.request.url.endswith('/register') else dict(reports=[],rows=[],data=None),headers=headers)
