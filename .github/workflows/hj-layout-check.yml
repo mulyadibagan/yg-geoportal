@@ -53,6 +53,7 @@ jobs:
             t.select_option('#demoSource','archive')
             for metric in ['age','sex','agama','pendidikan_terakhir','usaha','status_kawin']:
              t.select_option('#demoMetric',metric)
+             t.select_option('#demoSource','archive')
              t.select_option('#demoArea','')
              assert '16 orang' in t.inner_text('#demoInfo')
              t.select_option('#demoArea','1')
