@@ -11,6 +11,70 @@ let visits=[],point=null,seq=0,timer,locked=false
 const rows=()=>visits.filter(x=>x.id===id)
 const message=(s,error=false)=>{$('result').textContent=s;$('result').classList.toggle('error',error)}
 const coords=(lat,lon)=>lat.toFixed(6)+', '+lon.toFixed(6)
+let evidence='',captureNo=0,busy=false
+const camera=document.createElement('input')
+camera.type='file';camera.accept='image/*';camera.setAttribute('capture','environment');camera.hidden=true
+const take=document.createElement('button'),remove=document.createElement('button'),preview=document.createElement('img'),info=document.createElement('small'),block=document.createElement('div')
+take.type=remove.type='button';take.textContent='Ambil foto bukti';remove.textContent='Hapus foto'
+preview.alt='Pratinjau bukti pemeriksaan';preview.hidden=remove.hidden=true
+preview.style.cssText='width:100%;max-height:360px;object-fit:contain;border-radius:12px'
+info.setAttribute('role','status')
+const guide=document.createElement('small')
+guide.textContent='Satu foto wajib. Foto fasilitas atau lokasi pencarian jika tidak ditemukan. Hindari wajah, pelat nomor dan dokumen warga. Foto hanya dikirim saat disimpan.'
+block.append(guide,camera,take,preview,info,remove)
+$('confirm').closest('label').before(block)
+$('confirm').closest('label').append(' Foto bukti disimpan untuk Pemdes dan staf YG.')
+function syncSave(){ $('save').disabled=!point||!evidence||busy }
+function clearPhoto(){
+ captureNo++;busy=false;evidence='';camera.value='';preview.removeAttribute('src')
+ preview.hidden=remove.hidden=true;take.disabled=false;take.textContent='Ambil foto bukti'
+ info.textContent='';$('confirm').checked=false;syncSave()
+}
+remove.onclick=clearPhoto
+take.onclick=()=>{camera.value='';camera.click()}
+camera.onchange=async()=>{
+ const file=camera.files[0]
+ if(!file)return
+ clearPhoto()
+ const current=captureNo
+ busy=true;take.disabled=true;info.textContent='Menyiapkan foto…'
+ let image
+ try{
+  if(file.size>25000000)throw Error()
+  image=await createImageBitmap(file,{imageOrientation:'from-image'})
+  if(locked||current!==captureNo)return
+  const canvas=document.createElement('canvas')
+  for(const limit of [1280,1024,800,640]){
+   const scale=Math.min(1,limit/Math.max(image.width,image.height))
+   canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale))
+   canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height)
+   const data=canvas.toDataURL('image/jpeg',.79)
+   if(data.startsWith('data:image/jpeg;base64,')&&data.length<=700000){evidence=data;break}
+  }
+  if(!evidence)throw Error()
+  preview.src=evidence;preview.hidden=remove.hidden=false;take.textContent='Ambil ulang foto'
+  info.textContent='Foto siap · Titik '+id+' · '+Math.ceil(evidence.length*.75/1024)+' KB'
+ }catch{if(!locked&&current===captureNo)info.textContent='Foto tidak terbaca. Ambil ulang dalam format JPEG, maksimal 25 MB.'}
+ finally{image?.close();if(!locked&&current===captureNo){busy=false;take.disabled=false;syncSave()}}
+}
+function photoButton(el,v){
+ const button=document.createElement('button'),img=document.createElement('img')
+ button.type='button';button.textContent='Lihat foto bukti'
+ img.alt='Bukti titik '+v.id+' · pemeriksaan '+v.version;img.style.cssText=preview.style.cssText;img.hidden=true
+ button.onclick=async()=>{
+  if(!img.hidden){img.hidden=true;img.removeAttribute('src');button.textContent='Lihat foto bukti';return}
+  if(!authorized())return login()
+  button.disabled=true;button.textContent='Memuat foto…'
+  try{
+   const data=await api({mode:'photo',id:v.id,version:v.version})
+   if(!button.isConnected||locked||!authorized())return
+   if(!data.photo?.startsWith('data:image/jpeg;base64,'))throw Error()
+   img.src=data.photo;await img.decode();img.hidden=false;button.textContent='Tutup foto'
+  }catch{button.textContent='Foto belum terbuka · Coba lagi'}
+  finally{button.disabled=false}
+ }
+ el.append(button,img)
+}
 function login(){
  $('workspace').hidden=true;$('loading').textContent='Masuk dengan akun Pemdes atau staf YG untuk memeriksa titik '+id+' · '+sites[id-1][0]+'.'
  $('login').href='./login.html?fasilitas='+id;$('login').hidden=false
@@ -25,7 +89,7 @@ function lock(){
  location.replace('./peta/')
 }
 async function api(body){
- const r=await fetch(url,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,cache:'no-store',redirect:'error',credentials:'omit',signal:AbortSignal.timeout(20000)})
+ const r=await fetch(url,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,cache:'no-store',redirect:'error',credentials:'omit',signal:AbortSignal.timeout(body?.photo?60000:20000)})
  if(r.status===403){login();throw Error('Periksa akses akun SID.')}
  if(r.status===409){$('retry').hidden=false;throw Error('Ada pemeriksaan baru. Muat ulang data dan periksa riwayatnya.')}
  if(r.status===422)throw Error((await r.json()).issue||'Periksa isian.')
@@ -101,15 +165,16 @@ function draw(){
  for(const v of rows().slice(0,10)){
   const el=document.createElement('article')
   el.textContent=[v.result,new Date(v.recorded).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB',v.operator,coords(v.lat,v.lon),'±'+Math.ceil(v.accuracy)+' m','Selisih '+v.meters+' m',v.note].filter(Boolean).join(' · ')
+  if(v.hasPhoto)photoButton(el,v)
   $('history').append(el)
  }
 }
 function reset(){
- seq++;point=null;$('form').reset();$('save').disabled=true;$('gps').disabled=false;$('log').open=false
+ seq++;point=null;clearPhoto();$('form').reset();$('save').disabled=true;$('gps').disabled=false;$('log').open=false
  $('gpsInfo').textContent='Belum ada pembacaan GPS.';$('hint').textContent='';$('note').required=false;message('')
 }
 $('site').onchange=()=>{
- if((point||$('note').value||$('outcome').value||$('gps').disabled)&&!confirm('Ganti titik dan abaikan isian yang belum disimpan?')){$('site').value=id;return}
+ if((busy||evidence||point||$('note').value||$('outcome').value||$('gps').disabled)&&!confirm('Ganti titik dan abaikan isian yang belum disimpan?')){$('site').value=id;return}
  id=Number($('site').value);history.replaceState(null,'','?id='+id);reset();draw()
 }
 for(const name of outcomes)$('outcome').add(new Option(name,name))
@@ -131,7 +196,7 @@ $('gps').onclick=()=>{
   $('gpsInfo').textContent=coords(lat,lon)+' · Akurasi ±'+Math.ceil(accuracy)+' m · Jarak dari arsip '+meters+' m'
   if(!(accuracy>0&&accuracy<=30)||meters>2000)return message(meters>2000?'Periksa pilihan titik. Jarak lebih dari 2 km.':'Akurasi belum cukup. Ambil ulang GPS di tempat terbuka.',true)
   $('gpsInfo').textContent+=meters>accuracy?' · Dari posisi HP, titik arsip berada di arah '+direction(lon,lat,sites[id-1])+' (garis lurus).':' · Titik arsip berada dalam radius akurasi GPS.'
-  point={lat,lon,accuracy,at:pos.timestamp};$('save').disabled=false
+  point={lat,lon,accuracy,at:pos.timestamp};syncSave()
  },err=>{
   if(n!==seq)return
   $('gps').disabled=false;$('gpsInfo').textContent=err.code===1?'Izinkan lokasi di pengaturan browser, lalu ambil GPS kembali.':'GPS belum terbaca. Coba lagi di tempat terbuka.'
@@ -139,15 +204,16 @@ $('gps').onclick=()=>{
 }
 $('form').onsubmit=async ev=>{
  ev.preventDefault()
+ if(!evidence||busy)return message('Ambil foto bukti terlebih dahulu.',true)
  if(!point||!authorized())return message('Periksa sesi dan ambil ulang GPS.',true)
  const v={id,version:rows()[0]?.version||0,...point,note:$('note').value.trim(),result:$('outcome').value}
  const issue=validateVisit(v,Date.now())
  if(issue)return message(issue,true)
  $('workspace').inert=true;message('Menyimpan…')
  try{
-  const {visit}=await api(v)
+  const {visit}=await api({...v,photo:evidence})
   if(locked)return
-  if(!visit||visit.id!==id||visit.version!==v.version+1)throw Error('Periksa ulang riwayat sebelum mencoba lagi.')
+  if(!visit?.hasPhoto||visit.id!==id||visit.version!==v.version+1)throw Error('Periksa ulang riwayat sebelum mencoba lagi.')
   visits.unshift(visit);reset();draw();$('log').open=true
   message('Tersimpan · '+visit.site[0]+' · '+visit.result+' · '+visit.meters+' m dari arsip')
  }catch(e){message(e.message+' Periksa riwayat jika koneksi terputus.',true);$('retry').hidden=false}
