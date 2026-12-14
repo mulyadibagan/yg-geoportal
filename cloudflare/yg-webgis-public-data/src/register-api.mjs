@@ -71,6 +71,11 @@ export async function staffIdentity(token){
 export async function registerApi(req,env,auth=staffIdentity,viewer=villageViewer){
  if(req.method==='OPTIONS')return new Response(null,{headers,status:204})
  if(!['GET','POST'].includes(req.method))return reply({},405)
+ const gov=new URL(req.url).pathname==='/api/harapan-jaya/pemerintahan'
+ if(gov&&req.method==='GET'&&!req.headers.has('Authorization')){
+  const ns=env.HJ_REGISTER
+  return ns.get(ns.idFromName('harapan-jaya')).fetch('https://sid.internal/public-office')
+ }
  const token=/^Bearer ((?:yg-google-|hj-view-)\S+)$/i.exec(req.headers.get('Authorization')||'')?.[1]
  if(!token)return reply({},403)
  const village=token.startsWith('hj-view-')
@@ -83,6 +88,11 @@ export async function registerApi(req,env,auth=staffIdentity,viewer=villageViewe
  if(req.method==='POST'&&(!req.headers.get('content-type')?.startsWith('application/json')||Number(req.headers.get('content-length'))>16000000))return reply({},400)
  try{
   const ns=env.HJ_REGISTER
+  if(gov){
+   const body=req.method==='POST'?await req.text():undefined
+   if(body?.length>1500000)return reply({},413)
+   return ns.get(ns.idFromName('harapan-jaya')).fetch('https://sid.internal/office',{method:req.method,body,headers:{'X-Operator':encodeURIComponent(village?'Pemdes Harapan Jaya':email)}})
+  }
   if(new URL(req.url).pathname==='/api/harapan-jaya/fasilitas'){
    const body=req.method==='POST'?await req.text():undefined
    if(body&&body.length>705000)return reply({},413)
@@ -203,6 +213,35 @@ export class HarapanRegister{
   this.sql.exec('INSERT INTO journal VALUES(?,?,?,?)',version,stamp,actor,data.date)
   return reply({revision:version,data})
  }
+ office(input,actor){
+  const q=this.sql
+  q.exec('CREATE TABLE IF NOT EXISTS hj_office (slot TEXT PRIMARY KEY, revision INTEGER, stamp TEXT, actor TEXT, body TEXT)')
+  const get=slot=>q.exec('SELECT revision,stamp,body FROM hj_office WHERE slot=?',slot).toArray()[0]
+  const pub=get('published')
+  if(!actor)return reply({profile:pub?JSON.parse(pub.body):null,stamp:pub?.stamp})
+  const old=get('draft'),revision=old?.revision||0
+  if(!input)return reply({revision,profile:old?JSON.parse(old.body):null,published:pub?.revision||0})
+  if(input.revision!==revision)return reply({},409)
+  const stamp=new Date().toISOString()
+  if(input.action==='publish'){
+   valid(old&&input.confirm===true&&pub?.revision!==revision)
+   q.exec('INSERT OR REPLACE INTO hj_office VALUES(?,?,?,?,?)','published',revision,stamp,actor,old.body)
+   return reply({published:revision})
+  }
+  valid(input.action==='save')
+  const {phone,hours,email,team}=input.profile||{}
+  const field=(s,n)=>typeof s==='string'&&s.length<=n&&!/[<>\\\x00-\x1f]/.test(s)
+  valid(field(phone,32)&&(!phone||/^[+0-9() .-]+$/.test(phone))&&field(hours,250)&&field(email,120)&&(!email||/^[^ @]+@[^ @]+\.[^ @]+$/.test(email)))
+  valid(Array.isArray(team)&&team.length<=30)
+  const members=team.map(({name,role,unit,photo})=>{
+   valid(field(name,90)&&name.trim()&&field(role,80)&&role.trim()&&field(unit,80))
+   valid(photo===''||(typeof photo==='string'&&photo.length<=44000&&photo.startsWith('data:image/jpeg;base64,')&&validJPEG(photo.slice(23))))
+   return {name,role,unit,photo}
+  })
+  const body=JSON.stringify({phone,hours,email,team:members})
+  q.exec('INSERT OR REPLACE INTO hj_office VALUES(?,?,?,?,?)','draft',revision+1,stamp,actor,body)
+  return reply({revision:revision+1})
+ }
  facilities(v,actor){
   const q=this.sql
   q.exec('CREATE TABLE IF NOT EXISTS hj_facilities (site INTEGER, version INTEGER, body TEXT, PRIMARY KEY(site,version))')
@@ -231,7 +270,15 @@ export class HarapanRegister{
  }
  async fetch(req){
   try{
-   if(new URL(req.url).pathname==='/facilities'){
+   const path=new URL(req.url).pathname
+   if(path==='/public-office')return this.office(null,null)
+   if(path==='/office'){
+    const actor=decodeURIComponent(req.headers.get('X-Operator')||'')
+    valid(actor)
+    const input=req.method==='GET'?null:await req.json()
+    return this.storage.transactionSync(()=>this.office(input,actor))
+   }
+   if(path==='/facilities'){
     const v=req.method==='GET'?undefined:await req.json()
     const actor=decodeURIComponent(req.headers.get('X-Operator')||'')
     valid(actor)

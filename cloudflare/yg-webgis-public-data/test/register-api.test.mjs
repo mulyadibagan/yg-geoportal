@@ -233,3 +233,27 @@ test('facility GPS checks are private, append-only, independent of residents',as
  assert.equal(r.visits[0].site[2],v.lat)
  assert.equal(sid.read().revision,0)
 })
+
+test('office drafts require authorization and explicit versioned publication',async()=>{
+ const sid=setup(),env={HJ_REGISTER:{idFromName:x=>x,get:()=>({fetch:(url,opt)=>sid.fetch(new Request(url,opt))})}}
+ const call=(token,b)=>registerApi(new Request('https://test/api/harapan-jaya/pemerintahan',{method:b?'POST':'GET',headers:{...(token?{Authorization:'Bearer '+token}:{}),'Content-Type':'application/json'},body:JSON.stringify(b)}),env,async token=>token==='yg-google-test'?'staff@yayasangambut.org':null,async token=>token==='hj-view-test')
+ const village='hj-view-test',staff='yg-google-test'
+ const photo="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAAgACADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDiqKKK+aPjwooooAKKKKACiiigD//Z"
+ const member={name:'Nama',role:'Kepala Desa',unit:'Desa',photo}
+ const data={action:'save',revision:0,profile:{phone:'',email:'',hours:'Senin',team:[member],secret:'never'}}
+ assert.equal((await call(null,data)).status,403)
+ assert.equal((await call('yg-google-invalid')).status,403)
+ assert.equal((await call(staff,{...data,profile:{...data.profile,team:[{...member,photo:'bad'}]}})).status,422)
+ assert.equal((await call(village,data)).status,200)
+ assert.equal((await (await call()).json()).profile,null)
+ assert.equal((await call(staff,data)).status,409)
+ assert.equal((await (await call(staff)).json()).profile.team[0].photo,photo)
+ assert.equal((await call(village,{action:'publish',revision:1})).status,422)
+ assert.equal((await call(staff,{action:'publish',revision:1,confirm:true})).status,200)
+ assert.equal((await call(village,{...data,revision:1,profile:{...data.profile,hours:'Selasa'}})).status,200)
+ const r=await (await call()).json()
+ assert.equal(r.profile.hours,'Senin')
+ assert.equal(r.profile.secret,undefined)
+ assert.equal(r.actor,undefined)
+ assert.equal(sid.read().revision,0)
+})

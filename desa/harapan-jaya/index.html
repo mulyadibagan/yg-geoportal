@@ -81,12 +81,12 @@ nav#hjNav{display:grid;grid-template-columns:1fr auto;padding-block:8px;gap:4px}
 <section><h2>Infrastruktur desa</h2><p>4 dusun　·　83 segmen jalan　·　24 segmen tata air　·　13 titik fasilitas terpetakan</p><p id="lengths"></p><p>Panjang jaringan mengikuti seluruh garis pada peta, termasuk bagian yang melintasi batas desa.</p><a href="#dusun">Profil empat dusun →</a> · <a href="fasilitas.html">Verifikasi fasilitas (Pemdes dan staf YG) →</a></section></div>
 <section id="pemerintahan" hidden>
 <small>KECAMATAN TEMPULING · INDRAGIRI HILIR · RIAU</small>
-<h1>Pemerintahan Desa Harapan Jaya</h1>
+<h1>Pemerintahan Desa Harapan Jaya</h1><div id="officePublic" style="overflow-wrap:anywhere;margin-bottom:18px"></div>
 <div class="grid">
 <article><h2>Identitas desa</h2><dl><div><dt>Kode desa</dt><dd>1404052011</dd></div><div><dt>Status IDM 2026</dt><dd>Mandiri</dd></div><div><dt>Skor IDM</dt><dd>81,89</dd></div></dl>
 <a href="https://dpmd.inhilkab.go.id/desa/231" rel="noreferrer">Direktori DPMD Indragiri Hilir ↗</a><p>Data direktori ditinjau pada 14 Desember 2026.</p></article>
-<article><h2>Kantor desa</h2><p><strong>Lokasi perlu dikonfirmasi.</strong> Titik arsip di Sukajadi berjarak sekitar 7,9 km dari koordinat direktori DPMD. Pastikan lokasi sebelum berkunjung.</p><a href="peta/?fasilitas=13">Lihat titik arsip 13 di peta →</a><p>Nomor telepon dan jam layanan belum dikonfirmasi.</p></article>
-<article><h2>Perangkat desa</h2><p>Nama kepala desa belum tercantum di direktori DPMD. Susunan perangkat dan nama kepala dusun menunggu konfirmasi pemerintah desa.</p><a href="#dusun">Profil empat dusun →</a></article>
+<article><h2>Kantor desa</h2><p><strong>Lokasi perlu dikonfirmasi.</strong> Titik arsip di Sukajadi berjarak sekitar 7,9 km dari koordinat direktori DPMD. Pastikan lokasi sebelum berkunjung.</p><a href="peta/?fasilitas=13">Lihat titik arsip 13 di peta →</a><p id="contactPlaceholder">Nomor telepon dan jam layanan belum dikonfirmasi.</p></article>
+<article><h2>Perangkat desa</h2><p id="officePlaceholder">Nama kepala desa belum tercantum di direktori DPMD. Susunan perangkat dan nama kepala dusun menunggu konfirmasi pemerintah desa.</p><a href="#dusun">Profil empat dusun →</a></article>
 <article><h2>Informasi publik</h2><p><a href="#penduduk">Statistik kependudukan →</a></p><p><a href="#musrenbang">Siapkan draf usulan Musrenbang →</a></p><p><a href="#keuangan">APB Desa dan realisasi →</a></p></article></div>
 <a class="btn" href="register.html">Masuk SID untuk petugas</a></section>
 <section id="pembangunan" hidden></section><section id="sdgs" hidden></section><section id="indeks" hidden></section><section id="musrenbang" hidden></section><section id="pertanian" hidden><h2>Pertanian &amp; Perkebunan</h2>
@@ -218,4 +218,4 @@ fetch('/desa/harapan-jaya/lingkungan.json?v=khg-yg2').then(r=>r.json()).then(e=>
  
  document.querySelector('#lengths').textContent='Jalan '+km(e.roads)+' ('+e.roads.filter(r=>r[0]==='Belum diklasifikasi').length+' segmen belum diklasifikasi). Jaringan tata air '+km(e.water)+' mencakup '+['Sungai','Saluran Sekunder','Parit'].map(t=>t.toLowerCase()+' '+km(e.water.filter(r=>r[0]===t))).join(', ')+'.';
 }).catch(()=>document.querySelector('#lengths').textContent='Rincian jaringan belum dapat dimuat.')
-</script><script src="/desa/harapan-jaya/planning.js?v=3"></script></html>
+</script><script src="/desa/harapan-jaya/planning.js?v=3"></script><script type="module" src="./pemerintahan.mjs?v=1"></script></html>

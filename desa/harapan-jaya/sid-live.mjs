@@ -943,6 +943,7 @@ try{
   $('todoSites').textContent=latest.size+' dari '+facilitySites.length+' titik diperiksa'
   $('siteFollow').textContent=(facilitySites.length-latest.size)+' belum diperiksa · '+todo+' perlu tindak lanjut'
  }).catch(()=>{if($('todoSites'))$('todoSites').textContent='Progres belum dapat dimuat'})
+ import('./pemerintahan.mjs?v=1').then(m=>m.mountOffice(()=>session()?.expiresAt>Date.now()&&session()?.token===token?token:null)).catch(()=>{if($('officeEdit'))$('officeEdit').append('Editor belum dapat dimuat. Muat ulang halaman.')})
  if(vault.data)activate(vault)
  else{
   $('state').textContent='Data awal belum dimuat'
