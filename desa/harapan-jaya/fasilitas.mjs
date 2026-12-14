@@ -32,7 +32,41 @@ async function api(body){
  if(!r.ok)throw Error('Server belum dapat menyimpan atau membaca data.')
  return r.json()
 }
+function drawQueue(){
+ const list=document.createElement('details'),title=document.createElement('summary')
+ list.id='queue';list.style.cssText='padding:0;margin:10px 0;color:#075649'
+ list.append(title)
+ const [,lon,lat]=sites[id-1]
+ const tasks=sites.map((site,i)=>({key:i+1,name:site[0],meters:distance(site,lat,lon),status:visits.find(v=>v.id===i+1)?.result||'Belum diperiksa'}))
+ tasks.sort((a,b)=>a.meters-b.meters)
+ const pending=tasks.filter(t=>t.status==='Belum diperiksa').length
+ title.textContent=pending+' belum diperiksa · '+tasks.filter(t=>outcomes.slice(1).includes(t.status)).length+' perlu tindak lanjut'
+ const hint=document.createElement('small')
+ hint.textContent='Jarak lurus dari titik arsip '+id+' ('+sites[id-1][0]+'). Ketuk fasilitas untuk memilihnya.'
+ list.append(hint)
+ for(const status of ['Belum diperiksa',...outcomes.slice(1),'Sesuai']){
+  const group=tasks.filter(t=>t.status===status)
+  if(!group.length)continue
+  const heading=document.createElement('strong')
+  heading.textContent=status+' ('+group.length+')'
+  list.append(heading)
+  for(const t of group){
+   const button=document.createElement('button')
+   button.type='button';button.style.textAlign='left'
+   button.textContent=t.key+' · '+t.name+' · '+(t.key===id?'Dipilih':t.meters+' m')
+   button.disabled=t.key===id
+   button.onclick=()=>{
+    $('site').value=t.key
+    $('site').dispatchEvent(new Event('change'))
+    if(id===t.key){$('site').focus();$('site').scrollIntoView({block:'center'})}
+   }
+   list.append(button)
+  }
+ }
+ $('queue')?.remove();$('bar').after(list)
+}
 function draw(){
+ drawQueue()
  const ids=new Set(visits.map(v=>v.id))
  $('progress').textContent=ids.size+' dari '+sites.length+' titik pernah diperiksa'
  $('bar').max=sites.length;$('bar').value=ids.size
@@ -53,7 +87,7 @@ function reset(){
  $('gpsInfo').textContent='Belum ada pembacaan GPS.';$('hint').textContent='';$('note').required=false;message('')
 }
 $('site').onchange=()=>{
- if((point||$('note').value)&&!confirm('Ganti titik dan abaikan isian yang belum disimpan?')){$('site').value=id;return}
+ if((point||$('note').value||$('outcome').value||$('gps').disabled)&&!confirm('Ganti titik dan abaikan isian yang belum disimpan?')){$('site').value=id;return}
  id=Number($('site').value);history.replaceState(null,'','?id='+id);reset();draw()
 }
 for(const name of outcomes)$('outcome').add(new Option(name,name))
