@@ -123,6 +123,7 @@
     var satellite=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:18,maxZoom:20,attribution:'Tiles &copy; Esri'});
     var osm=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxNativeZoom:19,maxZoom:20,attribution:'&copy; OpenStreetMap contributors'});
     var map=L.map(mapEl,{zoomControl:true,layers:[satellite],preferCanvas:true}).setView([0.5844,102.009],17);
+    if(window.dayunSatellite)window.dayunSatellite(map,satellite);
     // Reuse the same authenticated, read-only boundary renderer as Orthomosaic.
     var hortiHost=null;if(window.YG_DAYUN_HORTI){hortiHost=document.createElement('section');hortiHost.id='dayun-horti-boundaries';hortiHost.setAttribute('aria-label','Area hortikultura');window.YG_DAYUN_HORTI.mount({map:map,host:hortiHost});}
     // Keep Leaflet geometry aligned after browser zoom, responsive layout, and fullscreen changes.
