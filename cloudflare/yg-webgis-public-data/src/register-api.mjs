@@ -85,7 +85,7 @@ export async function registerApi(req,env,auth=staffIdentity,viewer=villageViewe
   const ns=env.HJ_REGISTER
   if(new URL(req.url).pathname==='/api/harapan-jaya/fasilitas'){
    const body=req.method==='POST'?await req.text():undefined
-   if(body&&body.length>4096)return reply({},413)
+   if(body&&body.length>705000)return reply({},413)
    return await ns.get(ns.idFromName('harapan-jaya')).fetch('https://sid.internal/facilities',{method:req.method,body,headers:{'X-Operator':encodeURIComponent(village?'Pemdes Harapan Jaya':email)}})
   }
   const stub=ns.get(ns.idFromName('harapan-jaya'))
@@ -111,6 +111,28 @@ export function baseline(sql){
  }
  valid(people.filter(x=>!families.some(f=>f.id===x.kk)).length===39)
  return {people,families,events:[],letters:[],plots:[],date:'2014-01-09'}
+}
+// Accept standard baseline camera previews re-encoded by canvas.
+function validJPEG(data){
+ if(data.length<128||/[^A-Za-z0-9+/=]/.test(data))return false
+ let raw
+ try{raw=atob(data)}catch{return false}
+ if(!raw.startsWith('\xff\xd8')||!raw.endsWith('\xff\xd9'))return false
+ const word=i=>raw.charCodeAt(i)*256+raw.charCodeAt(i+1)
+ let frame=false
+ for(let i=2;i+4<raw.length;){
+  if(raw.charCodeAt(i++)!==255)return false
+  const marker=raw.charCodeAt(i++),size=word(i)
+  if(size<2||i+size>raw.length-2)return false
+  if(marker===192||marker===194){
+   if(size<8||!(word(i+3)>0&&word(i+3)<=1280&&word(i+5)>0&&word(i+5)<=1280))return false
+   frame=true
+  }
+  if(marker===218)return frame&&i+size<raw.length-2
+  if(marker===225||marker===254)return false
+  i+=size
+ }
+ return false
 }
 export class HarapanRegister{
  constructor(ctx){
@@ -184,17 +206,27 @@ export class HarapanRegister{
  facilities(v,actor){
   const q=this.sql
   q.exec('CREATE TABLE IF NOT EXISTS hj_facilities (site INTEGER, version INTEGER, body TEXT, PRIMARY KEY(site,version))')
+  q.exec('CREATE TABLE IF NOT EXISTS hj_facility_photos (site INTEGER, version INTEGER, jpeg TEXT NOT NULL, PRIMARY KEY(site,version))')
+  if(v?.mode==='photo'){
+   valid(Number.isInteger(v.id)&&sites[v.id-1]&&Number.isSafeInteger(v.version)&&v.version>0)
+   const row=q.exec('SELECT jpeg FROM hj_facility_photos WHERE site=? AND version=?',v.id,v.version).toArray()[0]
+   return row?reply({photo:row.jpeg}):reply({},404)
+  }
   if(v===undefined){
    const rows=q.exec('SELECT body FROM (SELECT body,row_number() OVER(PARTITION BY site ORDER BY version DESC) AS rank FROM hj_facilities) WHERE rank<=10 ORDER BY rank').toArray()
    return reply({visits:rows.map(r=>JSON.parse(r.body))})
   }
+  const photo=v?.photo
+  if(typeof photo!=='string'||photo.length>700000||!photo.startsWith('data:image/jpeg;base64,')||!validJPEG(photo.slice(23)))return reply({issue:'Ambil foto bukti dengan kamera HP, lalu simpan kembali.'},422)
+  delete v.photo
   const issue=validateVisit(v,Date.now())
   if(issue)return reply({issue},422)
   const version=q.exec('SELECT COALESCE(MAX(version),0) AS version FROM hj_facilities WHERE site=?',v.id).toArray()[0].version
   if(version!==v.version)return reply({},409)
   const site=sites[v.id-1]
-  const visit={...v,note:v.note.trim(),site,operator:actor,recorded:new Date().toISOString(),version:version+1,meters:distance(site,v.lat,v.lon)}
+  const visit={...v,hasPhoto:true,note:v.note.trim(),site,operator:actor,recorded:new Date().toISOString(),version:version+1,meters:distance(site,v.lat,v.lon)}
   q.exec('INSERT INTO hj_facilities VALUES(?,?,?)',v.id,visit.version,JSON.stringify(visit))
+  q.exec('INSERT INTO hj_facility_photos VALUES(?,?,?)',v.id,visit.version,photo)
   return reply({visit})
  }
  async fetch(req){
