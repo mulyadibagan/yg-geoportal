@@ -42,7 +42,7 @@ export default {
   async scheduled(controller, env, ctx) { ctx.waitUntil(runFruitLinkJob(env)); },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    if(['/api/harapan-jaya/pemerintahan','/api/harapan-jaya/register','/api/harapan-jaya/fasilitas'].includes(url.pathname))return registerApi(request,env);
+    if(['/api/harapan-jaya/informasi','/api/harapan-jaya/pemerintahan','/api/harapan-jaya/register','/api/harapan-jaya/fasilitas'].includes(url.pathname))return registerApi(request,env);
     if(['/api/harapan-jaya/sid','/api/harapan-jaya/statistik'].includes(url.pathname))return sid(request,env.PUBLIC_SNAPSHOTS,token=>verifyResponseAdmin(token,env));
     if(url.pathname==='/api/harapan-jaya/apb')return apb(request,env.PUBLIC_SNAPSHOTS,token=>verifyResponseAdmin(token,env));
     if(url.pathname==='/api/harapan-jaya/musrenbang')return musrenbang(request,env.PUBLIC_SNAPSHOTS,token=>verifyResponseAdmin(token,env));
