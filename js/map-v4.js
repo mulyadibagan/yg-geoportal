@@ -63,7 +63,7 @@
       id: "social_forestry_intervention_yg",
       label: "Perhutanan Sosial Intervensi YG",
       file: "data/social-forestry-intervention-yg.geojson",
-      version: "20260924-ghimbo-public1",
+      version: "20261214-dayun-hkm2",
       color: "#6d28d9",
       count: 5,
       countLabel: "5 wilayah · 6 bagian",
@@ -2614,6 +2614,7 @@ L.control.scale({
       rows += item("Desa", props.NAMA_DESA);
       rows += item("Kecamatan", props.NAMA_KEC);
       rows += item("Kabupaten", props.NAMA_KAB);
+      rows += item("Batas peta", props.Batas_YG);
       rows += item("Intervensi YG", props.Intervensi_YG);
       rows += item("Status program", props.Status_Program);
     } else if (config.type === "social_forestry") {
