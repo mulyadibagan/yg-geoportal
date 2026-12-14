@@ -1,0 +1,70 @@
+name: News QA
+on:
+  push:
+    branches: [sid/informasi-141226]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: desa/harapan-jaya
+          persist-credentials: false
+      - run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 &
+          cd "$RUNNER_TEMP"
+          npm install --ignore-scripts playwright-core@1.56.1
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright-core'
+          import assert from 'node:assert/strict'
+          const b=await chromium.launch({channel:'chrome'})
+          const url='http://127.0.0.1:8765/desa/harapan-jaya/'
+          for(const width of [320,390,768,1366]){
+           const p=await b.newPage({viewport:{width,height:850},isMobile:width<1000,hasTouch:true})
+           p.setDefaultTimeout(4000)
+           p.on('pageerror',e=>console.log('ISSUE',e.message))
+           let draft=null,live=null
+           await p.route('**/*',r=>{
+            const u=r.request().url()
+            if(u.startsWith('http://127.0.0.1:8765/'))return r.continue()
+            if(!u.startsWith('https://webgis-api.yayasangambut.org/'))return r.abort()
+            let json={data:null,readOnly:true,canEditResidents:true,staff:width>320,visits:[]}
+            if(u.endsWith('/informasi')){
+             const v=r.request().postDataJSON()
+             if(v?.action==='save'){draft=v.draft;json={revision:1,id:1}}
+             else if(v?.action==='publish'){live=draft;json={published:1,revision:2,id:1}}
+             else json={items:live?[live,...['Berita','Pengumuman','Berita'].map(kind=>({...live,kind,title:kind,time:''}))]:[]}
+            }
+            return r.fulfill({json,headers:{'Access-Control-Allow-Origin':'*'}})
+           })
+           await p.addInitScript(t=>sessionStorage.hjViewer=JSON.stringify({token:t,expiresAt:Date.now()+60000}),width>320?'yg-google-test':'hj-view-test')
+           await p.goto(url+'register.html')
+           await p.locator('#newsLink').tap()
+           const f=p.locator('#newsEdit')
+           await f.getByLabel('Kategori').selectOption('Agenda')
+           await f.getByLabel('Judul').fill('Uji')
+           await f.getByLabel('Jam mulai').fill('13:45')
+           await f.getByLabel('Isi terbitan').fill('X'.repeat(450))
+           await f.getByText('Simpan draf').tap()
+           await f.getByText(/Draf tersimpan/).waitFor()
+           assert(!live)
+           assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width)
+           p.once('dialog',d=>d.accept())
+           await f.getByText('Terbitkan',{exact:true}).tap()
+           await f.getByText(/Sudah diterbitkan/).waitFor()
+           await p.goto(url+'#beranda')
+           await p.locator('#newsHome a').waitFor()
+           assert.equal(await p.locator('#newsBrief details').count(),3)
+           await p.locator('#newsHome a').tap()
+           await p.locator('#newsFilter').selectOption('Agenda')
+           await p.locator('#newsList summary').tap()
+           assert.match(await p.locator('#newsList').innerText(),/13:45 WIB/)
+           assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width)
+           console.log('PASS',width)
+           await p.close()
+          }
+          await b.close()
+          JS
