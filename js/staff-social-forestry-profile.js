@@ -28,6 +28,24 @@ function renderMap(feature,name){
   layer.bindTooltip(name,{direction:"center"});
   monthlyHotspotLayer=L.layerGroup().addTo(map);
   var profileLayerControl=L.control.layers(null,{"Batas Perhutanan Sosial":layer,"Hotspot laporan final":monthlyHotspotLayer},{collapsed:true,position:"topright"}).addTo(map);
+  if(key==="sk.5760/menlhk-pskl/pkps/psl.0/9/2021"){
+    var caption=el("village-map").nextElementSibling;
+    var showSource=function(message){if(caption)caption.textContent=message;};
+    json("data/social-forestry-intervention-yg.geojson?v=20261214-dayun-hkm2").then(function(data){
+      var dayun=data.features.find(function(f){return f.properties.YG_PS_ID==="YG-PS-DAYUN" && f.properties.PROFILE_KEY===key && f.properties.Batas_YG;});
+      if(!dayun)throw Error("Batas Dayun tidak ditemukan");
+      var operational=L.geoJSON(dayun,{smoothFactor:0,style:{color:"#ffe14f",weight:3,dashArray:"7 5",fillOpacity:.07}}).bindTooltip("HKm Dayun · Batas operasional");
+      if(!operational.getBounds().isValid())throw Error("Geometri kosong");
+      profileLayerControl.addOverlay(operational,"Dayun · Batas operasional");
+      if(map.hasLayer(layer)){
+        operational.addTo(map);
+        map.removeLayer(layer);
+      }
+      layer.setStyle({color:"#20d4bf",dashArray:"4 5",fillOpacity:0});
+      layer.unbindTooltip().bindTooltip("Batas referensi PS · Analisis");
+      showSource("Kuning menunjukkan batas operasional yang mengikuti blok agroforestri A–F. Aktifkan Batas Perhutanan Sosial untuk melihat garis hijau toska yang digunakan dalam analisis luas dan hotspot. Luas izin tetap 980 ha.");
+    }).catch(function(){showSource("Batas operasional Dayun belum tersedia. Peta menggunakan batas referensi Perhutanan Sosial untuk analisis.");});
+  }
   drawMonthlyHotspotPoints(monthlyHotspotPoints);
   window.YG_PS_PROFILE_MAP={map:map,feature:feature,control:profileLayerControl,key:key};
   document.dispatchEvent(new CustomEvent("yg:ps-map-ready",{detail:window.YG_PS_PROFILE_MAP}));
