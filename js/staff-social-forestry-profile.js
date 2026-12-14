@@ -22,13 +22,14 @@ function toast(message){var n=el("toast");n.textContent=message;n.classList.add(
 async function json(url){var r=await (window.YG_STAFF_DATA?window.YG_STAFF_DATA.fetch(url,{cache:"no-store"}):fetch(url,{cache:"no-store"}));if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}
 function renderMap(feature,name){
   map=L.map("village-map",{zoomControl:true,scrollWheelZoom:false});
-  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxNativeZoom:17,maxZoom:20,attribution:"Tiles © Esri"}).addTo(map);
+  var dayunBase=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxNativeZoom:17,maxZoom:20,attribution:"Tiles © Esri"}).addTo(map);
   var layer=L.geoJSON(feature,{style:{color:"#00b89c",weight:4,opacity:1,fillColor:"#087f78",fillOpacity:.16}}).addTo(map);
   var b=layer.getBounds();if(b.isValid())map.fitBounds(b,{padding:[24,24],maxZoom:14});
   layer.bindTooltip(name,{direction:"center"});
   monthlyHotspotLayer=L.layerGroup().addTo(map);
   var profileLayerControl=L.control.layers(null,{"Batas Perhutanan Sosial":layer,"Hotspot laporan final":monthlyHotspotLayer},{collapsed:true,position:"topright"}).addTo(map);
   if(key==="sk.5760/menlhk-pskl/pkps/psl.0/9/2021"){
+    if(window.dayunSatellite)window.dayunSatellite(map,dayunBase);
     var caption=el("village-map").nextElementSibling;
     var showSource=function(message){if(caption)caption.textContent=message;};
     json("data/social-forestry-intervention-yg.geojson?v=20261214-dayun-hkm3").then(function(data){
