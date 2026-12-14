@@ -32,6 +32,13 @@ async function api(body){
  if(!r.ok)throw Error('Server belum dapat menyimpan atau membaca data.')
  return r.json()
 }
+// Derived from layers.json using the same archive polygons as peta/index.html.
+const archiveAreas=["Sumber Harum","Sumber Harum","Sumber Harum","Sukajadi","Sukajadi","Sukajadi","Sukajadi","Sukajadi","Sukajadi","Sukajadi","Tunas Baru","Tunas Baru","Sukajadi"]
+function area(key){return 'Dusun '+archiveAreas[key-1]}
+function direction(lon,lat,target){
+ const east=(target[1]-lon)*Math.cos(lat*Math.PI/180),north=target[2]-lat
+ return ['utara','timur laut','timur','tenggara','selatan','barat daya','barat','barat laut'][(Math.round(Math.atan2(east,north)*4/Math.PI)+8)%8]
+}
 function drawQueue(){
  const list=document.createElement('details'),title=document.createElement('summary')
  list.id='queue';list.style.cssText='padding:0;margin:10px 0;color:#075649'
@@ -42,7 +49,7 @@ function drawQueue(){
  const pending=tasks.filter(t=>t.status==='Belum diperiksa').length
  title.textContent=pending+' belum diperiksa · '+tasks.filter(t=>outcomes.slice(1).includes(t.status)).length+' perlu tindak lanjut'
  const hint=document.createElement('small')
- hint.textContent='Jarak lurus dari titik arsip '+id+' ('+sites[id-1][0]+'). Ketuk fasilitas untuk memilihnya.'
+ hint.textContent='Jarak dan arah garis lurus dari titik arsip '+id+' ('+sites[id-1][0]+'). Ketuk fasilitas untuk memilihnya.'
  list.append(hint)
  for(const status of ['Belum diperiksa',...outcomes.slice(1),'Sesuai']){
   const group=tasks.filter(t=>t.status===status)
@@ -53,7 +60,11 @@ function drawQueue(){
   for(const t of group){
    const button=document.createElement('button')
    button.type='button';button.style.textAlign='left'
-   button.textContent=t.key+' · '+t.name+' · '+(t.key===id?'Dipilih':t.meters+' m')
+   button.textContent=t.key+' · '+t.name+(t.key===id?' · Dipilih':'')
+   const detail=document.createElement('small')
+   detail.style.fontWeight='400'
+   detail.textContent=area(t.key)+(t.key===id?'':' · '+t.meters+' m ke '+direction(lon,lat,sites[t.key-1]))
+   button.append(detail)
    button.disabled=t.key===id
    button.onclick=()=>{
     $('site').value=t.key
@@ -79,7 +90,7 @@ function draw(){
   $('site').closest('label').after(status)
   $('site').setAttribute('aria-describedby',status.id)
  }
- $('siteStatus').textContent='Status · '+(rows()[0]?.result||'Belum diperiksa')
+ $('siteStatus').textContent=area(id)+' · '+(rows()[0]?.result||'Belum diperiksa')
  for(const summary of document.querySelectorAll('summary')){
   summary.style.minHeight='44px';summary.style.paddingBlock='10px'
  }
@@ -119,6 +130,7 @@ $('gps').onclick=()=>{
   const meters=distance(sites[id-1],lat,lon)
   $('gpsInfo').textContent=coords(lat,lon)+' · Akurasi ±'+Math.ceil(accuracy)+' m · Jarak dari arsip '+meters+' m'
   if(!(accuracy>0&&accuracy<=30)||meters>2000)return message(meters>2000?'Periksa pilihan titik. Jarak lebih dari 2 km.':'Akurasi belum cukup. Ambil ulang GPS di tempat terbuka.',true)
+  $('gpsInfo').textContent+=meters>accuracy?' · Dari posisi HP, titik arsip berada di arah '+direction(lon,lat,sites[id-1])+' (garis lurus).':' · Titik arsip berada dalam radius akurasi GPS.'
   point={lat,lon,accuracy,at:pos.timestamp};$('save').disabled=false
  },err=>{
   if(n!==seq)return
