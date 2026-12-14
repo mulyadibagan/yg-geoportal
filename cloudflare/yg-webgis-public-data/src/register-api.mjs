@@ -71,10 +71,11 @@ export async function staffIdentity(token){
 export async function registerApi(req,env,auth=staffIdentity,viewer=villageViewer){
  if(req.method==='OPTIONS')return new Response(null,{headers,status:204})
  if(!['GET','POST'].includes(req.method))return reply({},405)
+ const news=new URL(req.url).pathname==='/api/harapan-jaya/informasi'
  const gov=new URL(req.url).pathname==='/api/harapan-jaya/pemerintahan'
- if(gov&&req.method==='GET'&&!req.headers.has('Authorization')){
+ if((gov||news)&&req.method==='GET'&&!req.headers.has('Authorization')){
   const ns=env.HJ_REGISTER
-  return ns.get(ns.idFromName('harapan-jaya')).fetch('https://sid.internal/public-office')
+  return ns.get(ns.idFromName('harapan-jaya')).fetch(news?'https://sid.internal/public-news':'https://sid.internal/public-office')
  }
  const token=/^Bearer ((?:yg-google-|hj-view-)\S+)$/i.exec(req.headers.get('Authorization')||'')?.[1]
  if(!token)return reply({},403)
@@ -88,10 +89,10 @@ export async function registerApi(req,env,auth=staffIdentity,viewer=villageViewe
  if(req.method==='POST'&&(!req.headers.get('content-type')?.startsWith('application/json')||Number(req.headers.get('content-length'))>16000000))return reply({},400)
  try{
   const ns=env.HJ_REGISTER
-  if(gov){
+  if(gov||news){
    const body=req.method==='POST'?await req.text():undefined
-   if(body?.length>1500000)return reply({},413)
-   return ns.get(ns.idFromName('harapan-jaya')).fetch('https://sid.internal/office',{method:req.method,body,headers:{'X-Operator':encodeURIComponent(village?'Pemdes Harapan Jaya':email)}})
+   if(body?.length>(news?40000:1500000))return reply({},413)
+   return ns.get(ns.idFromName('harapan-jaya')).fetch(news?'https://sid.internal/news':'https://sid.internal/office',{method:req.method,body,headers:{'X-Operator':encodeURIComponent(village?'Pemdes Harapan Jaya':email)}})
   }
   if(new URL(req.url).pathname==='/api/harapan-jaya/fasilitas'){
    const body=req.method==='POST'?await req.text():undefined
@@ -213,6 +214,35 @@ export class HarapanRegister{
   this.sql.exec('INSERT INTO journal VALUES(?,?,?,?)',version,stamp,actor,data.date)
   return reply({revision:version,data})
  }
+ news(input,actor){
+  const q=this.sql
+  q.exec('CREATE TABLE IF NOT EXISTS hj_news (id INTEGER PRIMARY KEY, revision INTEGER, draft TEXT, live TEXT, stamp TEXT, actor TEXT)')
+  if(!actor)return reply({items:q.exec('SELECT id,live,stamp FROM hj_news WHERE live IS NOT NULL ORDER BY stamp DESC').toArray().map(r=>({id:r.id,stamp:r.stamp,...JSON.parse(r.live)}))})
+  if(!input)return reply({items:q.exec('SELECT id,revision,draft,live,stamp FROM hj_news ORDER BY id DESC').toArray().map(r=>({id:r.id,revision:r.revision,stamp:r.stamp,draft:JSON.parse(r.draft),live:JSON.parse(r.live)}))})
+  const {id,revision,action}=input
+  valid(Number.isSafeInteger(id)&&id>=0&&Number.isSafeInteger(revision))
+  const old=q.exec('SELECT * FROM hj_news WHERE id=?',id).toArray()[0]
+  if((id&&!old)||revision!==(old?.revision||0))return reply({},409)
+  const next=revision+1
+  if(action==='save'){
+   const {title,kind,date,time,place,body}=input.draft||{}
+   const ok=(x,n)=>typeof x==='string'&&x.length<=n
+   valid(['Agenda','Berita','Pengumuman'].includes(kind)&&ok(title,120)&&title.trim()&&ok(body,5000)&&body.trim()&&ok(place,160))
+   valid(ok(date,10)&&/^\d{4}-\d\d-\d\d$/.test(date)&&Number.isFinite(Date.parse(date))&&new Date(date).toISOString().slice(0,10)===date)
+   valid(ok(time,5)&&(!time||/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time)))
+   valid(kind==='Agenda'||(!time&&date<=today()))
+   const draft=JSON.stringify({title:title.trim(),kind,date,time,place:place.trim(),body:body.trim()})
+   if(!id){
+    const row=q.exec('INSERT INTO hj_news(revision,draft,actor) VALUES(?,?,?) RETURNING id',next,draft,actor).toArray()[0]
+    return reply({id:row.id,revision:next})
+   }
+   q.exec('UPDATE hj_news SET revision=?, draft=?, actor=? WHERE id=?',next,draft,actor,id)
+  }else{
+   valid(old&&input.confirm===true&&(action==='publish'||(action==='withdraw'&&old.live)))
+   q.exec('UPDATE hj_news SET revision=?, live=?, stamp=?, actor=? WHERE id=?',next,action==='publish'?old.draft:null,new Date().toISOString(),actor,id)
+  }
+  return reply({id,revision:next})
+ }
  office(input,actor){
   const q=this.sql
   q.exec('CREATE TABLE IF NOT EXISTS hj_office (slot TEXT PRIMARY KEY, revision INTEGER, stamp TEXT, actor TEXT, body TEXT)')
@@ -272,11 +302,12 @@ export class HarapanRegister{
   try{
    const path=new URL(req.url).pathname
    if(path==='/public-office')return this.office(null,null)
-   if(path==='/office'){
+   if(path==='/public-news')return this.news(null,null)
+   if(path==='/news'||path==='/office'){
     const actor=decodeURIComponent(req.headers.get('X-Operator')||'')
     valid(actor)
     const input=req.method==='GET'?null:await req.json()
-    return this.storage.transactionSync(()=>this.office(input,actor))
+    return this.storage.transactionSync(()=>path==='/news'?this.news(input,actor):this.office(input,actor))
    }
    if(path==='/facilities'){
     const v=req.method==='GET'?undefined:await req.json()
