@@ -63,7 +63,7 @@
       id: "social_forestry_intervention_yg",
       label: "Perhutanan Sosial Intervensi YG",
       file: "data/social-forestry-intervention-yg.geojson",
-      version: "20261214-dayun-hkm2",
+      version: "20261214-dayun-hkm3",
       color: "#6d28d9",
       count: 5,
       countLabel: "5 wilayah · 6 bagian",
