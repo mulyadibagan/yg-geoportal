@@ -27,26 +27,48 @@ async function recent(){
    if(l<0||t<0||r>im.getWidth()||b>im.getHeight()||r-l>1000||b-t>1000)throw Error('Cakupan');
    const data=await im.readRasters({window:[l,t,r,b],samples:rgb?[0,1,2]:[0],interleave:true,signal:abort});
    const ll=(a,b)=>proj4(crs,'EPSG:4326',[x+a*dx,y+b*dy]).reverse();
-   return {data,w:r-l,h:b-t,bounds:[ll(l,b),ll(r,t)],pix:p=>{const [a,b]=pix(p);return [Math.floor(a)-l,Math.floor(b)-t]}};
+   return {epsg,l,t,data,w:r-l,h:b-t,bounds:[ll(l,b),ll(r,t)],pix:p=>{const [a,b]=pix(p);return [Math.floor(a)-l,Math.floor(b)-t]}};
  }
- let errors=0;
- for(const i of items.slice(0,18)){
+ let errors=0,canvas,ctx,pixels,first,dates=[],remaining=0,best=0;
+ function result(){
+   ctx.putImageData(pixels,0,0);
+   const fmt=d=>new Date(d).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Jakarta'});
+   return {url:canvas.toDataURL(),bounds:first.bounds,date:(dates.length>1?'Mosaik '+fmt(dates[dates.length-1])+' – ':'')+fmt(dates[0])+(remaining?' · celah abu-abu':'')};
+ }
+ for(const i of items.slice(0,32)){
    try{
      const mask=await read(i.assets.scl,false);
-     const [x,y]=mask.pix([102.002,.591]),[r,b]=mask.pix([102.016,.577]);
-     let bad=0,local=0;
-     mask.data.forEach((v,k)=>{if(![2,4,5,6,7].includes(v)){bad++;if(k%mask.w>=x&&k%mask.w<=r&&Math.floor(k/mask.w)>=y&&Math.floor(k/mask.w)<=b)local++}});
-     if(local||bad>mask.data.length*.03)continue;
-     const {data,w,h,bounds}=await read(i.assets.visual,true);
-     if(!(data instanceof Uint8Array)||data.length!==w*h*3)throw Error('RGB');
-     const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
-     const ctx=canvas.getContext('2d'),pixels=ctx.createImageData(w,h);
-     for(let k=0;k<w*h;k++){pixels.data.set(data.subarray(k*3,k*3+3),k*4);pixels.data[k*4+3]=255}
-     ctx.putImageData(pixels,0,0);
-     return {url:canvas.toDataURL(),bounds,date:new Date(i.properties.datetime).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Jakarta'})};
-   }catch(e){if(++errors>=2)throw e}
+     if(first&&first.epsg!==mask.epsg)continue;
+     let good=0;
+     const clear=v=>v===4||v===5||v===6||v===2;
+     for(const v of mask.data)if(clear(v))good++;
+     best=Math.max(best,good/mask.data.length);
+     if(good<mask.data.length*.10)continue;
+     const rgb=await read(i.assets.visual,true);
+     const {data,w,h}=rgb;
+     if(data.length!==w*h*3||data.BYTES_PER_ELEMENT!==1)throw Error('RGB');
+     if(!first){
+       first=rgb;remaining=w*h;
+       canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+       ctx=canvas.getContext('2d');pixels=ctx.createImageData(w,h);
+     }
+     if(first.w!==w||first.h!==h||first.l!==rgb.l||first.t!==rgb.t)continue;
+     let added=0;
+     for(let k=0;k<w*h;k++){
+       if(pixels.data[k*4+3])continue;
+       const col=Math.floor((k%w+rgb.l)/2)-mask.l,row=Math.floor((Math.floor(k/w)+rgb.t)/2)-mask.t;
+       if(!clear(mask.data[row*mask.w+col])||!(data[k*3]||data[k*3+1]||data[k*3+2]))continue;
+       pixels.data.set(data.subarray(k*3,k*3+3),k*4);pixels.data[k*4+3]=255;remaining--;added++;
+     }
+     if(added)dates.push(i.properties.datetime);
+     if(!remaining)return result();
+   }catch(e){if(++errors>=3){if(first)break;throw e}}
  }
- throw Error('Awan atau cakupan');
+ if(first&&remaining<first.w*first.h*.1){
+   for(let k=0;k<first.w*first.h;k++)if(!pixels.data[k*4+3])pixels.data.set([174,181,186,255],k*4);
+   return result();
+ }
+ throw Error('Cakupan bebas awan '+Math.round(best*100)+'%');
 }
 window.dayunSatellite=function(map,base){
  let active=true,overlay,busy=false,date='',failed=false;
