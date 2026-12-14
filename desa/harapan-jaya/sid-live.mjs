@@ -1,3 +1,4 @@
+import {sites as facilitySites} from './fasilitas-data.mjs'
 import {familyProfile,profileKind,relations,economy} from './profil-kk.mjs'
 import {agendaKind,recordOutgoing} from './agenda.mjs'
 import {draft,letterTypes,currentLetter} from './surat.mjs'
@@ -23,7 +24,7 @@ const lock=(event)=>{if(event?.type==='click'&&dirty&&!confirm('Kunci register d
 $('lock').onclick=lock
 if(window.top!==window.self)throw Error()
 async function call(route,body){
- if(token?.startsWith('hj-view-')&&((body&&body.mode!=='resident')||route!=='register'))throw Error('Akses Pemdes hanya untuk membaca.')
+ if(token?.startsWith('hj-view-')&&!(route==='fasilitas'&&!body)&&((body&&body.mode!=='resident')||route!=='register'))throw Error('Akses Pemdes hanya untuk membaca.')
  const r=await fetch(base+route,{...(body?{}:{signal:AbortSignal.timeout(30000)}),method:body?'POST':'GET',redirect:'error',cache:'no-store',credentials:'omit',headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined})
  if(!r.ok)throw Error(({403:'Sesi ditolak server SID. Masuk ulang dengan akun terdaftar. (SID-403)',503:'Layanan pemeriksaan sesi SID belum tersedia. Muat ulang halaman. (SID-503)',409:'Register berubah. Buka kembali sebelum menyimpan.',422:'Periksa data, identitas dan hubungan keluarga. Perubahan belum disimpan.'})[r.status]||'Layanan tidak tersedia.')
  return r.json()
@@ -720,6 +721,12 @@ function show(d,saved){
  reviewFamilies(unlinked)
  const checked=people.filter(p=>p.verifiedAt&&!p.out).length
  const pending=people.filter(p=>!p.verifiedAt&&!p.out).length
+ if($('doPeople')){
+  $('doPeople').hidden=$('doFamily').hidden=false
+  $('todoPeople').textContent=pending.toLocaleString('id-ID')+' warga aktif belum diverifikasi'
+  $('todoFamily').textContent=missing.toLocaleString('id-ID')+' catatan belum terhubung ke KK'
+  $('doFamily').onclick=()=>{$('kkReview').open=true}
+ }
  $('state').textContent=saved?'Register desa · revisi '+vault.revision:'Perubahan belum disimpan'
  $('metrics').innerHTML=[['Penduduk aktif',checked+pending],['Kartu keluarga',families.length],['Terverifikasi',checked],['Belum diverifikasi',pending]].map(([k,v])=>'<div>'+k+'<b>'+v.toLocaleString('id-ID')+'</b></div>').join('')
  $('baselineNote').textContent='Arsip awal 9 Januari 2014 · '+people.length+' catatan · '+people.filter(p=>p.out?.kind==='Pindah keluar').length+' pindah keluar · '+people.filter(p=>p.out?.kind==='Meninggal').length+' meninggal. Verifikasi dihitung untuk warga tanpa mutasi keluar.'
@@ -928,6 +935,14 @@ try{
  if(vault.canAddResidents)document.body.classList.add('residentIntake')
  if(vault.canEditResidents){document.body.classList.add('residentEditor');$('msg').textContent=(vault.staff?'Staf YG':'Pemdes Harapan Jaya')+' · Perbaiki atau verifikasi satu warga, lalu pilih Simpan perubahan.'}
  else if(vault.readOnly)$('msg').textContent='Pemdes Harapan Jaya · Hanya baca · Terkunci setelah 5 menit tanpa aktivitas.'
+ if($('todoSites'))call('fasilitas').then(({visits})=>{
+  if(!$('todoSites'))return
+  const latest=new Map()
+  for(const v of visits)if(facilitySites[v.id-1]&&v.version>(latest.get(v.id)?.version||0))latest.set(v.id,v)
+  const todo=[...latest.values()].filter(v=>v.result!=='Sesuai').length
+  $('todoSites').textContent=latest.size+' dari '+facilitySites.length+' titik diperiksa'
+  $('siteFollow').textContent=(facilitySites.length-latest.size)+' belum diperiksa · '+todo+' perlu tindak lanjut'
+ }).catch(()=>{if($('todoSites'))$('todoSites').textContent='Progres belum dapat dimuat'})
  if(vault.data)activate(vault)
  else{
   $('state').textContent='Data awal belum dimuat'
