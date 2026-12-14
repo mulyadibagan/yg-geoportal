@@ -147,5 +147,12 @@ if($('mix2014')){
 if($('sidStats'))get('statistik').then(({data})=>{
  if(!data){$('sidStats').textContent='Rekap terbaru dari Pemdes belum tersedia.';return}
  if(data.date==='2014-01-09'){$('sidStats').textContent='Rekap arsip 2014 telah diterbitkan. Rekap terbaru belum tersedia.';return}
+ const summary=document.querySelector('.hjArchive')
+ if(summary&&/^\d{4}-\d{2}-\d{2}$/.test(data.date)&&data.date>'2014-01-09'&&data.counts.length===4&&data.counts.every(row=>[row[0],row[1]].every(n=>Number.isSafeInteger(n)&&n>=0))){
+  const total=i=>data.counts.reduce((sum,row)=>sum+row[i],0).toLocaleString('id-ID')
+  summary.querySelector('h2').textContent='Rekap kependudukan · '+new Date(data.date+'T00:00:00Z').toLocaleDateString('id-ID',{dateStyle:'long',timeZone:'Asia/Jakarta'})
+  summary.querySelector('p').textContent=total(0)+' catatan penduduk · '+total(1)+' KK · Semua status penduduk'
+  summary.classList.add('published')
+ }
  $('sidStats').innerHTML='<h3>Rekap per '+esc(data.date)+'</h3><p>'+data.counts.reduce((s,a)=>s+a[0],0)+' catatan penduduk · '+data.counts.reduce((s,a)=>s+a[1],0)+' KK</p>'+villageMix(data)+'<div class="grid">'+data.counts.map(([n,k],i)=>'<article><b>'+names[i]+'</b><p>'+esc(n)+' catatan penduduk · '+esc(k)+' KK</p>'+composition(n,data.sexes?.[i])+'</article>').join('')+'</div>'
 }).catch(()=>$('sidStats').textContent='Rekap terbaru belum dapat dimuat.')
