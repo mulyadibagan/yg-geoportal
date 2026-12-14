@@ -76,6 +76,7 @@ function photoButton(el,v){
  el.append(button,img)
 }
 function login(){
+ $('retry').hidden=true
  $('workspace').hidden=true;$('loading').textContent='Masuk dengan akun Pemdes atau staf YG untuk memeriksa titik '+id+' · '+sites[id-1][0]+'.'
  $('login').href='./login.html?fasilitas='+id;$('login').hidden=false
 }
@@ -92,7 +93,7 @@ async function api(body){
  const r=await fetch(url,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,cache:'no-store',redirect:'error',credentials:'omit',signal:AbortSignal.timeout(body?.photo?60000:20000)})
  if(r.status===403){login();throw Error('Periksa akses akun SID.')}
  if(r.status===409){$('retry').hidden=false;throw Error('Ada pemeriksaan baru. Muat ulang data dan periksa riwayatnya.')}
- if(r.status===422)throw Error((await r.json()).issue||'Periksa isian.')
+ if(r.status===422)throw Object.assign(Error((await r.json()).issue||'Periksa isian.'),{invalid:true})
  if(!r.ok)throw Error('Server belum dapat menyimpan atau membaca data.')
  return r.json()
 }
@@ -202,8 +203,42 @@ $('gps').onclick=()=>{
   $('gps').disabled=false;$('gpsInfo').textContent=err.code===1?'Izinkan lokasi di pengaturan browser, lalu ambil GPS kembali.':'GPS belum terbaca. Coba lagi di tempat terbuka.'
  },{enableHighAccuracy:true,maximumAge:0,timeout:20000})
 }
+let pendingSave=null
+function savedNotice(v){
+ reset();draw();$('log').open=true
+ message('Tersimpan · '+v.site[0]+' · '+v.result+' · '+v.meters+' m dari arsip')
+}
+function waitForCheck(){
+ $('workspace').inert=true
+ $('retry').textContent='Cek status penyimpanan'
+ $('retry').hidden=false;$('retry').focus()
+ message('Status belum pasti. Foto dan isian masih di halaman ini. Jangan tutup atau muat ulang. Setelah tersambung, cek status sebelum 5 menit tanpa aktivitas.',true)
+}
+async function checkSave(){
+ const draft=pendingSave
+ if(!draft||$('retry').disabled)return
+ if(!authorized())return lock()
+ $('retry').disabled=true;message('Memeriksa riwayat di server…')
+ try{
+  const data=await api()
+  if(locked)return
+  const latest=data.visits.find(x=>x.id===draft.id)
+  const match=data.visits.find(x=>x.hasPhoto&&x.version===draft.version+1&&Object.keys(draft).every(k=>k==='version'||x[k]===draft[k]))
+  const confirmed=match&&(await api({mode:'photo',id:match.id,version:match.version})).photo===evidence
+  if(locked)return
+  visits=data.visits;pendingSave=null;$('retry').hidden=true;$('workspace').inert=false
+  if(confirmed)return savedNotice(match)
+  draw();$('confirm').checked=false
+  if((latest?.version||0)!==draft.version){
+   $('log').open=true
+   message('Ada pemeriksaan lain. Baca riwayat sebelum menyimpan kunjungan baru. Foto dan isian tetap tersedia.',true)
+  }else message('Belum tercatat. Periksa GPS dan centang persetujuan kembali, lalu tekan Simpan pemeriksaan. Foto tetap tersedia.',true)
+ }catch{if(!locked&&!$('workspace').hidden)waitForCheck()}
+ finally{$('retry').disabled=false}
+}
 $('form').onsubmit=async ev=>{
  ev.preventDefault()
+ if(pendingSave||$('workspace').inert)return
  if(!evidence||busy)return message('Ambil foto bukti terlebih dahulu.',true)
  if(!point||!authorized())return message('Periksa sesi dan ambil ulang GPS.',true)
  const v={id,version:rows()[0]?.version||0,...point,note:$('note').value.trim(),result:$('outcome').value}
@@ -214,12 +249,14 @@ $('form').onsubmit=async ev=>{
   const {visit}=await api({...v,photo:evidence})
   if(locked)return
   if(!visit?.hasPhoto||visit.id!==id||visit.version!==v.version+1)throw Error('Periksa ulang riwayat sebelum mencoba lagi.')
-  visits.unshift(visit);reset();draw();$('log').open=true
-  message('Tersimpan · '+visit.site[0]+' · '+visit.result+' · '+visit.meters+' m dari arsip')
- }catch(e){message(e.message+' Periksa riwayat jika koneksi terputus.',true);$('retry').hidden=false}
- finally{if(!locked)$('workspace').inert=false}
+  visits.unshift(visit);savedNotice(visit)
+ }catch(e){
+  if(locked||$('workspace').hidden)return
+  if(e.invalid)return message(e.message,true)
+  pendingSave=v;waitForCheck()
+ }finally{if(!locked&&!pendingSave)$('workspace').inert=false}
 }
-$('retry').onclick=()=>location.reload()
+$('retry').onclick=()=>pendingSave?checkSave():location.reload()
 $('lock').onclick=lock
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 window.addEventListener('pagehide',()=>{$('workspace')?.remove()})
