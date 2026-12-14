@@ -257,3 +257,27 @@ test('office drafts require authorization and explicit versioned publication',as
  assert.equal(r.actor,undefined)
  assert.equal(sid.read().revision,0)
 })
+
+test('news drafts, revision, publication, edits, withdrawal',async()=>{
+ const sid=setup(),env={HJ_REGISTER:{idFromName:x=>x,get:()=>({fetch:(url,opt)=>sid.fetch(new Request(url,opt))})}}
+ const call=(token,b)=>registerApi(new Request('https://test/api/harapan-jaya/informasi',{method:b?'POST':'GET',headers:{...(token?{Authorization:'Bearer '+token}:{}),'Content-Type':'application/json'},body:JSON.stringify(b)}),env,async token=>token==='yg-google-test'?'staff@yayasangambut.org':null,async token=>token==='hj-view-test')
+ const village='hj-view-test',staff='yg-google-test'
+
+ const draft={kind:'Agenda',title:'Uji',date:'2027-01-01',time:'10:00',place:'Desa',body:'Tes',secret:'private'}
+ const save={id:0,revision:0,action:'save',draft}
+ assert.equal((await call(null,save)).status,403)
+ assert.equal((await call(village,{...save,draft:{...draft,time:'26:00'}})).status,422)
+ const {id}=await (await call(village,save)).json()
+ const pub=async()=> (await (await call()).json()).items
+ assert.equal((await pub()).length,0)
+ const send={action:'publish',id,revision:1,confirm:true}
+ assert.equal((await call(staff,{...send,confirm:false})).status,422)
+ assert.equal((await call(staff,send)).status,200)
+ assert.equal((await call(village,send)).status,409)
+ assert.equal((await call(village,{...save,id,revision:2,draft:{...draft,title:'Update'}})).status,200)
+ const [item]=await pub()
+ assert.equal(item.title,'Uji');assert.equal(item.secret,undefined);assert.equal(item.actor,undefined)
+ assert.equal((await call(staff,{id,revision:3,action:'withdraw',confirm:true})).status,200)
+ assert.equal((await pub()).length,0)
+ assert.equal((await (await call(staff)).json()).items[0].draft.title,'Update')
+})
