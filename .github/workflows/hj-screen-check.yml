@@ -1,0 +1,47 @@
+name: SID responsive checks
+on:
+  push:
+    branches: [qa/hj-mobile-141226]
+permissions:
+  contents: read
+jobs:
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: desa/harapan-jaya
+          persist-credentials: false
+      - run: |
+          cd desa/harapan-jaya
+          python3 -m http.server 8765 --bind 127.0.0.1 &
+          cd "$RUNNER_TEMP"
+          npm install --ignore-scripts playwright-core@1.56.1
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright-core'
+          import assert from 'node:assert/strict'
+          const b=await chromium.launch({channel:'chrome'})
+          for(const width of [320,360,390,430,667]){
+            const p=await b.newPage({viewport:{width,height:width===667?375:800},isMobile:true,hasTouch:true})
+            p.setDefaultTimeout(4000)
+            p.on('pageerror',e=>console.log(e.message))
+            await p.addInitScript(()=>sessionStorage.hjViewer=JSON.stringify({token:'fixture',expiresAt:Date.now()+60000}))
+            await p.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:8765/')?r.continue():r.request().url().endsWith('/api/harapan-jaya/fasilitas')?r.fulfill({json:{visits:[]},headers:{'Access-Control-Allow-Origin':'*'}}):r.abort())
+            await p.goto('http://127.0.0.1:8765/fasilitas.html')
+            const check=async()=>assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width)
+            await p.locator('#queue summary').tap()
+            await check()
+            assert.equal(await p.locator('#queue button').count(),13)
+            await p.locator('#queue button').filter({hasText:'Kantor Desa'}).tap()
+            assert.equal(await p.locator('#site').inputValue(),'13')
+            await p.locator('#outcome').selectOption('Usulkan koreksi')
+            await p.locator('#note').fill('Uji')
+            await p.locator('#log summary').tap()
+            await check()
+            assert(await p.locator('#save').isDisabled())
+            console.log('MOBILE',width,await p.evaluate(()=>{const s=document.querySelector('#site'),c=document.createElement('canvas').getContext('2d');c.font=getComputedStyle(s).font;return JSON.stringify({label:Math.ceil(c.measureText(s.selectedOptions[0].text).width),space:s.clientWidth-44,gps:document.querySelector('#gps').offsetHeight,summary:document.querySelector('summary').offsetHeight})}))
+            await p.close()
+          }
+          await b.close()
+          JS
