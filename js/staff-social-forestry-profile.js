@@ -31,7 +31,7 @@ function renderMap(feature,name){
   if(key==="sk.5760/menlhk-pskl/pkps/psl.0/9/2021"){
     var caption=el("village-map").nextElementSibling;
     var showSource=function(message){if(caption)caption.textContent=message;};
-    json("data/social-forestry-intervention-yg.geojson?v=20261214-dayun-hkm2").then(function(data){
+    json("data/social-forestry-intervention-yg.geojson?v=20261214-dayun-hkm3").then(function(data){
       var dayun=data.features.find(function(f){return f.properties.YG_PS_ID==="YG-PS-DAYUN" && f.properties.PROFILE_KEY===key && f.properties.Batas_YG;});
       if(!dayun)throw Error("Batas Dayun tidak ditemukan");
       var operational=L.geoJSON(dayun,{smoothFactor:0,style:{color:"#ffe14f",weight:3,dashArray:"7 5",fillOpacity:.07}}).bindTooltip("HKm Dayun · Batas operasional");
