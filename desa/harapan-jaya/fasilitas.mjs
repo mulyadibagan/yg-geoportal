@@ -70,8 +70,19 @@ function draw(){
  const ids=new Set(visits.map(v=>v.id))
  $('progress').textContent=ids.size+' dari '+sites.length+' titik pernah diperiksa'
  $('bar').max=sites.length;$('bar').value=ids.size
- $('site').replaceChildren(...sites.map(([name],i)=>new Option((i+1)+' · '+name+' · '+(visits.find(x=>x.id===i+1)?.result||'Belum diperiksa'),i+1)))
+ $('site').replaceChildren(...sites.map(([name],i)=>new Option((i+1)+' · '+name,i+1)))
  $('site').value=id
+ if(!$('siteStatus')){
+  const status=document.createElement('small')
+  status.id='siteStatus';status.setAttribute('role','status')
+  status.style.cssText='font-weight:650;color:#075649'
+  $('site').closest('label').after(status)
+  $('site').setAttribute('aria-describedby',status.id)
+ }
+ $('siteStatus').textContent='Status · '+(rows()[0]?.result||'Belum diperiksa')
+ for(const summary of document.querySelectorAll('summary')){
+  summary.style.minHeight='44px';summary.style.paddingBlock='10px'
+ }
  const [,lon,lat]=sites[id-1]
  $('archive').textContent='Koordinat arsip · '+coords(lat,lon)
  $('pin').href=$('map').href='./peta/?fasilitas='+id
