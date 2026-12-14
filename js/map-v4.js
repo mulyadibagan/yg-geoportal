@@ -699,6 +699,7 @@ L.control.scale({
   };
 
   baseMaps.Satelit.addTo(map);
+  if(window.dayunSatellite)window.dayunSatellite(map,baseMaps.Satelit);
   L.control.layers(baseMaps, null, { position: "topright" }).addTo(map);
 
   const layerObjects = {};
@@ -3354,7 +3355,7 @@ L.control.scale({
         let bounds = referenceLayer && referenceLayer.getBounds();
         if (referenceLayer && layerId === "social_forestry_intervention_yg" && decree) {
           const decreeBounds = socialForestryDecreeBounds(referenceLayer, decree);
-          if (decreeBounds.isValid()) bounds = decreeBounds;
+          if (decreeBounds.isValid()) { map.stop(); map.fitBounds(decreeBounds,{padding:[30,30],maxZoom:17,animate:false}); return; }
         }
         if (bounds && bounds.isValid()) {
           map.fitBounds(bounds, { padding: [30, 30], maxZoom: 17 });
@@ -3909,7 +3910,7 @@ L.control.scale({
       earlyInterventionVillageLayer = null;
     }
 
-    if (allBounds.isValid()) {
+    if (allBounds.isValid() && !new URLSearchParams(location.search).get("sk")) {
       map.fitBounds(allBounds, { padding: [24, 24], maxZoom: 13 });
     }
 
