@@ -1,6 +1,6 @@
 {
   "type": "FeatureCollection",
-  "generatedAt": "2026-12-19T20:17:03.903Z",
+  "generatedAt": "2026-12-19T23:10:05.600Z",
   "periodDays": 30,
   "confidenceFilter": "high",
   "excludedSourceTypes": [
@@ -9520,7 +9520,7 @@
         "land_cover_class": 10,
         "land_cover_label": "tree cover",
         "land_cover_source": "ESA WorldCover 2021 v200 COG",
-        "land_cover_checked_at": "2026-12-19T20:17:08.110446+00:00",
+        "land_cover_checked_at": "2026-12-19T23:10:09.388308+00:00",
         "persistent_thermal_candidate": false,
         "thermal_detection_days_30d": 1
       }
@@ -13226,7 +13226,7 @@
         "land_cover_class": 10,
         "land_cover_label": "tree cover",
         "land_cover_source": "ESA WorldCover 2021 v200 COG",
-        "land_cover_checked_at": "2026-12-19T20:17:07.962001+00:00",
+        "land_cover_checked_at": "2026-12-19T23:10:09.078509+00:00",
         "persistent_thermal_candidate": false,
         "thermal_detection_days_30d": 1
       }
@@ -20410,15 +20410,41 @@
         "daynight": "N",
         "type": null
       }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.38126,
+          5.44941
+        ]
+      },
+      "properties": {
+        "acq_date": "2026-12-19",
+        "acq_time": "1904",
+        "satellite": "N21",
+        "confidence": "high",
+        "brightness": 367,
+        "frp": 4.42,
+        "daynight": "N",
+        "type": null,
+        "land_cover_class": null,
+        "land_cover_label": "unknown class",
+        "land_cover_source": "ESA WorldCover 2021 v200 COG",
+        "land_cover_checked_at": "2026-12-19T23:10:09.160697+00:00",
+        "persistent_thermal_candidate": false,
+        "thermal_detection_days_30d": 1
+      }
     }
   ],
   "landCoverScreening": {
-    "generatedAt": "2026-12-19T20:17:08.111188+00:00",
+    "generatedAt": "2026-12-19T23:10:09.388656+00:00",
     "product": "ESA WorldCover 2021 v200",
     "access": "Direct public Cloud-Optimized GeoTIFF",
     "maxAgeHours": 36,
-    "enrichedFeatures": 2,
-    "queriedTiles": 2,
+    "enrichedFeatures": 3,
+    "queriedTiles": 3,
     "failedTiles": [],
     "method": "Native categorical class sampled at each FIRMS point from the public 10 m COG.",
     "limitation": "WorldCover describes 2021 land cover and is a screening covariate, not fire verification.",
