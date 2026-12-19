@@ -1,6 +1,6 @@
 {
   "type": "FeatureCollection",
-  "generatedAt": "2026-12-18T20:35:22.725Z",
+  "generatedAt": "2026-12-19T00:31:26.557Z",
   "periodDays": 30,
   "confidenceFilter": "high",
   "excludedSourceTypes": [
@@ -16,249 +16,9 @@
     "VIIRS_NOAA20_NRT",
     "VIIRS_NOAA21_NRT"
   ],
-  "coverageStart": "2026-11-19",
-  "coverageEnd": "2026-12-18",
+  "coverageStart": "2026-11-20",
+  "coverageEnd": "2026-12-19",
   "features": [
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          140.85588,
-          -8.54541
-        ]
-      },
-      "properties": {
-        "acq_date": "2026-11-19",
-        "acq_time": "1053",
-        "satellite": "Terra",
-        "confidence": "high",
-        "brightness": 319.92,
-        "frp": 35.72,
-        "daynight": "N",
-        "type": null
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          140.85442,
-          -8.53393
-        ]
-      },
-      "properties": {
-        "acq_date": "2026-11-19",
-        "acq_time": "1053",
-        "satellite": "Terra",
-        "confidence": "high",
-        "brightness": 327.54,
-        "frp": 54.16,
-        "daynight": "N",
-        "type": null
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          140.97755,
-          -8.43863
-        ]
-      },
-      "properties": {
-        "acq_date": "2026-11-19",
-        "acq_time": "1053",
-        "satellite": "Terra",
-        "confidence": "high",
-        "brightness": 311.87,
-        "frp": 17.06,
-        "daynight": "N",
-        "type": null
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          140.97606,
-          -8.42728
-        ]
-      },
-      "properties": {
-        "acq_date": "2026-11-19",
-        "acq_time": "1053",
-        "satellite": "Terra",
-        "confidence": "high",
-        "brightness": 313.12,
-        "frp": 19.53,
-        "daynight": "N",
-        "type": null
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          140.3826,
-          -8.42111
-        ]
-      },
-      "properties": {
-        "acq_date": "2026-11-19",
-        "acq_time": "1053",
-        "satellite": "Terra",
-        "confidence": "high",
-        "brightness": 313.22,
-        "frp": 23.36,
-        "daynight": "N",
-        "type": null
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          116.25922,
-          -0.06973
-        ]
-      },
-      "properties": {
-        "acq_date": "2026-11-19",
-        "acq_time": "1233",
-        "satellite": "Terra",
-        "confidence": "high",
-        "brightness": 310.93,
-        "frp": 13.04,
-        "daynight": "N",
-        "type": null
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          116.63351,
-          0.13418
-        ]
-      },
-      "properties": {
-        "acq_date": "2026-11-19",
-        "acq_time": "1233",
-        "satellite": "Terra",
-        "confidence": "high",
-        "brightness": 311.15,
-        "frp": 13.74,
-        "daynight": "N",
-        "type": null
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          117.51627,
-          0.31827
-        ]
-      },
-      "properties": {
-        "acq_date": "2026-11-19",
-        "acq_time": "1233",
-        "satellite": "Terra",
-        "confidence": "high",
-        "brightness": 313.53,
-        "frp": 11.35,
-        "daynight": "N",
-        "type": null
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          117.51501,
-          0.3275
-        ]
-      },
-      "properties": {
-        "acq_date": "2026-11-19",
-        "acq_time": "1233",
-        "satellite": "Terra",
-        "confidence": "high",
-        "brightness": 315.34,
-        "frp": 13.17,
-        "daynight": "N",
-        "type": null
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          117.51602,
-          0.41971
-        ]
-      },
-      "properties": {
-        "acq_date": "2026-11-19",
-        "acq_time": "1233",
-        "satellite": "Terra",
-        "confidence": "high",
-        "brightness": 311.97,
-        "frp": 10.29,
-        "daynight": "N",
-        "type": null
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          117.61172,
-          0.65331
-        ]
-      },
-      "properties": {
-        "acq_date": "2026-11-19",
-        "acq_time": "1236",
-        "satellite": "Terra",
-        "confidence": "high",
-        "brightness": 311.66,
-        "frp": 9.8,
-        "daynight": "N",
-        "type": null
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          121.38736,
-          -2.57728
-        ]
-      },
-      "properties": {
-        "acq_date": "2026-11-19",
-        "acq_time": "1946",
-        "satellite": "Aqua",
-        "confidence": "high",
-        "brightness": 314.87,
-        "frp": 14.09,
-        "daynight": "N",
-        "type": null
-      }
-    },
     {
       "type": "Feature",
       "geometry": {
@@ -9600,7 +9360,7 @@
         "land_cover_class": 10,
         "land_cover_label": "tree cover",
         "land_cover_source": "ESA WorldCover 2021 v200 COG",
-        "land_cover_checked_at": "2026-12-18T20:35:32.511806+00:00",
+        "land_cover_checked_at": "2026-12-19T00:31:34.707722+00:00",
         "persistent_thermal_candidate": false,
         "thermal_detection_days_30d": 2
       }
@@ -9626,7 +9386,7 @@
         "land_cover_class": 30,
         "land_cover_label": "grassland",
         "land_cover_source": "ESA WorldCover 2021 v200 COG",
-        "land_cover_checked_at": "2026-12-18T20:35:35.343705+00:00",
+        "land_cover_checked_at": "2026-12-19T00:31:34.721839+00:00",
         "persistent_thermal_candidate": false,
         "thermal_detection_days_30d": 1
       }
@@ -9652,7 +9412,7 @@
         "land_cover_class": 60,
         "land_cover_label": "bare / sparse vegetation",
         "land_cover_source": "ESA WorldCover 2021 v200 COG",
-        "land_cover_checked_at": "2026-12-18T20:35:34.369542+00:00",
+        "land_cover_checked_at": "2026-12-19T00:31:34.504671+00:00",
         "persistent_thermal_candidate": false,
         "thermal_detection_days_30d": 1
       }
@@ -9678,7 +9438,7 @@
         "land_cover_class": 10,
         "land_cover_label": "tree cover",
         "land_cover_source": "ESA WorldCover 2021 v200 COG",
-        "land_cover_checked_at": "2026-12-18T20:35:34.369559+00:00",
+        "land_cover_checked_at": "2026-12-19T00:31:34.504680+00:00",
         "persistent_thermal_candidate": true,
         "thermal_detection_days_30d": 7
       }
@@ -9704,7 +9464,7 @@
         "land_cover_class": 10,
         "land_cover_label": "tree cover",
         "land_cover_source": "ESA WorldCover 2021 v200 COG",
-        "land_cover_checked_at": "2026-12-18T20:35:33.803355+00:00",
+        "land_cover_checked_at": "2026-12-19T00:31:34.513623+00:00",
         "persistent_thermal_candidate": false,
         "thermal_detection_days_30d": 1
       }
@@ -9730,7 +9490,7 @@
         "land_cover_class": 30,
         "land_cover_label": "grassland",
         "land_cover_source": "ESA WorldCover 2021 v200 COG",
-        "land_cover_checked_at": "2026-12-18T20:35:35.343972+00:00",
+        "land_cover_checked_at": "2026-12-19T00:31:34.504256+00:00",
         "persistent_thermal_candidate": false,
         "thermal_detection_days_30d": 1
       }
@@ -9756,7 +9516,7 @@
         "land_cover_class": 30,
         "land_cover_label": "grassland",
         "land_cover_source": "ESA WorldCover 2021 v200 COG",
-        "land_cover_checked_at": "2026-12-18T20:35:35.344263+00:00",
+        "land_cover_checked_at": "2026-12-19T00:31:34.309219+00:00",
         "persistent_thermal_candidate": false,
         "thermal_detection_days_30d": 1
       }
@@ -9782,7 +9542,7 @@
         "land_cover_class": 30,
         "land_cover_label": "grassland",
         "land_cover_source": "ESA WorldCover 2021 v200 COG",
-        "land_cover_checked_at": "2026-12-18T20:35:35.344274+00:00",
+        "land_cover_checked_at": "2026-12-19T00:31:34.309230+00:00",
         "persistent_thermal_candidate": false,
         "thermal_detection_days_30d": 1
       }
@@ -13428,7 +13188,7 @@
         "land_cover_class": 10,
         "land_cover_label": "tree cover",
         "land_cover_source": "ESA WorldCover 2021 v200 COG",
-        "land_cover_checked_at": "2026-12-18T20:35:35.343723+00:00",
+        "land_cover_checked_at": "2026-12-19T00:31:34.721861+00:00",
         "persistent_thermal_candidate": false,
         "thermal_detection_days_30d": 1
       }
@@ -13454,7 +13214,7 @@
         "land_cover_class": 30,
         "land_cover_label": "grassland",
         "land_cover_source": "ESA WorldCover 2021 v200 COG",
-        "land_cover_checked_at": "2026-12-18T20:35:33.802856+00:00",
+        "land_cover_checked_at": "2026-12-19T00:31:35.416856+00:00",
         "persistent_thermal_candidate": false,
         "thermal_detection_days_30d": 1
       }
@@ -13480,29 +13240,9 @@
         "land_cover_class": 10,
         "land_cover_label": "tree cover",
         "land_cover_source": "ESA WorldCover 2021 v200 COG",
-        "land_cover_checked_at": "2026-12-18T20:35:33.803178+00:00",
+        "land_cover_checked_at": "2026-12-19T00:31:34.308749+00:00",
         "persistent_thermal_candidate": false,
         "thermal_detection_days_30d": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          122.4519,
-          0.54182
-        ]
-      },
-      "properties": {
-        "acq_date": "2026-11-19",
-        "acq_time": "0546",
-        "satellite": "N21",
-        "confidence": "high",
-        "brightness": 367,
-        "frp": 16.31,
-        "daynight": "D",
-        "type": null
       }
     },
     {
@@ -20626,7 +20366,7 @@
         "land_cover_class": 60,
         "land_cover_label": "bare / sparse vegetation",
         "land_cover_source": "ESA WorldCover 2021 v200 COG",
-        "land_cover_checked_at": "2026-12-18T20:35:34.369564+00:00",
+        "land_cover_checked_at": "2026-12-19T00:31:34.504686+00:00",
         "persistent_thermal_candidate": false,
         "thermal_detection_days_30d": 1
       }
@@ -20652,7 +20392,7 @@
         "land_cover_class": 60,
         "land_cover_label": "bare / sparse vegetation",
         "land_cover_source": "ESA WorldCover 2021 v200 COG",
-        "land_cover_checked_at": "2026-12-18T20:35:34.369569+00:00",
+        "land_cover_checked_at": "2026-12-19T00:31:34.504689+00:00",
         "persistent_thermal_candidate": true,
         "thermal_detection_days_30d": 5
       }
@@ -20678,7 +20418,7 @@
         "land_cover_class": 10,
         "land_cover_label": "tree cover",
         "land_cover_source": "ESA WorldCover 2021 v200 COG",
-        "land_cover_checked_at": "2026-12-18T20:35:36.093273+00:00",
+        "land_cover_checked_at": "2026-12-19T00:31:35.977469+00:00",
         "persistent_thermal_candidate": false,
         "thermal_detection_days_30d": 1
       }
@@ -20704,14 +20444,14 @@
         "land_cover_class": 10,
         "land_cover_label": "tree cover",
         "land_cover_source": "ESA WorldCover 2021 v200 COG",
-        "land_cover_checked_at": "2026-12-18T20:35:36.093290+00:00",
+        "land_cover_checked_at": "2026-12-19T00:31:35.977488+00:00",
         "persistent_thermal_candidate": false,
         "thermal_detection_days_30d": 1
       }
     }
   ],
   "landCoverScreening": {
-    "generatedAt": "2026-12-18T20:35:36.095170+00:00",
+    "generatedAt": "2026-12-19T00:31:35.981169+00:00",
     "product": "ESA WorldCover 2021 v200",
     "access": "Direct public Cloud-Optimized GeoTIFF",
     "maxAgeHours": 36,
