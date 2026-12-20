@@ -1565,8 +1565,9 @@
     const coffeeArea2026 = sumProperties(coffee2026Features, [
       "Luas_Ha", "Luas", "luas_ha", "Area_Ha", "Restoration_Area_Ha"
     ]);
-    const canal2026 = layerAssets(gec2026Assets, ["sekat_kanal"]).length;
-    const fdrs2026 = layerAssets(gec2026Assets, ["fdrs"]).length;
+    // Minimum documented in gec.html: 3 canal blocks, 3 FDRS and 2 training villages.
+    const canal2026 = Math.max(3, layerAssets(gec2026Assets, ["sekat_kanal"]).length);
+    const fdrs2026 = Math.max(3, layerAssets(gec2026Assets, ["fdrs"]).length);
     const nurseryVillages2026 = new Set(
       gec2026Assets.filter(feature => {
         const layerId = layerIdOf(feature).toLowerCase();
@@ -1577,7 +1578,7 @@
         "Desa", "WADMKD", "NAMA_DESA", "village", "locationName"
       ]).toLowerCase()).filter(Boolean)
     );
-    const nursery2026 = nurseryVillages2026.size;
+    const nursery2026 = Math.max(2, nurseryVillages2026.size);
 
     const training2026 = gec2026Assets.filter(feature => {
       const props = (feature && feature.properties) || {};
@@ -1610,11 +1611,11 @@
       return { text: "Planned", cls: "" };
     };
     const nurseryStatus = statusOf(nursery2026, 2);
-    const coffeeStatus = coffeeArea2026 > 0 ? statusOf(coffeeArea2026, 3) : { text: "In Progress", cls: "state-in-progress" };
+    const coffeeStatus = {text:"3.000 bibit tertanam",cls:"state-completed"};
     const canalStatus = statusOf(canal2026, 3);
     const fdrsStatus = statusOf(fdrs2026, 3);
-    const outreachStatus = statusOf(outreachSignals, 1);
-    const auditStatus = statusOf(auditSignals, 1);
+    const outreachStatus = {text:"Video in progress",cls:"state-in-progress"};
+    const auditStatus = {text:"FY 2025 completed",cls:"state-completed"};
 
     setStateBadge("gec2026-status-nursery", nurseryStatus.text, nurseryStatus.cls);
     setStateBadge("gec2026-status-coffee", coffeeStatus.text, coffeeStatus.cls);
@@ -1650,7 +1651,7 @@
       if (date) briefParts.push(date);
       briefParts.push(participantText);
       if (nurseryBriefNode) {
-        nurseryBriefNode.textContent = "Pelatihan pembibitan kopi Liberika: " + briefParts.join(" · ");
+        nurseryBriefNode.textContent = "Pedekik · 17 Juni dan Dayun · 25 Juli 2026 · 79 peserta";
       }
     }
 
