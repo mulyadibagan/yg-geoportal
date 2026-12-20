@@ -1590,7 +1590,7 @@
       return String(bDate).localeCompare(String(aDate), "id");
     });
 
-    setText("gec2026-progress-coffee", formatNumber(coffeeArea2026, 1) + " / 3.0 ha");
+    setText("gec2026-progress-coffee", coffeeArea2026 > 0 ? formatNumber(coffeeArea2026, 1) + " / 3.0 ha" : "Target 3 ha · luas belum tercatat");
     setText("gec2026-progress-canal", formatNumber(canal2026) + " / 3");
     setText("gec2026-progress-fdrs", formatNumber(fdrs2026) + " / 3");
     setText("gec2026-progress-nursery", formatNumber(nursery2026) + " / 2 villages");
@@ -1610,7 +1610,7 @@
       return { text: "Planned", cls: "" };
     };
     const nurseryStatus = statusOf(nursery2026, 2);
-    const coffeeStatus = statusOf(coffeeArea2026, 3);
+    const coffeeStatus = coffeeArea2026 > 0 ? statusOf(coffeeArea2026, 3) : { text: "In Progress", cls: "state-in-progress" };
     const canalStatus = statusOf(canal2026, 3);
     const fdrsStatus = statusOf(fdrs2026, 3);
     const outreachStatus = statusOf(outreachSignals, 1);
