@@ -328,16 +328,16 @@
           "rehabilitationAreaHa": 9,
           "mangroveTrees": 18000,
           "mangroveTreesByVillage": {
-            "Buruk Bakul": 4100,
-            "Kelapa Pati": 6270,
+            "Buruk Bakul": 4000,
+            "Kelapa Pati": 6000,
             "Sepahat": 4000,
-            "Tanjung Kuras": 4090
+            "Tanjung Kuras": 4000
           },
           "rehabilitationAreaByVillage": {
-            "Buruk Bakul": 2.08,
-            "Kelapa Pati": 3.135,
+            "Buruk Bakul": 2,
+            "Kelapa Pati": 3,
             "Sepahat": 2,
-            "Tanjung Kuras": 1.4508
+            "Tanjung Kuras": 2
           },
           "waveBreakerMeters": 100,
           "communityNurseries": 2,
@@ -562,14 +562,34 @@
               {
                 "id": "ACT-ARAMCO-P3-FINAL",
                 "name": "Final project report",
-                "indicator": "In preparation / being finalized · planned completion late November 2026 · not submitted"
+                "indicator": "Submitted · 8 December 2026"
               }
             ]
           }
         ],
         "realization": {
           "mangroveTrees": 18460,
-          "rehabilitationAreaHa": 8.6658
+          "rehabilitationAreaHa": 9.135,
+          "previousAreaHa": 8.6658,
+          "previousAreaBasis": "Unverified legacy value; not a confirmed GIS measurement",
+          "reportedAreaByVillage": {
+            "Buruk Bakul": 2,
+            "Kelapa Pati": 3.135,
+            "Sepahat": 2,
+            "Tanjung Kuras": 2
+          },
+          "mangroveTreesByVillage": {
+            "Buruk Bakul": 4100,
+            "Kelapa Pati": 6270,
+            "Sepahat": 4000,
+            "Tanjung Kuras": 4090
+          },
+          "waveBreakerMeters": 100,
+          "communityNurseries": 2,
+          "communityProductLines": 5,
+          "restorationMonitoringParticipants": 85,
+          "learningExchangeParticipants": 25,
+          "uniqueParticipants": null
         },
         "reconciliationSource": "data/aramco-phase3-final.json"
       }
@@ -815,6 +835,20 @@
         "staffOnly": false,
         "verifiedAt": "2026-11-04",
         "verifiedAtLabel": "4 November 2026"
+      },
+      {
+        "evidenceId": "ARAMCO-P3-FINAL-20261208",
+        "donorName": "Aramco Asia Singapore",
+        "programmeId": "PRG-ARAMCO-PHASE-03",
+        "indicatorId": "ACT-ARAMCO-P3-FINAL",
+        "evidenceType": "Evidence Nonspasial",
+        "evidenceTitle": "Final Report Aramco Phase III (July 2025–December 2026)",
+        "verificationBasis": "Official submission email from GEC dated 8 December 2026",
+        "note": "Official submission verified. Full report is available only through authorized internal archive; shared staff archive pending.",
+        "access": "staff",
+        "staffOnly": true,
+        "verifiedAt": "2026-12-08",
+        "verifiedAtLabel": "8 December 2026"
       }
     ]
   },
