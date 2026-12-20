@@ -402,8 +402,9 @@
     var groups={};
     features.forEach(function(feature){
       var props=feature.properties||{},id=layerId(feature),donor=props.Donor||props.Nama_Donor||"",phase=props.Fase||"",year=props.Tahun||"";
-      var groupKey=[id,normalized(donor),normalized(phase),year].join("|");
-      if(!groups[groupKey]){groups[groupKey]={id:id,title:programLabel(id,props.Layer_Label||props.Kategori),donor:donor,phase:phase,year:year,count:0,area:0,length:0,plants:0,outside:0,species:{},photos:new Map()};}
+      var spmCoffee=id==="kopi"&&String(props.Program||"").trim().toUpperCase()==="SPM-CLS";
+      var groupKey=[id,normalized(donor),normalized(phase),year,spmCoffee?"SPM-CLS":""].join("|");
+      if(!groups[groupKey]){groups[groupKey]={id:id,spmCoffee:spmCoffee,title:programLabel(id,props.Layer_Label||props.Kategori),donor:donor,phase:phase,year:year,count:0,area:0,length:0,plants:0,outside:0,species:{},photos:new Map()};}
       var group=groups[groupKey],area=number(props.Luas_Ha),length=number(props.Panjang_M),plants=number(props.Jumlah_Tanam||props.Jumlah_Bib);
       if(area==null&&feature.geometry&&/Polygon/.test(feature.geometry.type)){area=geometryAreaHa(feature.geometry);}
       group.count+=1;group.area+=area||0;group.length+=length||0;group.plants+=plants||0;
@@ -433,6 +434,7 @@
   }
   function programItem(group,name){
     var meta=[];
+    if(group.spmCoffee){meta.push("<span>SPM-CLS</span>");}
     if(group.donor){meta.push("<span>"+esc(group.donor)+"</span>");}
     if(group.phase){meta.push("<span>Fase "+esc(group.phase)+"</span>");}
     if(group.year){meta.push("<span>"+esc(group.year)+"</span>");}
@@ -440,7 +442,7 @@
     var measures=[];
     if(group.area>0){measures.push("<span><strong>"+ha(group.area)+"</strong> luas tercatat</span>");}
     if(group.length>0){measures.push("<span><strong>"+format(group.length,0)+" m</strong> panjang</span>");}
-    if(group.plants>0){measures.push("<span><strong>"+format(group.plants,0)+"</strong> tanaman</span>");}
+    if(group.plants>0){measures.push("<span><strong>"+format(group.plants,0)+"</strong> "+(group.spmCoffee?"bibit kopi Liberika":"tanaman")+"</span>");}
     return '<article class="vp-program-item"><div class="vp-program-icon">'+esc(programIcon(group.id))+'</div><div class="vp-program-item__body">'+
       '<div class="vp-program-item__top"><h4>'+esc(group.title)+'</h4><span class="vp-program-count">'+format(group.count,0)+' lokasi</span></div>'+
       (meta.length?'<div class="vp-program-meta">'+meta.join("")+'</div>':"")+
@@ -642,7 +644,7 @@
     el("map-layout-link").href="map-layout.html?source="+encodeURIComponent(source)+"&key="+encodeURIComponent(key);
     if(!key){showError("Tautan desa tidak lengkap. Silakan pilih desa melalui WebGIS.");return;}
     try{
-      var pair=await Promise.all([loadJson(MANIFEST_URL+"?v="+Date.now()),findFeature(),loadPublishedSnapshot().catch(function(){unavailableData.push("kegiatan terbaru");return {features:[]};}),optionalJson("data/capacity-building.json?v=20260823-dayun-coffee","pelatihan",[]),loadJson("data/community-groups.json?v=20261110-mahkota-document1").catch(function(){return {groups:[]};}),loadJson("data/area_mangrove.geojson?v=20260919-ma-earth-teluk-piyai1").catch(function(){return {features:[]};}),optionalJson("data/kopi.geojson?v=20261209-profile-coffee-photos1","rekap kopi",{features:[]}),optionalJson("data/area_kopi.geojson?v=20261112-profile-coffee1","area kopi",{features:[]}),loadJson("data/donors.json?v=20261112-timeline-sync1").catch(function(){return [];}),loadJson("data/village-activity-attributions.json?v=20261112-inventory1").catch(function(){return {attributions:[]};}),optionalJson("data/sekat_kanal.geojson?v=20261117-infrastructure1","inventaris sekat kanal",{features:[]}),optionalJson("data/fdrs.geojson?v=20261117-infrastructure1","inventaris FDRS",{features:[]})]);
+      var pair=await Promise.all([loadJson(MANIFEST_URL+"?v="+Date.now()),findFeature(),loadPublishedSnapshot().catch(function(){unavailableData.push("kegiatan terbaru");return {features:[]};}),optionalJson("data/capacity-building.json?v=20260823-dayun-coffee","pelatihan",[]),loadJson("data/community-groups.json?v=20261110-mahkota-document1").catch(function(){return {groups:[]};}),loadJson("data/area_mangrove.geojson?v=20260919-ma-earth-teluk-piyai1").catch(function(){return {features:[]};}),optionalJson("data/kopi.geojson?v=20261220-spm-coffee","rekap kopi",{features:[]}),optionalJson("data/area_kopi.geojson?v=20261112-profile-coffee1","area kopi",{features:[]}),loadJson("data/donors.json?v=20261112-timeline-sync1").catch(function(){return [];}),loadJson("data/village-activity-attributions.json?v=20261112-inventory1").catch(function(){return {attributions:[]};}),optionalJson("data/sekat_kanal.geojson?v=20261117-infrastructure1","inventaris sekat kanal",{features:[]}),optionalJson("data/fdrs.geojson?v=20261117-infrastructure1","inventaris FDRS",{features:[]})]);
       timelineDonors=pair[8];timelineAttributions=(pair[9]&&pair[9].attributions)||[];
       var manifest=pair[0],feature=pair[1],snapshot=pair[2]||{},capacityRows=pair[3]||[],communityGroups=pair[4]&&pair[4].groups||[],snapshotFeatures=mergeFeatureCollections(snapshot,[pair[5],pair[6],pair[7],pair[10],pair[11]]),candidateKeys=feature?analyticsKeyCandidates(feature):[key],analyticsKey=candidateKeys.find(function(candidate){return manifest.index&&Object.prototype.hasOwnProperty.call(manifest.index,candidate);})||candidateKeys[0],shard=manifest.index&&manifest.index[analyticsKey];
       startTimelineSync(feature,capacityRows,[pair[5],pair[6],pair[7],pair[10],pair[11]],snapshot);
