@@ -1,6 +1,6 @@
 {
   "type": "FeatureCollection",
-  "generatedAt": "2026-12-23T07:16:54.974Z",
+  "generatedAt": "2026-12-23T14:58:26.197Z",
   "periodDays": 30,
   "confidenceFilter": "high",
   "excludedSourceTypes": [
@@ -7900,7 +7900,7 @@
         "land_cover_class": 10,
         "land_cover_label": "tree cover",
         "land_cover_source": "ESA WorldCover 2021 v200 COG",
-        "land_cover_checked_at": "2026-12-23T07:17:01.834666+00:00",
+        "land_cover_checked_at": "2026-12-23T14:58:34.885557+00:00",
         "persistent_thermal_candidate": false,
         "thermal_detection_days_30d": 1
       }
@@ -7926,7 +7926,7 @@
         "land_cover_class": 10,
         "land_cover_label": "tree cover",
         "land_cover_source": "ESA WorldCover 2021 v200 COG",
-        "land_cover_checked_at": "2026-12-23T07:17:01.669189+00:00",
+        "land_cover_checked_at": "2026-12-23T14:58:33.733156+00:00",
         "persistent_thermal_candidate": false,
         "thermal_detection_days_30d": 1
       }
@@ -7952,7 +7952,7 @@
         "land_cover_class": 10,
         "land_cover_label": "tree cover",
         "land_cover_source": "ESA WorldCover 2021 v200 COG",
-        "land_cover_checked_at": "2026-12-23T07:17:01.669205+00:00",
+        "land_cover_checked_at": "2026-12-23T14:58:33.733175+00:00",
         "persistent_thermal_candidate": false,
         "thermal_detection_days_30d": 1
       }
@@ -7978,7 +7978,59 @@
         "land_cover_class": 60,
         "land_cover_label": "bare / sparse vegetation",
         "land_cover_source": "ESA WorldCover 2021 v200 COG",
-        "land_cover_checked_at": "2026-12-23T07:17:01.671934+00:00",
+        "land_cover_checked_at": "2026-12-23T14:58:34.789200+00:00",
+        "persistent_thermal_candidate": false,
+        "thermal_detection_days_30d": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          121.38149,
+          -2.57489
+        ]
+      },
+      "properties": {
+        "acq_date": "2026-12-23",
+        "acq_time": "0739",
+        "satellite": "Aqua",
+        "confidence": "high",
+        "brightness": 332.18,
+        "frp": 41.25,
+        "daynight": "D",
+        "type": null,
+        "land_cover_class": 10,
+        "land_cover_label": "tree cover",
+        "land_cover_source": "ESA WorldCover 2021 v200 COG",
+        "land_cover_checked_at": "2026-12-23T14:58:34.789017+00:00",
+        "persistent_thermal_candidate": true,
+        "thermal_detection_days_30d": 5
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          122.17504,
+          -1.53547
+        ]
+      },
+      "properties": {
+        "acq_date": "2026-12-23",
+        "acq_time": "0739",
+        "satellite": "Aqua",
+        "confidence": "high",
+        "brightness": 340.5,
+        "frp": 45.62,
+        "daynight": "D",
+        "type": null,
+        "land_cover_class": 10,
+        "land_cover_label": "tree cover",
+        "land_cover_source": "ESA WorldCover 2021 v200 COG",
+        "land_cover_checked_at": "2026-12-23T14:58:34.789049+00:00",
         "persistent_thermal_candidate": false,
         "thermal_detection_days_30d": 1
       }
@@ -11244,9 +11296,35 @@
         "land_cover_class": 80,
         "land_cover_label": "permanent water",
         "land_cover_source": "ESA WorldCover 2021 v200 COG",
-        "land_cover_checked_at": "2026-12-23T07:17:01.690783+00:00",
+        "land_cover_checked_at": "2026-12-23T14:58:34.911096+00:00",
         "persistent_thermal_candidate": false,
         "thermal_detection_days_30d": 2
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          103.74335,
+          -2.64787
+        ]
+      },
+      "properties": {
+        "acq_date": "2026-12-23",
+        "acq_time": "0605",
+        "satellite": "N20",
+        "confidence": "high",
+        "brightness": 367,
+        "frp": 8.41,
+        "daynight": "D",
+        "type": null,
+        "land_cover_class": 10,
+        "land_cover_label": "tree cover",
+        "land_cover_source": "ESA WorldCover 2021 v200 COG",
+        "land_cover_checked_at": "2026-12-23T14:58:34.388830+00:00",
+        "persistent_thermal_candidate": false,
+        "thermal_detection_days_30d": 1
       }
     },
     {
@@ -18090,19 +18168,45 @@
         "land_cover_class": 10,
         "land_cover_label": "tree cover",
         "land_cover_source": "ESA WorldCover 2021 v200 COG",
-        "land_cover_checked_at": "2026-12-23T07:17:01.598238+00:00",
+        "land_cover_checked_at": "2026-12-23T14:58:34.821177+00:00",
+        "persistent_thermal_candidate": false,
+        "thermal_detection_days_30d": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          108.99541,
+          -7.70071
+        ]
+      },
+      "properties": {
+        "acq_date": "2026-12-23",
+        "acq_time": "0648",
+        "satellite": "N21",
+        "confidence": "high",
+        "brightness": 367,
+        "frp": 13.55,
+        "daynight": "D",
+        "type": null,
+        "land_cover_class": 50,
+        "land_cover_label": "built-up",
+        "land_cover_source": "ESA WorldCover 2021 v200 COG",
+        "land_cover_checked_at": "2026-12-23T14:58:35.108903+00:00",
         "persistent_thermal_candidate": false,
         "thermal_detection_days_30d": 1
       }
     }
   ],
   "landCoverScreening": {
-    "generatedAt": "2026-12-23T07:17:01.836210+00:00",
+    "generatedAt": "2026-12-23T14:58:35.111605+00:00",
     "product": "ESA WorldCover 2021 v200",
     "access": "Direct public Cloud-Optimized GeoTIFF",
     "maxAgeHours": 36,
-    "enrichedFeatures": 6,
-    "queriedTiles": 5,
+    "enrichedFeatures": 10,
+    "queriedTiles": 8,
     "failedTiles": [],
     "method": "Native categorical class sampled at each FIRMS point from the public 10 m COG.",
     "limitation": "WorldCover describes 2021 land cover and is a screening covariate, not fire verification.",
