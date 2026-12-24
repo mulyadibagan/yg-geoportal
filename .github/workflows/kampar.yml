@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          fetch-depth: 0
+          fetch-depth: 1
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -40,15 +40,14 @@ jobs:
           "$w" r2 object get "$b/pbph/riau.geojson" --remote --file pbph.json
           "$w" r2 object get "$b/social-forestry/riau.geojson" --remote --file ps.json
           "$w" r2 object get "$b/rspo/riau-companies.geojson" --remote --file rspo.json
+          for y in {2021..2025}; do
+            "$w" r2 object get "$b/kampar/v1/$y.zip" --remote --file "Kampar_HP_$y.zip"
+          done
       - name: Validate and intersect
         run: |
-          for y in {2021..2025}; do
-            f="Kampar_HP_$y.zip"
-            rev=$(git log -1 --format=%H --diff-filter=A -- "$f")
-            test -n "$rev"
-            git show "$rev:$f" > "$RUNNER_TEMP/kampar/$f"
-          done
           cd "$RUNNER_TEMP/kampar"
+          curl --retry 4 -fsSL https://geodata.ucdavis.edu/gadm/gadm4.1/json/gadm41_IDN_2.json.zip -o adm.zip
+          echo '309c629141e05244cafd3d5a71597645a19ef2ed95da7b17bb3d8af469feff49  adm.zip' | sha256sum -c -
           python "$GITHUB_WORKSPACE/scripts/kampar_overlay.py"
       - name: Save staff data
         env: *cf
@@ -56,9 +55,19 @@ jobs:
           cd "$RUNNER_TEMP/kampar"
           w="$GITHUB_WORKSPACE/cloudflare/yg-webgis-public-data/node_modules/.bin/wrangler"
           b=yg-webgis-public-snapshots/internal/kampar/v1
-          for y in {2021..2025}; do
-            "$w" r2 object put "$b/$y.zip" --remote --file "Kampar_HP_$y.zip" --content-type application/zip
-          done
           "$w" r2 object put "$b/summary.json" --remote --file summary.json --content-type application/json
       - if: always()
         run: rm -rf "$RUNNER_TEMP/kampar"
+  retire-old-package:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Retire the superseded Pages bundle containing public Kampar archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          path="repos/$GITHUB_REPOSITORY/actions/artifacts/17743976541"
+          item=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/51526917132/artifacts" --jq '.artifacts[] | select(.id==17743976541 and .name=="github-pages" and .expired==false) | .id')
+          if [ "$item" = 17743976541 ]; then gh api -X DELETE "$path"; fi

@@ -63,4 +63,8 @@ if '--local' not in sys.argv:
  build('PBPH','pbph.json',['NAMOBJ','NO_SK'])
  build('Perkebunan sawit','rspo.json',['PO_COMPANY','Parent'])
  build('Perhutanan sosial','ps.json',['NAMA_HKM','NAMA_DESA','NO_IUPHKM'])
-json.dump(dict(base=base,layers=layers),open('summary.json','w'),allow_nan=False)
+import zipfile
+with zipfile.ZipFile('adm.zip') as z:
+ boundary,=[f['geometry'] for f in json.loads(z.read(z.namelist()[0]))['features'] if f['properties']['GID_2']=='IDN.24.5_1']
+assert shape(boundary).is_valid and shape(boundary).buffer(1e-8).covers(bounds.centroid)
+json.dump(dict(base=base,layers=layers,boundary=boundary),open('summary.json','w'),allow_nan=False)
