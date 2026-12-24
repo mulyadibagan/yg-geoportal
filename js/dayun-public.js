@@ -160,6 +160,7 @@
       var blockLayer=L.featureGroup([blockHalo,blockLines]).addTo(map);contextLayers.blocks=blockLayer;
       var droneChoice=document.body.dataset.dayunPage==='map'?addDroneChoice(map):null;
       var layerControl=L.control.layers({'Satelit':satellite,'OpenStreetMap':osm},{'Batas Desa Dayun':contextLayers['desa-dayun'],'HKm · Batas sumber PS':contextLayers.sourceHkm,'HKm · Batas operasional':contextLayers['ps-hkm'],'Blok A–F':blockLayer},{position:'topright'}).addTo(map);
+      window.DayunRelease?.mount(map,layerControl);
       if(droneChoice)layerControl.addOverlay(droneChoice,'Citra drone');
       data.layers.forEach(function(layer){layerControl.addOverlay(groups[layer.id],layer.publicName||layer.name);});
       var labelIds={};

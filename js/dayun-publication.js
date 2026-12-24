@@ -3,11 +3,12 @@
   const anchor=document.getElementById('perkembangan-lapangan');
   const el=(tag,text='')=>{const n=document.createElement(tag);n.textContent=text;return n};
   const section=()=>{const n=el('section');n.className='dy-section';anchor.before(n);return n};
-  function preview(row){
+  function preview(row,priv=false){
     const card=el('article');
     card.style.cssText='overflow-wrap:anywhere;border-top:1px solid #d1e3db;padding:14px 0';
     const p=el('p',row.body);p.style.whiteSpace='pre-wrap';
     card.append(el('small',row.date.split('-').reverse().join('/')),el('h3',row.title),p);
+    window.DayunRelease.preview(row,card,priv);
     return card;
   }
   let feed;
@@ -15,7 +16,7 @@
     feed?.remove();
     if(!items.length)return;
     feed=section();
-    feed.append(el('h2','Kabar lapangan APRIL Dayun'),...items.map(preview));
+    feed.append(el('h2','Kabar lapangan APRIL Dayun'),...items.map(x=>preview(x)));
   }
   const current=()=>window.YG_AUTH?.readStoredSession()?.token;
   const token=current();
@@ -42,7 +43,7 @@
     try{
       const r=await fetch(base+'staff/dayun-publication',{cache:'no-store',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
         ...(data?{method:'POST',body:JSON.stringify(data)}:{})});
-      if(!r.ok)throw Error(({409:'Versi berubah. Muat ulang sebelum melanjutkan.',400:'Periksa tanggal dan kelengkapan kolom.',403:'Khusus Direktur.',401:'Silakan login ulang.'})[r.status]||'Layanan laporan belum tersedia.');
+      if(!r.ok)throw Error(({422:'Lampiran tidak valid atau rekap belum tersedia. Periksa GeoJSON dan foto.',413:'Ukuran terlalu besar.',409:'Versi berubah. Muat ulang sebelum melanjutkan.',400:'Periksa tanggal dan kelengkapan kolom.',403:'Khusus Direktur.',401:'Silakan login ulang.'})[r.status]||'Layanan laporan belum tersedia.');
       const d=await r.json();
       if(current()!==token)return;
       show(d.rows.filter(x=>x.state==='published'));
@@ -68,19 +69,20 @@
       field(f,'body','Naskah untuk publik',x.body,'long',10000);
       field(f,'notes','Catatan internal · tidak ditampilkan ke publik',x.notes,'long',10000);
     }
+    const collect=approval?null:window.DayunRelease.editor(f,x);
     const save=el('button',approval?'Catat persetujuan APRIL Group':'Simpan draf internal');save.className='dy-btn';
     f.append(save,btn('Batal',()=>f.remove()));
-    f.onsubmit=e=>{
+    f.onsubmit=async e=>{
       e.preventDefault();
-      if(approval&&!confirm('Saya telah memeriksa bukti persetujuan APRIL Group untuk naskah ini. Lanjutkan?'))return;
-      sync({...Object.fromEntries(new FormData(f)),id:x.id,version:x.version,action:approval?'approve':x.id?'edit':'create',confirmed:approval});
+      if(approval&&!confirm('Saya telah memeriksa bukti persetujuan APRIL Group untuk naskah, foto, peta dan seluruh data ini. Lanjutkan?'))return;
+      save.disabled=true;try{const media=collect?await collect():undefined;await sync({media,...Object.fromEntries(new FormData(f)),id:x.id,version:x.version,action:approval?'approve':x.id?'edit':'create',confirmed:approval});}catch(err){status.textContent=err.message}finally{save.disabled=false;status.scrollIntoView({block:"nearest"})}
     };
     box.prepend(f);f.querySelector('input').focus();
   }
   function render(x,director){
     const box=el('details'), line=el('summary',labels[x.state]+' · '+x.date+' · '+x.title);
     line.style.cssText='cursor:pointer;padding:14px 0;font-weight:600';
-    box.append(line,el('strong','Pratinjau publik'),preview(x),el('p','Catatan internal · '+(x.notes||'—')));
+    box.append(line,el('strong','Pratinjau publik'),preview(x,true),el('p','Catatan internal · '+(x.notes||'—')));
     const add=(action,label,q)=>box.append(btn(label,()=>{if(confirm(q))sync({action,id:x.id,version:x.version})}));
     if(x.state==='draft'){
       box.append(btn('Edit',()=>editor(box,x)));
@@ -88,7 +90,7 @@
     }
     if(['pending','approved'].includes(x.state))add('revise','Revisi','Kembalikan ke draf dan batalkan persetujuan sebelumnya?');
     if(director && x.state==='pending')box.append(btn('Catat persetujuan',()=>editor(box,x,true)));
-    if(director && x.state==='approved')add('publish','Post Publik','Tampilkan naskah pratinjau ini di halaman publik?');
+    if(director && x.state==='approved')add('publish','Post Publik','Tampilkan laporan dan seluruh lampirannya di halaman publik?');
     if(director && x.state==='published')add('withdraw','Tarik publikasi','Tarik laporan ini dari halaman publik?');
     const history=el('details');history.append(el('summary','Riwayat'));
     for(const h of x.history)history.append(el('p',[new Date(h.at).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB',h.role,actions[h.action],h.approval?.date,h.approval?.reference].filter(Boolean).join(' · ')));
