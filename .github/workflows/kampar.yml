@@ -1,0 +1,64 @@
+name: Kampar staff overlay
+on:
+  push:
+    branches: [main]
+    paths: ['scripts/kampar_overlay.py', '.github/workflows/kampar.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  overlay:
+    runs-on: ubuntu-latest
+    environment: yg-webgis-staging
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          pip install shapely==2.1.2 pyproj==3.7.2 numpy==2.2.6 pyshp==2.3.1
+          cd cloudflare/yg-webgis-public-data
+          npm ci --ignore-scripts
+      - name: Stage references
+        env: &cf
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -eu
+          mkdir -m 700 "$RUNNER_TEMP/kampar"
+          cd "$RUNNER_TEMP/kampar"
+          for i in batas_administrasi_desa_riau kawasan_hutan_sk_903 Gambut_BBSDLP_2019; do cp "$GITHUB_WORKSPACE/data/$i.geojson" "$i.json"; done
+          w="$GITHUB_WORKSPACE/cloudflare/yg-webgis-public-data/node_modules/.bin/wrangler"
+          b=yg-webgis-public-snapshots/internal
+          "$w" r2 object get "$b/pbph/riau.geojson" --remote --file pbph.json
+          "$w" r2 object get "$b/social-forestry/riau.geojson" --remote --file ps.json
+          "$w" r2 object get "$b/rspo/riau-companies.geojson" --remote --file rspo.json
+      - name: Validate and intersect
+        run: |
+          for y in {2021..2025}; do
+            f="Kampar_HP_$y.zip"
+            rev=$(git log -1 --format=%H --diff-filter=A -- "$f")
+            test -n "$rev"
+            git show "$rev:$f" > "$RUNNER_TEMP/kampar/$f"
+          done
+          cd "$RUNNER_TEMP/kampar"
+          python "$GITHUB_WORKSPACE/scripts/kampar_overlay.py"
+      - name: Save staff data
+        env: *cf
+        run: |
+          cd "$RUNNER_TEMP/kampar"
+          w="$GITHUB_WORKSPACE/cloudflare/yg-webgis-public-data/node_modules/.bin/wrangler"
+          b=yg-webgis-public-snapshots/internal/kampar/v1
+          for y in {2021..2025}; do
+            "$w" r2 object put "$b/$y.zip" --remote --file "Kampar_HP_$y.zip" --content-type application/zip
+          done
+          "$w" r2 object put "$b/summary.json" --remote --file summary.json --content-type application/json
+      - if: always()
+        run: rm -rf "$RUNNER_TEMP/kampar"
