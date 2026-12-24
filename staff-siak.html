@@ -17,7 +17,7 @@ async function read(n){let r=await YG_STAFF_DATA.fetch('data/'+n+'.geojson',{cac
 function show(){guard();$('results').textContent=[['Kode','Kecamatan','Nama',...labels],...rows].map(r=>r.join('\t')).join('\n')}
 let rows=[];
 async function calc(){
-await verify();$('log').textContent='';labels[4]='Anggota RSPO';labels[0]='KHG via FEG';
+await verify();$('log').textContent='';labels[1]='Tutupan hutan';labels[4]='Anggota RSPO';labels[0]='KHG via FEG';
 rows=ids.map(r=>[...r.slice(0,3),...Array(6).fill('BD')]);show();
 const geo=(await read('batas_administrasi_desa_riau')).features.filter(f=>f.properties.WADMKK==='Siak');
 const villages=ids.map(r=>{let a=geo.filter(f=>f.properties.NAMOBJ===r[3]);return a.length===1?a[0]:null});
@@ -26,19 +26,25 @@ for(let j=0;j<6;j++){
 let file=$('f'+j).files[0], note=document.createElement('p');$('log').append(note);
 if(file&&j===4)labels[j]='Perkebunan berkas';if(file&&j===0)labels[j]='KHG berkas';
 note.textContent=labels[j]+' · '+(file?.name||layers[j]||'Perlu poligon sumber');
+if(!file&&j===1){
+try{let a=await fetch('data/administrative-village-analytics.json',{cache:'no-store'}).then(r=>r.json());guard();
+if(a.method.lossDataThroughYear!==2025)throw Error('Versi berubah');
+labels[1]='Pohon Hansen 2025';note.textContent='Tutupan pohon Hansen ≥30% tahun 2000 dikurangi kehilangan hingga 2025, tanpa pertumbuhan kembali';
+ids.forEach((r,i)=>{let hit=Object.entries(a.villages).filter(([key,v])=>key.endsWith('|siak')&&v.name===r[3]);if(hit.length===1&&Number.isFinite(hit[0][1].currentForestHa))rows[i][4]=hit[0][1].currentForestHa});show()
+}catch{note.textContent='Pohon Hansen • data belum tersedia'}continue}
 if(!file&&!layers[j])continue;
 try{
 let data=file?JSON.parse(await file.text()):await read(layers[j]);guard();
 if(!data.features?.length)throw Error('Kosong');
-let fs=data.features.map(f=>{if(!['Polygon','MultiPolygon'].includes(f.geometry?.type))throw Error('Geometri tidak lengkap');let b=turf.bbox(f,{recompute:true});if(!(b[0]>=-180&&b[2]<=180&&b[1]>=-90&&b[3]<=90))throw Error('Cek CRS');return {f,b}});
+let fs=turf.flatten(data).features.map(f=>{if(!['Polygon','MultiPolygon'].includes(f.geometry?.type))throw Error('Geometri tidak lengkap');let b=turf.bbox(f,{recompute:true});if(!(b[0]>=-180&&b[2]<=180&&b[1]>=-90&&b[3]<=90))throw Error('Cek CRS');return {f,b}});
 if(!fs.some(({b})=>b[0]<103&&b[2]>100.6&&b[1]<1.3&&b[3]>.4))throw Error('Cek cakupan Siak');
 let errors=0;
 for(let i=0;i<rows.length;i++){
-if(i%5===0){$('status').textContent=labels[j]+' · '+i+' / 131';await new Promise(r=>setTimeout(r,0));guard()}
+if(i%1===0){$('status').textContent=labels[j]+' · '+i+' / 131';await new Promise(r=>setTimeout(r,0));guard()}
 let v=villages[i];if(!v)continue;
 try{let [w,s,e,n]=turf.bbox(v),pieces=[];
 for(let {f,b} of fs){if(b[0]>e||b[2]<w||b[1]>n||b[3]<s)continue;
-let p=turf.intersect(turf.featureCollection([v,f]));if(p)pieces.push(p)}
+let cut=f.geometry.coordinates[0].length>8000?turf.bboxClip(f,[w-.001,s-.001,e+.001,n+.001]):f;if(!cut.geometry.coordinates.length)continue;let p=turf.intersect(turf.featureCollection([v,cut]));if(p)pieces.push(p)}
 let ha=pieces.length?turf.area(pieces.length===1?pieces[0]:turf.union(turf.featureCollection(pieces)))/10000:0;
 if(!Number.isFinite(ha)||ha>turf.area(v)/10000+.01)throw Error();rows[i][3+j]=+ha.toFixed(3)
 }catch{errors++}}
