@@ -46,6 +46,21 @@ test('fruit confirmation, rejection, duplicate links, parent movement and cross-
  assert(!JSON.stringify(d).includes('coordinates'));assert(!JSON.stringify(d).includes('fruit1'));
 });
 test('saved boundary edits invalidate membership; missing source fails instead of returning a frozen snapshot',async()=>{const f=await fixture();await f.load();f.set('drone/analysis/dayun/areas/heads/area-1.json',{id:'area-1',name:'Batas nanas baru Blok A sampai A9',revision:2,collection:{features:[box('mask',.002)]}});const d=await f.load();assert.equal(d.rows.find(r=>r.zone==='GT-A-01').newPlants,0);f.values.delete('drone/analysis/dayun/results/Agro_ABC/index.json');await assert.rejects(f.load(),/unavailable/);});
-test('public endpoint returns only live aggregates, no-store CORS, rejects writes and never accesses staff credentials',async()=>{let calls=0;const env={DRONE_QUEUE:{idFromName:x=>x,get:()=>({fetch:async()=>{calls++;return Response.json({live:true,rows:[]});}})}};const r=await worker.fetch(new Request('https://worker.test/dayun/live-work-counts.json'),env);assert.equal(r.status,200);assert.equal(r.headers.get('cache-control'),'no-store');assert.equal(r.headers.get('access-control-allow-origin'),'*');assert.equal(calls,1);assert.equal((await worker.fetch(new Request('https://worker.test/dayun/live-work-counts.json',{method:'POST'}),env)).status,405);});
+test('public endpoint serves only saved releases even on refresh, no-store CORS, rejects writes and never accesses staff credentials',async()=>{
+ let calls=0;
+ const saved={live:true,rows:[{zone:'GT-A-01',plants:21}]};
+ const env={PUBLIC_SNAPSHOTS:{get:async k=>k==='internal/dayun/release/baseline-0'?{body:JSON.stringify(saved)}:null},DRONE_QUEUE:{idFromName:x=>x,get:()=>({fetch:async()=>{calls++;throw Error('Public reads must not reach live data')}})}};
+ const url='https://worker.test/dayun/live-work-counts.json';
+ for(const suffix of ['','?refresh=1']){
+   const r=await worker.fetch(new Request(url+suffix),env);
+   assert.equal(r.status,200);
+   assert.deepEqual(await r.json(),saved);
+   assert.equal(r.headers.get('cache-control'),'no-store');
+   assert.equal(r.headers.get('access-control-allow-origin'),'*');
+ }
+ assert.equal(calls,0);
+ assert.equal((await worker.fetch(new Request(url,{method:'POST'}),env)).status,405);
+ assert.equal((await worker.fetch(new Request(url),{})).status,503);
+});
 
 test('published census overrides new-plant estimates without moving points or altering old plants and fruits',async()=>{const f=await fixture();f.live.details={updatedAt:'2026-10-30',objects:[{objectId:'DAYUN-GT-A-01',crops:[{crop:'NANAS',newPlantCensus:{date:'2026-10-27',count:1047},plantingCohorts:[{period:'2026-08'}]}]}]};const d=await f.load(),r=d.rows.find(r=>r.zone==='GT-A-01');assert.equal(r.newPlants,1047);assert.equal(r.plants,1047);assert.equal(r.fruits,0);assert.equal(f.live.counts.rows.get('GT-A-01').plants,1);assert.equal((await f.live.mapData()).features[0].properties.pointCount,1);});
