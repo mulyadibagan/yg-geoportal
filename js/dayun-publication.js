@@ -1,0 +1,102 @@
+(()=>{
+  const base='https://webgis-api.yayasangambut.org/api/';
+  const anchor=document.getElementById('perkembangan-lapangan');
+  const el=(tag,text='')=>{const n=document.createElement(tag);n.textContent=text;return n};
+  const section=()=>{const n=el('section');n.className='dy-section';anchor.before(n);return n};
+  function preview(row){
+    const card=el('article');
+    card.style.cssText='overflow-wrap:anywhere;border-top:1px solid #d1e3db;padding:14px 0';
+    const p=el('p',row.body);p.style.whiteSpace='pre-wrap';
+    card.append(el('small',row.date.split('-').reverse().join('/')),el('h3',row.title),p);
+    return card;
+  }
+  let feed;
+  function show(items){
+    feed?.remove();
+    if(!items.length)return;
+    feed=section();
+    feed.append(el('h2','Kabar lapangan APRIL Dayun'),...items.map(preview));
+  }
+  const current=()=>window.YG_AUTH?.readStoredSession()?.token;
+  const token=current();
+  if(!token){
+    fetch(base+'dayun-publication',{cache:'no-store'}).then(r=>r.json()).then(d=>show(d.items)).catch(()=>{});
+    return;
+  }
+  const panel=section();
+  panel.id='dayun-internal';
+  panel.classList.add('notranslate');
+  panel.style.overflowWrap='anywhere';
+  const status=el('p'), list=el('div');
+  status.setAttribute('role','status');
+  const btn=(label,fn)=>{
+    const b=el('button',label);b.type='button';b.onclick=fn;b.className='dy-btn';
+    b.style.cssText='cursor:pointer;margin:4px;white-space:normal';return b;
+  };
+  const labels={draft:'Draf internal',pending:'Menunggu persetujuan APRIL Group',approved:'Disetujui',published:'Dipublikasikan',withdrawn:'Ditarik'};
+  const actions={create:'Dibuat',edit:'Diubah',submit:'Diajukan',revise:'Dikembalikan ke draf',approve:'Persetujuan dicatat',publish:'Dipublikasikan',withdraw:'Ditarik'};
+  let busy=false;
+  async function sync(data){
+    if(busy || current()!==token)return;
+    busy=true;status.textContent='Memproses…';
+    try{
+      const r=await fetch(base+'staff/dayun-publication',{cache:'no-store',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+        ...(data?{method:'POST',body:JSON.stringify(data)}:{})});
+      if(!r.ok)throw Error(({409:'Versi berubah. Muat ulang sebelum melanjutkan.',400:'Periksa tanggal dan kelengkapan kolom.',403:'Khusus Direktur.',401:'Silakan login ulang.'})[r.status]||'Layanan laporan belum tersedia.');
+      const d=await r.json();
+      if(current()!==token)return;
+      show(d.rows.filter(x=>x.state==='published'));
+      list.replaceChildren(...d.rows.map(x=>render(x,d.director)));
+      status.textContent=data?actions[data.action]+' · '+d.rows.length+' laporan':d.rows.length+' laporan internal dan publik';
+    }catch(e){status.textContent=e.message}finally{busy=false}
+  }
+  function field(form,key,label,val='',type='text',limit=500){
+    const l=el('label',label),i=el(type==='long'?'textarea':'input');
+    if(type==='long')i.rows=5;else i.type=type;
+    i.style.cssText='display:block;width:100%;box-sizing:border-box;font:inherit;padding:9px;margin:5px 0 12px;border:1px solid #abc7bd;border-radius:8px';
+    i.name=key;i.value=val;i.maxLength=limit;i.required=key!=='notes';l.append(i);form.append(l);
+  }
+  function editor(box,x={},approval=false){
+    if(panel.querySelector('form')){status.textContent='Selesaikan atau batalkan formulir yang terbuka.';return;}
+    const f=el('form');
+    if(approval){
+      field(f,'approvedOn','Tanggal persetujuan APRIL Group','','date');
+      field(f,'reference','Referensi bukti (nomor surat atau subjek dan pengirim email)');
+    }else{
+      field(f,'date','Tanggal kegiatan',x.date,'date');
+      field(f,'title','Judul untuk publik',x.title,'text',160);
+      field(f,'body','Naskah untuk publik',x.body,'long',10000);
+      field(f,'notes','Catatan internal · tidak ditampilkan ke publik',x.notes,'long',10000);
+    }
+    const save=el('button',approval?'Catat persetujuan APRIL Group':'Simpan draf internal');save.className='dy-btn';
+    f.append(save,btn('Batal',()=>f.remove()));
+    f.onsubmit=e=>{
+      e.preventDefault();
+      if(approval&&!confirm('Saya telah memeriksa bukti persetujuan APRIL Group untuk naskah ini. Lanjutkan?'))return;
+      sync({...Object.fromEntries(new FormData(f)),id:x.id,version:x.version,action:approval?'approve':x.id?'edit':'create',confirmed:approval});
+    };
+    box.prepend(f);f.querySelector('input').focus();
+  }
+  function render(x,director){
+    const box=el('details'), line=el('summary',labels[x.state]+' · '+x.date+' · '+x.title);
+    line.style.cssText='cursor:pointer;padding:14px 0;font-weight:600';
+    box.append(line,el('strong','Pratinjau publik'),preview(x),el('p','Catatan internal · '+(x.notes||'—')));
+    const add=(action,label,q)=>box.append(btn(label,()=>{if(confirm(q))sync({action,id:x.id,version:x.version})}));
+    if(x.state==='draft'){
+      box.append(btn('Edit',()=>editor(box,x)));
+      add('submit','Tandai sudah diajukan','Naskah sudah dikirim ke APRIL Group secara terpisah?');
+    }
+    if(['pending','approved'].includes(x.state))add('revise','Revisi','Kembalikan ke draf dan batalkan persetujuan sebelumnya?');
+    if(director && x.state==='pending')box.append(btn('Catat persetujuan',()=>editor(box,x,true)));
+    if(director && x.state==='approved')add('publish','Post Publik','Tampilkan naskah pratinjau ini di halaman publik?');
+    if(director && x.state==='published')add('withdraw','Tarik publikasi','Tarik laporan ini dari halaman publik?');
+    const history=el('details');history.append(el('summary','Riwayat'));
+    for(const h of x.history)history.append(el('p',[new Date(h.at).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB',h.role,actions[h.action],h.approval?.date,h.approval?.reference].filter(Boolean).join(' · ')));
+    box.append(history);return box;
+  }
+  panel.append(el('h2','Laporan internal APRIL Dayun'),el('p','Simpan laporan di sini. Pengajuan ke APRIL Group dilakukan terpisah.'),btn('Tambah laporan',()=>editor(list)),btn('Muat ulang',()=>sync()),status,list);
+  const guard=setInterval(()=>{if(current()!==token){panel.remove();clearInterval(guard)}},1000);
+  window.addEventListener('pagehide',()=>panel.remove());
+  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+  sync();
+})();
