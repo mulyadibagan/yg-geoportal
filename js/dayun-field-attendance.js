@@ -1,5 +1,6 @@
 (function () {
  'use strict';
+ if (!window.YG_AUTH?.readStoredSession()?.token) return;
  var hosts=Array.from(document.querySelectorAll('[data-dayun-attendance]'));
  if(!hosts.length)return;
  fetch('https://staff.yayasangambut.org/api/kups/activities/summary?group=dayun-rimba-sejahtera',{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(20000)})

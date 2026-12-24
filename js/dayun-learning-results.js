@@ -1,5 +1,6 @@
 (function () {
   'use strict';
+ if (!window.YG_AUTH?.readStoredSession()?.token) return;
   var host = document.querySelector('[data-dayun-learning-session]');
   if (!host) return;
   var sessionId = host.getAttribute('data-dayun-learning-session');
