@@ -1,3 +1,4 @@
+import {publication} from './dayun-publication.mjs';
 import {registerApi} from './register-api.mjs';
 export {HarapanRegister} from './register-api.mjs';
 import {sid} from './sid.mjs';
@@ -42,6 +43,8 @@ export default {
   async scheduled(controller, env, ctx) { ctx.waitUntil(runFruitLinkJob(env)); },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if(['/api/dayun-publication','/api/staff/dayun-publication'].includes(url.pathname))
+      return publication(request,env,validStaffToken,verifyResponseAdmin);
     if(['/api/harapan-jaya/informasi','/api/harapan-jaya/pemerintahan','/api/harapan-jaya/register','/api/harapan-jaya/fasilitas'].includes(url.pathname))return registerApi(request,env);
     if(['/api/harapan-jaya/sid','/api/harapan-jaya/statistik'].includes(url.pathname))return sid(request,env.PUBLIC_SNAPSHOTS,token=>verifyResponseAdmin(token,env));
     if(url.pathname==='/api/harapan-jaya/apb')return apb(request,env.PUBLIC_SNAPSHOTS,token=>verifyResponseAdmin(token,env));

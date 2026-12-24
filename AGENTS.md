@@ -1,0 +1,2 @@
+# APRIL Dayun
+Keep the existing public APRIL Dayun material as the baseline. Save new field reports via the staff Dayun publication panel. Never commit unpublished APRIL Dayun data, evidence, media or maps here or add them to public feeds, summaries or other pages. Only publish the exact approved version via Post Publik after documented APRIL Group approval. Keep unsupported material in private staff storage.
