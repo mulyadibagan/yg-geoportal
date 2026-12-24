@@ -65,11 +65,13 @@ if (!Array.isArray(kph.data?.features) || kph.data.features.length !== 1382) {
   throw new Error("KPH Riau reference feature count mismatch");
 }
 
+const expectedGawangan=JSON.parse(await readFile(new URL('../../../data/dayun-gawangan-details.json',import.meta.url),'utf8')).objects.map(o=>o.objectId).sort();
+if(expectedGawangan.length!==60||new Set(expectedGawangan).size!==60)throw Error('Expected 60 unique Dayun gawangan');
 const dayunTargets = {
   "/dayun/program.json": data => Array.isArray(data?.layers),
   "/dayun/map.geojson": data => JSON.stringify(data) === JSON.stringify(expectedDayunMap),
   "/dayun/context.geojson": data => Array.isArray(data?.features) && data.features.length === 2,
-  "/dayun/gawangan-details.json": data => Array.isArray(data?.objects) && data.objects.length === 59,
+  "/dayun/gawangan-details.json": data => Array.isArray(data?.objects) && JSON.stringify(data.objects.map(o=>o.objectId).sort())===JSON.stringify(expectedGawangan),
   "/dayun/blocks.geojson": data => Array.isArray(data?.features) && data.features.length === 6
 };
 for (const [path, valid] of Object.entries(dayunTargets)) {
