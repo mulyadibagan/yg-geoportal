@@ -200,6 +200,12 @@ async function rspoGroupsApi(request, env) {
   }
 }
 const PRIVATE_DATA_ROUTES = {
+  "/api/staff/kampar/summary": ["internal/kampar/v1/summary.json", "application/json; charset=utf-8"],
+  "/api/staff/kampar/2021.zip": ["internal/kampar/v1/2021.zip", "application/zip"],
+  "/api/staff/kampar/2022.zip": ["internal/kampar/v1/2022.zip", "application/zip"],
+  "/api/staff/kampar/2023.zip": ["internal/kampar/v1/2023.zip", "application/zip"],
+  "/api/staff/kampar/2024.zip": ["internal/kampar/v1/2024.zip", "application/zip"],
+  "/api/staff/kampar/2025.zip": ["internal/kampar/v1/2025.zip", "application/zip"],
   "/api/staff/dayun-workplan": ["internal/dayun/april-2026-2027-workplan.json", "application/json; charset=utf-8"],
   "/api/staff/dayun-member-roster": ["internal/dayun/kwt-mandiri-sejahtera-roster.json", "application/json; charset=utf-8"],
   "/api/staff/rtrw-riau-2018-2038": ["internal/spatial-planning/rtrw-riau-2018-2038.geojson", "application/geo+json; charset=utf-8"],
@@ -382,7 +388,7 @@ async function privateDataApi(request, env, url) {
     const headers = new Headers();
     Object.entries(STAFF_API_HEADERS).forEach(([k, v]) => headers.set(k, v));
     headers.set("content-type", route[1]);
-    headers.set("cache-control", ['/api/staff/dayun-member-roster', '/api/staff/dayun-workplan'].includes(url.pathname) ? "private, no-store" : "private, max-age=300");
+    headers.set("cache-control", url.pathname.startsWith("/api/staff/kampar/") || ['/api/staff/dayun-member-roster', '/api/staff/dayun-workplan'].includes(url.pathname) ? "private, no-store" : "private, max-age=300");
     headers.set("vary", "Authorization");
     headers.set("etag", object.httpEtag);
     headers.set("x-yg-data-source", "r2-private-route");

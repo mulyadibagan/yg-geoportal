@@ -1,0 +1,80 @@
+<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><script src="js/auth.js?v=20261006-api-domain1"></script><title>Kampar · Perubahan hutan | WebGIS YG</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+body{margin:auto;max-width:1240px;background:#f4f6f0;color:#103e34;font:16px/1.5 system-ui;padding:3vw}a{color:#05644c}h1{font-size:clamp(25px,4vw,42px);line-height:1.15;margin:20px 0 8px}main{display:grid;grid-template-columns:365px 1fr;gap:16px;margin:22px 0}section,#map{border-radius:18px;overflow:hidden;background:white}section{padding:20px}#map{min-height:460px}button{cursor:pointer;background:white;color:inherit;font:inherit;text-align:left;padding:9px;border:0;border-radius:8px}button b{float:right}button i{display:block;height:5px;background:#d97937;margin-top:5px}button[aria-pressed=true]{background:#124e43;color:white}article{display:grid;grid-template-columns:1fr auto;align-items:center;gap:9px;margin:9px 0}small{display:block;font-size:14px}strong{font-size:24px}summary{cursor:pointer;font-weight:bold}#status{margin-top:14px}@media(max-width:780px){main{grid-template-columns:1fr}#map{min-height:385px}section{padding:14px}}
+#table{overflow:auto;max-height:52vh}table{border-collapse:collapse;font-size:14px;width:100%;font-variant-numeric:tabular-nums}th,td{padding:9px;border-bottom:1px solid #dde6e0;text-align:right;white-space:nowrap}th{background:#124e43;color:white;position:sticky;top:0;z-index:1}td:first-child,th:first-child{text-align:left;white-space:normal;min-width:135px;max-width:320px;position:sticky;left:0;background:white}th:first-child{background:#124e43;z-index:2}td:nth-child(2),tr:first-child td{font-weight:bold}td.active{background:#fff1da}input,select{font:inherit;padding:9px;border-radius:6px;border:1px solid #9db9ac;width:100%;box-sizing:border-box}#filters{display:grid;grid-template-columns:1fr 1fr;gap:10px}article button+button{color:#05644c;text-decoration:underline}details{margin-top:18px}h2{margin:0 0 12px}#error{padding:1rem}body{padding-bottom:90px}</style>
+<body><p id="error">Memeriksa akses staf…</p><div id="app" hidden>
+<a href="admin-dashboard.html">← Panel staf</a> &nbsp; / &nbsp; Riau · Kabupaten Kampar
+<h1>Indikasi deforestasi di Kampar</h1>
+Kehilangan tutupan pohon di area hutan primer tropis basah tahun 2001. Perubahan permanen perlu diverifikasi.
+<main><section><small>Akumulasi 2021–2025</small><strong id="total"></strong><p id="trend"></p>
+<small>Pilih tahun untuk melihat peta.</small><div id="years"></div>
+<small id="status" aria-live="polite"></small></section><div id="map"></div></main>
+<section><h2>Luas irisan per tahun (ha)</h2>
+<div id="filters"><label>Lapisan<select id="kind"></select></label><label>Pencarian<input id="query" type="search" placeholder="Nama atau kelas"></label></div>
+<p id="caption"></p><div id="table" tabindex="0"><table><thead></thead><tbody></tbody></table></div>
+<p><small>Luas unik menghitung setiap lokasi sekali dalam satu lapisan. Selisih di luar cakupan tidak menunjukkan status lahan. Baris rincian dapat bertumpang tindih. Jangan menjumlahkan antarlapisan. Pencarian hanya menyaring rincian. Angka di bawah 0,01 ha ditampilkan sebagai &lt;0,01.</small></p>
+</section><details><summary>Metode dan batas interpretasi</summary><p>Analisis Yayasan Gambut menggunakan <a href="https://storage.googleapis.com/earthenginepartners-hansen/GFC-2025-v1.13/download.html">Hansen/UMD Global Forest Change v1.13</a> (Landsat, sekitar 30 m), tutupan tajuk tahun 2000 di atas 30% dan <a href="https://glad.umd.edu/dataset/primary-forest-humid-tropics">peta hutan primer UMD/GLAD 2001</a> (Turubanova dkk., 2018). Piksel dipilih berdasarkan pusatnya dalam batas GADM 4.1, IDN.24.5_1. Poligon dibentuk dari piksel bersisi bersebelahan, dipotong pada batas kabupaten dan diukur secara geodesik pada elipsoid WGS84.</p>
+<p>Warna jingga menunjukkan kehilangan pada tahun terpilih. Perbesar peta dan pilih poligon untuk melihat luasnya. Setiap ZIP memuat SHP, SHX, DBF, PRJ dan CPG dalam EPSG:4326. Data ini tidak mencakup semua hutan sekunder, tidak mengurangi pertumbuhan kembali, dan tidak menentukan penyebab kehilangan atau status hukum lahan.</p></details>
+</div><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="https://cdn.jsdelivr.net/npm/shpjs@6.2.0/dist/shp.min.js"></script>
+<script>
+const el=id=>document.getElementById(id), session=()=>window.YG_AUTH?.readStoredSession(),login='staff-login.html?return=staff-kampar.html';
+const initial=session()?.token;
+if(!initial)location.replace(login);
+window.addEventListener('pagehide',()=>el('app').hidden=true);
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+async function read(path){
+ if(!initial||session()?.token!==initial)throw Error('Sesi berakhir.');
+ const r=await fetch('https://webgis-api.yayasangambut.org/api/staff/kampar/'+path,{headers:{Authorization:'Bearer '+initial},cache:'no-store',redirect:'error'});
+ if([401,403].includes(r.status)){el('app').hidden=true;location.replace(login);throw Error('Akses staf diperlukan.')}
+ if(!r.ok)throw Error('Data belum tersedia. Muat ulang halaman.');
+ return r
+}
+const fmt=n=>n>0&&n<0.005?'<0,01':n.toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2});
+const years=[2021,2022,2023,2024,2025],sum=a=>a.reduce((x,y)=>x+y,0);
+let active=2025,layer,map,stats;
+const descriptions={'Desa':'Batas administrasi desa Riau. Label gabungan menunjukkan wilayah lintas kabupaten.','Kecamatan':'Gabungan desa menurut WADMKC. Baris tanpa keterangan tidak mewakili kecamatan tersendiri.','Gambut':'Kedalaman gambut BBSDLP 2019.','Kawasan hutan':'Fungsi kawasan SK 903. APL merupakan area penggunaan lain.','PBPH':'Batas referensi PBPH Riau.','Perkebunan sawit':'Referensi perusahaan sawit RSPO. Cakupan terbatas pada perusahaan yang dipetakan.','Perhutanan sosial':'Batas perhutanan sosial Riau yang tersedia di WebGIS.'};
+function table(){
+ const k=el('kind').value,d=stats.layers[k],q=el('query').value.toLowerCase().trim();
+ el('caption').textContent=descriptions[k]+' Batas yang sama dipakai untuk kelima tahun. Irisan tidak membuktikan penyebab atau pemegang izin pada tahun kejadian.';
+ const head=document.querySelector('thead'),body=document.querySelector('tbody');head.replaceChildren();body.replaceChildren();
+ function row(parent,items){
+ const tr=parent.insertRow();items.forEach((v,i)=>{const c=document.createElement(parent===head?'th':'td');c.textContent=v;if(years[i-2]===active&&parent===body)c.className='active';tr.append(c)})}
+ row(head,[k,'5 tahun',...years]);
+ const line=(name,a)=>row(body,[name,fmt(sum(a)),...a.map(fmt)]);
+ line('Luas unik',d.unique);line('Di luar cakupan',stats.base.map((a,i)=>Math.max(0,a-d.unique[i])));line('Hitungan berulang',d.excess);
+ for(const [name,...a] of d.rows)if(name.toLowerCase().includes(q))line(name,a);
+}
+async function zip(y){
+ const b=await (await read(y+'.zip')).blob();
+ if(await b.slice(0,2).text()!=='PK')throw Error('Arsip gagal dimuat.');
+ return b;
+}
+async function downloadYear(y){
+ try{const b=await zip(y),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='Kampar_HP_'+y+'.zip';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}catch(e){el('status').textContent=e.message}
+}
+async function show(y){
+ active=y;table();if(layer)map.removeLayer(layer);
+ years.forEach(t=>el('y'+t).setAttribute('aria-pressed',t===y));
+ el('status').textContent='Memuat peta '+y+'…';
+ try{const data=await shp(await (await zip(y)).arrayBuffer());if(active!==y)return;
+ layer=L.geoJSON(data,{style:{color:'#cd470e',weight:1.6,fillOpacity:.68},onEachFeature:(f,l)=>l.bindPopup(y+' · '+fmt(Number(f.properties.LUAS_HA))+' ha')}).addTo(map);
+ el('status').textContent=y+' · '+data.features.length.toLocaleString('id-ID')+' poligon jingga. Poligon terbesar '+fmt(Math.max(...data.features.map(f=>Number(f.properties.LUAS_HA))))+' ha.';
+ }catch(e){if(active===y)el('status').textContent='Peta gagal dimuat. Pilih ulang tahun.'}
+}
+async function start(){
+ stats=await (await read('summary')).json();
+ if(Object.keys(stats.layers).length!==7)throw Error('Lapisan belum lengkap.');
+ const {base}=stats,max=Math.max(...base);
+ el('total').textContent=fmt(sum(base))+' ha';
+ el('trend').textContent='Puncak pada '+years[base.indexOf(max)]+'. Luas kehilangan 2025 turun '+fmt(100*(1-base[4]/base[3]))+'% dari 2024.';
+ years.forEach((y,i)=>el('years').insertAdjacentHTML('beforeend','<article><button onclick="show('+y+')" id="y'+y+'">'+y+'<b>'+fmt(base[i])+' ha</b><i style="width:'+100*base[i]/max+'%"></i></button><button onclick="downloadYear('+y+')">SHP '+y+' ↓</button></article>'));
+ for(const k of Object.keys(stats.layers))el('kind').add(new Option(k,k));
+ el('kind').onchange=()=>{el('query').value='';table()};el('query').oninput=table;
+ el('app').hidden=false;el('error').hidden=true;table();
+ map=L.map('map',{preferCanvas:true}).fitBounds([[-.39,100.44],[1.03,101.69]]);
+ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);show(2025)
+}
+if(initial)start().catch(e=>{el('error').hidden=false;el('error').textContent=e.message});
+
+</script></body></html>
