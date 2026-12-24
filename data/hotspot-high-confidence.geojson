@@ -1,6 +1,6 @@
 {
   "type": "FeatureCollection",
-  "generatedAt": "2026-12-24T08:53:29.172Z",
+  "generatedAt": "2026-12-24T16:31:40.837Z",
   "periodDays": 30,
   "confidenceFilter": "high",
   "excludedSourceTypes": [
@@ -7760,7 +7760,7 @@
         "land_cover_class": 10,
         "land_cover_label": "tree cover",
         "land_cover_source": "ESA WorldCover 2021 v200 COG",
-        "land_cover_checked_at": "2026-12-24T08:53:33.803097+00:00",
+        "land_cover_checked_at": "2026-12-24T16:31:47.366235+00:00",
         "persistent_thermal_candidate": true,
         "thermal_detection_days_30d": 5
       }
@@ -7786,7 +7786,59 @@
         "land_cover_class": 10,
         "land_cover_label": "tree cover",
         "land_cover_source": "ESA WorldCover 2021 v200 COG",
-        "land_cover_checked_at": "2026-12-24T08:53:33.803116+00:00",
+        "land_cover_checked_at": "2026-12-24T16:31:47.366259+00:00",
+        "persistent_thermal_candidate": false,
+        "thermal_detection_days_30d": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          115.86461,
+          -1.89511
+        ]
+      },
+      "properties": {
+        "acq_date": "2026-12-24",
+        "acq_time": "0817",
+        "satellite": "Aqua",
+        "confidence": "high",
+        "brightness": 333.84,
+        "frp": 29.45,
+        "daynight": "D",
+        "type": null,
+        "land_cover_class": 80,
+        "land_cover_label": "permanent water",
+        "land_cover_source": "ESA WorldCover 2021 v200 COG",
+        "land_cover_checked_at": "2026-12-24T16:31:46.936221+00:00",
+        "persistent_thermal_candidate": false,
+        "thermal_detection_days_30d": 2
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          112.1352,
+          2.1577
+        ]
+      },
+      "properties": {
+        "acq_date": "2026-12-24",
+        "acq_time": "0820",
+        "satellite": "Aqua",
+        "confidence": "high",
+        "brightness": 320.13,
+        "frp": 14.61,
+        "daynight": "D",
+        "type": null,
+        "land_cover_class": 10,
+        "land_cover_label": "tree cover",
+        "land_cover_source": "ESA WorldCover 2021 v200 COG",
+        "land_cover_checked_at": "2026-12-24T16:31:47.046779+00:00",
         "persistent_thermal_candidate": false,
         "thermal_detection_days_30d": 1
       }
@@ -10892,7 +10944,7 @@
         "land_cover_class": 10,
         "land_cover_label": "tree cover",
         "land_cover_source": "ESA WorldCover 2021 v200 COG",
-        "land_cover_checked_at": "2026-12-24T08:53:33.823624+00:00",
+        "land_cover_checked_at": "2026-12-24T16:31:46.935695+00:00",
         "persistent_thermal_candidate": false,
         "thermal_detection_days_30d": 1
       }
@@ -17138,7 +17190,7 @@
         "land_cover_class": 50,
         "land_cover_label": "built-up",
         "land_cover_source": "ESA WorldCover 2021 v200 COG",
-        "land_cover_checked_at": "2026-12-24T08:53:34.006345+00:00",
+        "land_cover_checked_at": "2026-12-24T16:31:47.158945+00:00",
         "persistent_thermal_candidate": false,
         "thermal_detection_days_30d": 1
       }
@@ -17164,7 +17216,7 @@
         "land_cover_class": 10,
         "land_cover_label": "tree cover",
         "land_cover_source": "ESA WorldCover 2021 v200 COG",
-        "land_cover_checked_at": "2026-12-24T08:53:34.006357+00:00",
+        "land_cover_checked_at": "2026-12-24T16:31:47.158967+00:00",
         "persistent_thermal_candidate": false,
         "thermal_detection_days_30d": 1
       }
@@ -17190,19 +17242,19 @@
         "land_cover_class": null,
         "land_cover_label": "unknown class",
         "land_cover_source": "ESA WorldCover 2021 v200 COG",
-        "land_cover_checked_at": "2026-12-24T08:53:33.563730+00:00",
+        "land_cover_checked_at": "2026-12-24T16:31:46.537682+00:00",
         "persistent_thermal_candidate": false,
         "thermal_detection_days_30d": 1
       }
     }
   ],
   "landCoverScreening": {
-    "generatedAt": "2026-12-24T08:53:34.007928+00:00",
+    "generatedAt": "2026-12-24T16:31:47.368248+00:00",
     "product": "ESA WorldCover 2021 v200",
     "access": "Direct public Cloud-Optimized GeoTIFF",
     "maxAgeHours": 36,
-    "enrichedFeatures": 6,
-    "queriedTiles": 4,
+    "enrichedFeatures": 8,
+    "queriedTiles": 6,
     "failedTiles": [],
     "method": "Native categorical class sampled at each FIRMS point from the public 10 m COG.",
     "limitation": "WorldCover describes 2021 land cover and is a screening covariate, not fire verification.",
