@@ -1,6 +1,6 @@
 {
   "type": "FeatureCollection",
-  "generatedAt": "2026-12-26T16:26:31.394Z",
+  "generatedAt": "2026-12-26T20:55:40.889Z",
   "periodDays": 30,
   "confidenceFilter": "high",
   "excludedSourceTypes": [
@@ -6960,7 +6960,7 @@
         "land_cover_class": 10,
         "land_cover_label": "tree cover",
         "land_cover_source": "ESA WorldCover 2021 v200 COG",
-        "land_cover_checked_at": "2026-12-26T16:26:37.228747+00:00",
+        "land_cover_checked_at": "2026-12-26T20:55:45.667623+00:00",
         "persistent_thermal_candidate": false,
         "thermal_detection_days_30d": 1
       }
@@ -6986,7 +6986,7 @@
         "land_cover_class": 10,
         "land_cover_label": "tree cover",
         "land_cover_source": "ESA WorldCover 2021 v200 COG",
-        "land_cover_checked_at": "2026-12-26T16:26:37.228774+00:00",
+        "land_cover_checked_at": "2026-12-26T20:55:45.667642+00:00",
         "persistent_thermal_candidate": false,
         "thermal_detection_days_30d": 1
       }
@@ -7012,7 +7012,7 @@
         "land_cover_class": 10,
         "land_cover_label": "tree cover",
         "land_cover_source": "ESA WorldCover 2021 v200 COG",
-        "land_cover_checked_at": "2026-12-26T16:26:36.850688+00:00",
+        "land_cover_checked_at": "2026-12-26T20:55:45.268162+00:00",
         "persistent_thermal_candidate": false,
         "thermal_detection_days_30d": 1
       }
@@ -7038,7 +7038,7 @@
         "land_cover_class": 10,
         "land_cover_label": "tree cover",
         "land_cover_source": "ESA WorldCover 2021 v200 COG",
-        "land_cover_checked_at": "2026-12-26T16:26:37.230516+00:00",
+        "land_cover_checked_at": "2026-12-26T20:55:45.450789+00:00",
         "persistent_thermal_candidate": false,
         "thermal_detection_days_30d": 1
       }
@@ -9584,7 +9584,7 @@
         "land_cover_class": 10,
         "land_cover_label": "tree cover",
         "land_cover_source": "ESA WorldCover 2021 v200 COG",
-        "land_cover_checked_at": "2026-12-26T16:26:37.228783+00:00",
+        "land_cover_checked_at": "2026-12-26T20:55:45.667649+00:00",
         "persistent_thermal_candidate": false,
         "thermal_detection_days_30d": 1
       }
@@ -14006,13 +14006,7 @@
         "brightness": 367,
         "frp": 6.57,
         "daynight": "D",
-        "type": null,
-        "land_cover_class": 80,
-        "land_cover_label": "permanent water",
-        "land_cover_source": "ESA WorldCover 2021 v200 COG",
-        "land_cover_checked_at": "2026-12-26T16:26:36.809943+00:00",
-        "persistent_thermal_candidate": false,
-        "thermal_detection_days_30d": 1
+        "type": null
       }
     },
     {
@@ -14036,7 +14030,7 @@
         "land_cover_class": 95,
         "land_cover_label": "mangroves",
         "land_cover_source": "ESA WorldCover 2021 v200 COG",
-        "land_cover_checked_at": "2026-12-26T16:26:37.228790+00:00",
+        "land_cover_checked_at": "2026-12-26T20:55:45.667654+00:00",
         "persistent_thermal_candidate": false,
         "thermal_detection_days_30d": 1
       }
@@ -14062,19 +14056,19 @@
         "land_cover_class": 30,
         "land_cover_label": "grassland",
         "land_cover_source": "ESA WorldCover 2021 v200 COG",
-        "land_cover_checked_at": "2026-12-26T16:26:37.230524+00:00",
+        "land_cover_checked_at": "2026-12-26T20:55:45.450807+00:00",
         "persistent_thermal_candidate": false,
         "thermal_detection_days_30d": 1
       }
     }
   ],
   "landCoverScreening": {
-    "generatedAt": "2026-12-26T16:26:37.230781+00:00",
+    "generatedAt": "2026-12-26T20:55:45.667976+00:00",
     "product": "ESA WorldCover 2021 v200",
     "access": "Direct public Cloud-Optimized GeoTIFF",
     "maxAgeHours": 36,
-    "enrichedFeatures": 8,
-    "queriedTiles": 4,
+    "enrichedFeatures": 7,
+    "queriedTiles": 3,
     "failedTiles": [],
     "method": "Native categorical class sampled at each FIRMS point from the public 10 m COG.",
     "limitation": "WorldCover describes 2021 land cover and is a screening covariate, not fire verification.",
