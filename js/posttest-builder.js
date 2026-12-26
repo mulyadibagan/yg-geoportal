@@ -566,6 +566,95 @@
     }
   }
 
+  function copyPlan(detail, id) {
+    if (!detail || detail.ok === false || text(detail.session && detail.session.sessionId) !== id ||
+        !Array.isArray(detail.questions)) throw Error('Detail sesi tidak tersedia.');
+    var pre = detail.questions.filter(q => text(q.phase).toLowerCase() === 'pre');
+    var post = detail.questions.filter(q => text(q.phase).toLowerCase() === 'post');
+    if (!pre.length) throw Error('Simpan soal pre-test terlebih dahulu.');
+    function signature(q) {
+      var options = q.options;
+      if (!text(q.questionText) || !Array.isArray(options) || options.length !== 4 ||
+          options.some((o,i) => !o || o.value !== 'ABCD'[i] || !text(o.label) || !['0','1'].includes(text(o.score))) ||
+          options.filter(o => Number(o.score) === 1).length !== 1 || Number(q.maxScore ?? 1) !== 1)
+        throw Error('Periksa pilihan A–D, bobot dan kunci jawaban sebelum menyalin.');
+      return JSON.stringify([text(q.questionText), options.map(o => [o.value,text(o.label),Number(o.score)])]);
+    }
+    var keys = pre.map(signature);
+    if (post.some((q,i) => signature(q) !== keys[i]))
+      throw Error('Soal post-test berbeda. Periksa soal yang sudah ada sebelum melanjutkan.');
+    if (post.length < pre.length && Number(detail.summary && detail.summary.postRespondents) > 0)
+      throw Error('Post-test sudah memiliki jawaban peserta. Penyalinan dihentikan.');
+    return {pre, keys: JSON.stringify(keys), count: post.length};
+  }
+
+  var copying = false;
+  function setupCopy() {
+    var select = document.getElementById('session-id');
+    var bar = document.createElement('div');
+    bar.innerHTML = '<button type="button" class="btn" id="copy-pre">Buat Post-Test dari Pre-Test</button> <a class="btn btn-alt" hidden>Bandingkan hasil</a><p class="builder-status" role="status"></p>';
+    document.getElementById('session-links').after(bar);
+    var btn = bar.querySelector('button'), link = bar.querySelector('a'), note = bar.querySelector('p');
+    function sync() {
+      note.textContent = '';
+      link.hidden = !select.value;
+      link.href = 'prepost-live-session.html?session=' + encodeURIComponent(select.value) + '&compare=1';
+    }
+    select.addEventListener('change',sync);
+    sync();
+    btn.onclick = async function() {
+      var id = text(select.value);
+      if (copying) return;
+      if (!id) { note.textContent = 'Pilih sesi terlebih dahulu.'; return; }
+      var staff = window.YG_AUTH && window.YG_AUTH.readStoredSession();
+      var email = staff && window.YG_AUTH.capacityStaffEmail();
+      if (!staff || !staff.token || !/@yayasangambut\.org$/i.test(email)) {
+        note.textContent = 'Silakan masuk melalui login staf.'; return;
+      }
+      var controls = [btn,select,...document.querySelectorAll('#save-all,#refresh-existing,#existing-list button')].filter(c => !c.disabled);
+      copying = true;
+      controls.forEach(c => c.disabled = true);
+      async function readPlan() {
+        return copyPlan(await jsonpRetry(API + '?page=prepost-session-detail&sessionId=' + encodeURIComponent(id) +
+          '&sessionToken=' + encodeURIComponent(staff.token) + '&t=' + Date.now(), 3), id);
+      }
+      try {
+        note.textContent = 'Memeriksa soal dan kunci jawaban…';
+        var plan = await readPlan();
+        var total = plan.pre.length;
+        if (plan.count < total) {
+          if (!window.confirm('Salin ' + (total-plan.count) + ' soal tersimpan beserta kunci ke post-test sesi ' +
+             select.selectedOptions[0].textContent + '? Draf dan jawaban peserta tidak ikut disalin.')) {
+            note.textContent = 'Penyalinan dibatalkan.'; return;
+          }
+          for (var i=plan.count; i<total; i++) {
+            note.textContent = 'Menyalin soal ' + (i+1) + ' dari ' + total + '…';
+            var q = plan.pre[i];
+            await postAction('prepost-create-question', {
+              staffEmail:email, sessionId:id, phase:'post', questionText:q.questionText,
+              questionType:'single', options:q.options.map(o => ({label:o.label,value:o.value,score:Number(o.score)})),
+              maxScore:1, order:0
+            });
+            var check = await readPlan();
+            if (check.keys !== plan.keys || check.count !== i+1)
+              throw Error('Salinan belum terverifikasi. Periksa post-test sebelum melanjutkan.');
+          }
+        }
+        note.textContent = total + ' soal dan kunci post-test sudah sesuai. ';
+        var open = document.createElement('a');
+        open.href = 'posttest-builder.html?session=' + encodeURIComponent(id) + '&phase=post';
+        open.textContent = 'Lihat soal post-test';
+        note.append(open);
+        if (builderPhase === 'post') await loadSessionDetail();
+      } catch (err) {
+        note.textContent = (err.message || 'Gagal memeriksa sesi.') + ' Periksa soal tersimpan lalu coba kembali.';
+      } finally {
+        controls.forEach(c => c.disabled = false);
+        copying = false;
+      }
+    };
+  }
+
   function init() {
     applyPhaseLabels();
     addDraftCard();
@@ -593,7 +682,7 @@
     var saveBtn = document.getElementById('save-all');
     if (saveBtn) saveBtn.addEventListener('click', saveAllQuestions);
 
-    loadSessions();
+    loadSessions().then(setupCopy);
   }
 
   document.addEventListener('DOMContentLoaded', init);
