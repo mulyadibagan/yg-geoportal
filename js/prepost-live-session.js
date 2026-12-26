@@ -210,16 +210,23 @@
       }
       document.getElementById('live-' + fields[0]).innerHTML = breakdownHtml(counts,total);
     });
-    var differences = [];
+    var differences = [], paired = [];
     if(participants.pre && participants.post){
       participants.post.forEach(function(post,key){
         var pre = participants.pre.get(key);
         if(pre && [pre.scorePercent,post.scorePercent].every(function(value){return text(value) !== '' && Number.isFinite(Number(value));})){
           differences.push(Number(post.scorePercent) - Number(pre.scorePercent));
+          paired.push('<tr><td>' + esc(post.participantName || post.participantCode || ('Peserta ' + differences.length)) +
+            '</td><td>' + pct(pre.scorePercent) + '</td><td>' + pct(post.scorePercent) + '</td><td>' +
+            differences[differences.length-1].toLocaleString('id-ID',{maximumFractionDigits:2}) + '</td></tr>');
         }
       });
     }
     document.getElementById('live-gain-pct').textContent = differences.length ? (differences.reduce(function(a,b){return a+b;},0)/differences.length).toLocaleString('id-ID',{maximumFractionDigits:2}) : '—';
+    var comparison = document.getElementById('paired-results');
+    if(comparison) comparison.innerHTML = paired.length ?
+      '<h2>Perbandingan nilai peserta</h2><table style="width:100%;text-align:left"><thead><tr><th>Peserta</th><th>Pre</th><th>Post</th><th>Selisih (poin)</th></tr></thead><tbody>' +
+      paired.join('') + '</tbody></table>' : '';
     var note = document.getElementById('gain-basis');
     if(note) note.textContent = participants.pre && participants.post ? differences.length + ' peserta dengan nilai pada kedua tes' : 'Buka kedua daftar pengisi untuk menghitung perubahan nilai berpasangan.';
 
@@ -476,6 +483,14 @@
       });
     });
     var rendered = await Promise.all([livePromise,snapshotPromise]);
+    if(rendered.some(Boolean) && params.get('compare') === '1' && staffSession && staffSession.token){
+      var comparison = document.createElement('section');
+      comparison.id = 'paired-results';
+      comparison.style.overflowX = 'auto';
+      document.getElementById('live-gain-pct').closest('article').parentElement.after(comparison);
+      await Promise.all(['pre','post'].map(loadParticipantNames));
+      if(!participants.pre || !participants.post) document.getElementById('gain-basis').textContent = 'Nilai berpasangan belum tersedia. Periksa akses staf dan kedua daftar pengisi.';
+    }
     if(!rendered.some(Boolean)) applyError('Tidak dapat memuat data dari server maupun snapshot.');
   }
 
