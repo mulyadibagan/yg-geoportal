@@ -11,7 +11,7 @@
   function text(v) { return v === null || v === undefined ? '' : String(v).trim(); }
   function esc(v) { return text(v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
-  function jsonp(url) {
+  function jsonp(url, timeout) {
     return new Promise(function (resolve, reject) {
       var cb = 'ygPosttest' + Date.now() + Math.floor(Math.random() * 1000);
       var s = document.createElement('script');
@@ -21,7 +21,7 @@
         settled = true;
         cleanup();
         reject(new Error('timeout'));
-      }, 45000);
+      }, timeout || 45000);
 
       function cleanup() {
         clearTimeout(timer);
@@ -72,7 +72,7 @@
 
   async function cloudflareApi(path) {
     var controller = typeof AbortController === 'function' ? new AbortController() : null;
-    var timer = controller ? setTimeout(function () { controller.abort(); }, 30000) : null;
+    var timer = controller ? setTimeout(function () { controller.abort(); }, 12000) : null;
     try {
       var response = await fetch(DATA_API + path, {
         cache: 'no-store',
@@ -443,47 +443,75 @@
     ];
   }
 
+  var listing = false, detailVersion = 0;
   async function loadSessions() {
     var select = document.getElementById('session-id');
-    if (!select) return;
-
-    select.innerHTML = '<option value="">Memuat sesi...</option>';
+    if (!select || listing) return;
+    listing = true;
+    var cacheKey = 'yg.activeSessions.v1';
+    var status = document.getElementById('session-status');
+    function show(rows) {
+      var chosen = select.value;
+      if (copying && chosen) return;
+      select.innerHTML = '<option value="">Pilih sesi aktif</option>' + rows.map(function(row){
+        return '<option value="' + esc(row.sessionId) + '">' + esc(row.title + ' (' + row.sessionId + ')') + '</option>';
+      }).join('');
+      if (rows.some(row => row.sessionId === chosen)) select.value = chosen;
+      else if (chosen) select.dispatchEvent(new Event('change'));
+    }
+    function parse(data) {
+      if (!data || data.ok === false || !Array.isArray(data.sessions)) throw Error('Daftar tidak tersedia');
+      return data.sessions.map(item => item && (item.session || item)).filter(row => row && text(row.sessionId))
+        .map(row => ({sessionId:text(row.sessionId), title:text(row.title || row.sessionId)}));
+    }
     try {
-      var data;
       try {
-        data = await cloudflareApi('/api/prepost/sessions');
-      } catch (cloudflareError) {
-        data = await jsonpRetry(API + '?page=prepost-live-summary&scope=active', 3);
-      }
-      var rows = Array.isArray(data && data.sessions) ? data.sessions : [];
-      sessions = rows.map(function (item) { return item.session || item; }).filter(Boolean);
-
+        var saved = JSON.parse(sessionStorage.getItem(cacheKey));
+        if (saved && Date.now()-saved.time < 300000 && saved.rows.length) {
+          sessions = saved.rows;
+          show(sessions);
+          status.textContent = 'Memperbarui daftar sesi…';
+        }
+      } catch (_) {}
+      if (!sessions.length) select.innerHTML = '<option value="">Memuat sesi…</option>';
+      var timer, startBackup;
+      var backup = new Promise(function(resolve){
+        startBackup = resolve;
+        timer = setTimeout(resolve, 1000);
+      }).then(async function(){
+        return parse(normalizeApiPayload(await jsonp(API + '?page=prepost-live-summary&scope=active', 14000)));
+      });
+      var primary = cloudflareApi('/api/prepost/sessions').then(parse).catch(function(error){
+        startBackup(); throw error;
+      });
+      function nonempty(rows) { if (!rows.length) { startBackup(); throw Error('empty'); } return rows; }
+      try {
+        sessions = await Promise.any([primary.then(nonempty),backup.then(nonempty)]);
+      } catch (error) {
+        if (!error.errors || !error.errors.every(e => e.message === 'empty')) throw error;
+        sessions = [];
+      } finally { clearTimeout(timer); }
+      try { sessionStorage.setItem(cacheKey,JSON.stringify({time:Date.now(),rows:sessions})); } catch (_) {}
+      show(sessions);
       if (!sessions.length) {
         select.innerHTML = '<option value="">Belum ada sesi aktif</option>';
-        return;
-      }
-
-      var options = ['<option value="">Pilih Session ID</option>'];
-      sessions.forEach(function (session) {
-        var id = text(session.sessionId);
-        if (!id) return;
-        var title = text(session.title || id);
-        options.push('<option value="' + esc(id) + '">' + esc(title + ' (' + id + ')') + '</option>');
-      });
-      select.innerHTML = options.join('');
-
-      var params = new URLSearchParams(window.location.search);
-      var fromUrl = text(params.get('session'));
-      if (fromUrl) {
-        select.value = fromUrl;
-        loadSessionDetail();
+        status.textContent = 'Belum ada sesi aktif.';
+      } else if (!select.value) {
+        status.textContent = 'Pilih sesi untuk memuat soal.';
+        var requested = text(params.get('session'));
+        if (requested && sessions.some(row => row.sessionId === requested)) {
+          select.value = requested;
+          select.dispatchEvent(new Event('change'));
+        }
       }
     } catch (error) {
-      select.innerHTML = '<option value="">Gagal memuat sesi — klik Refresh</option>';
-    }
+      if (!sessions.length) select.innerHTML = '<option value="">Gagal memuat sesi — klik Refresh</option>';
+      if (!select.value) status.textContent = sessions.length ? 'Daftar terakhir ditampilkan. Klik Refresh untuk memperbarui.' : 'Daftar sesi belum tersedia. Klik Refresh.';
+    } finally { listing = false; }
   }
 
   async function loadSessionDetail() {
+    var version = ++detailVersion;
     var status = document.getElementById('session-status');
     var select = document.getElementById('session-id');
     var sessionId = text(select && select.value);
@@ -504,10 +532,12 @@
     if (status) status.textContent = 'Memuat detail sesi...';
     try {
       var detail = await jsonpRetry(API + '?page=prepost-session-detail&sessionId=' + encodeURIComponent(sessionId) + '&sessionToken=' + encodeURIComponent(staffSession.token), 3);
+      if (version !== detailVersion) return;
       renderExistingQuestions(detail || {});
       renderSessionLinks(detail && detail.session ? detail.session : null);
       if (status) status.textContent = 'Detail sesi dimuat. Anda bisa langsung menambah banyak soal ' + phaseLabelLower() + '.';
     } catch (error) {
+      if (version !== detailVersion) return;
       if (status) status.textContent = 'Gagal memuat detail sesi. Coba lagi.';
       renderSessionLinks(null);
       renderExistingQuestions(null);
@@ -682,7 +712,8 @@
     var saveBtn = document.getElementById('save-all');
     if (saveBtn) saveBtn.addEventListener('click', saveAllQuestions);
 
-    loadSessions().then(setupCopy);
+    setupCopy();
+    loadSessions();
   }
 
   document.addEventListener('DOMContentLoaded', init);
