@@ -1,0 +1,100 @@
+name: Isolated recovery check
+on:
+  push:
+    branches: ['main']
+    paths: ['.github/workflows/isolated-recovery.yml']
+permissions: {}
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: yg-webgis-staging
+    steps:
+      - name: Check isolated restoration
+        env:
+          ACCOUNT: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          umask 077
+          python3 - <<'PY'
+          import os,requests,json,sqlite3,tempfile,hashlib,time,urllib.parse,concurrent.futures,re
+          root='https://api.cloudflare.com/client/v4/accounts/'+os.environ['ACCOUNT']
+          headers={'Authorization':'Bearer '+os.environ['CF_TOKEN']}
+          def call(path,body=None,stream=False):
+           for i in range(4):
+            r=requests.request('GET' if body is None else 'POST',root+path,headers=headers,json=body,timeout=90,stream=stream,allow_redirects=False)
+            if r.status_code not in (429,500,502,503,504):break
+            time.sleep(2**(i+1))
+           if r.status_code!=200:raise RuntimeError(r.status_code)
+           if stream:return r
+           d=r.json()
+           if not d['success']:raise ValueError()
+           return d
+          def d1():
+           dbs=call('/d1/database?name=yg-webgis-prepost')['result']
+           uid=next(x['uuid'] for x in dbs if x['name']=='yg-webgis-prepost')
+           def read(sql):
+            assert sql.startswith('SELECT ')
+            return call('/d1/database/'+uid+'/query',{'sql':sql})['result'][0]['results']
+           def get():
+            schema=read("SELECT type,name,sql FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' ORDER BY CASE type WHEN 'table' THEN 0 ELSE 1 END,name")
+            data={}
+            for obj in schema:
+             if obj['type']!='table':continue
+             t=obj['name']
+             assert re.fullmatch('prepost_[a-z_]+',t)
+             data[t]=read('SELECT * FROM '+t+' ORDER BY rowid')
+             assert len(data[t])==read('SELECT count(*) AS n FROM '+t)[0]['n']
+            return schema,data
+           schema,data=get()
+           assert data and (schema,data)==get()
+           with tempfile.TemporaryDirectory() as tmp:
+            t0=time.monotonic()
+            db=sqlite3.connect(tmp+'/backup.db')
+            for item in schema:
+             db.execute(item['sql'])
+             t=item['name']
+             if item['type']=='table' and data[t]:
+              fields=list(data[t][0])
+              assert all(re.fullmatch('[a-zA-Z_0-9]+',x) for x in fields)
+              db.executemany('INSERT INTO '+t+' ('+','.join(fields)+') VALUES ('+','.join('?'*len(fields))+')',[[row[x] for x in fields] for row in data[t]])
+            db.commit()
+            restored=sqlite3.connect(tmp+'/restore.db')
+            restored.executescript('\n'.join(db.iterdump()))
+            assert restored.execute('pragma integrity_check').fetchone()[0]=='ok'
+            assert not restored.execute('pragma foreign_key_check').fetchall()
+            restored.row_factory=sqlite3.Row
+            for t,rows in data.items():
+             assert [dict(x) for x in restored.execute('SELECT * FROM '+t+' ORDER BY rowid')]==rows
+            print('D1 verified',len(data),sum(map(len,data.values())),round(time.monotonic()-t0,3),flush=True)
+          def r2():
+           prefix='/r2/buckets/yg-webgis-public-snapshots/objects'
+           page=call(prefix+'?per_page=100')
+           objects=page['result']
+           print('R2 list',len(objects),type(objects).__name__,flush=True)
+           if not isinstance(objects,list):raise ValueError()
+           def check(o):
+            h=hashlib.sha256();m=hashlib.md5();n=0
+            with tempfile.TemporaryFile() as backup,tempfile.TemporaryFile() as dest,call(prefix+'/'+urllib.parse.quote(o['key'],safe='/'),stream=True) as resp:
+             for part in resp.iter_content(4*1024*1024):
+              backup.write(part);h.update(part);m.update(part);n+=len(part)
+             assert n==int(o['size'])
+             etag=o['etag'].strip('"')
+             if len(etag)==32:assert m.hexdigest()==etag
+             backup.seek(0)
+             while part:=backup.read(4*1024*1024):dest.write(part)
+             dest.seek(0)
+             assert hashlib.file_digest(dest,'sha256').digest()==h.digest()
+             return n
+           with concurrent.futures.ThreadPoolExecutor(3) as pool:
+            sizes=list(pool.map(check,objects[:10]))
+           print('R2 restored',len(sizes),sum(sizes),flush=True)
+          errors=0
+          for fn in (d1,r2):
+           try:fn()
+           except Exception as e:
+            import traceback
+            print(fn.__name__,'failed',type(e).__name__,e.args[0] if type(e)==RuntimeError and type(e.args[0])==int else '-',traceback.extract_tb(e.__traceback__)[-1].lineno,flush=True)
+            errors+=1
+          raise SystemExit(errors)
+          PY
