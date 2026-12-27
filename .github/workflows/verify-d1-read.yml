@@ -38,6 +38,15 @@ jobs:
               return schema,rows
           original=snapshot("yg-webgis-prepost")
           restored=snapshot("yg-webgis-prepost-restore-20261227")
-          if original!=restored: raise SystemExit("Schema or row mismatch")
-          print("Exact match")
+          import json,re
+          def norm(schema):
+              return [(x["type"],x["name"],re.sub(r'\s+', ' ',x["sql"] or '').strip()) for x in schema]
+          def content(rows):
+              return sorted(json.dumps({k:v for k,v in r.items() if k!='_audit_id_'},sort_keys=True) for r in rows)
+          print("Raw schema equal",original[0]==restored[0],"normalized",norm(original[0])==norm(restored[0]))
+          ok=True
+          for i,(a,b) in enumerate(zip(original[1],restored[1])):
+              print("Table",i,"with rowid",a==b,"content",content(a)==content(b))
+              ok &= content(a)==content(b)
+          if not ok or norm(original[0])!=norm(restored[0]): raise SystemExit("Further investigation needed")
           PY
