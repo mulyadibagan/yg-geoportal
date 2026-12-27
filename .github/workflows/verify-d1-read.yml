@@ -1,0 +1,43 @@
+name: Verify D1 isolated read
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/verify-d1-read.yml]
+  workflow_dispatch:
+permissions: {}
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: yg-webgis-staging
+    steps:
+      - name: Compare D1 rows privately
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_D1_READ_TOKEN }}
+          ACCOUNT: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python - <<'PY'
+          import os, requests
+          url="https://api.cloudflare.com/client/v4/accounts/"+os.environ["ACCOUNT"]+"/d1/database"
+          def call(path,sql=None):
+              r=requests.request("POST" if sql else "GET",url+path,headers={"Authorization":"Bearer "+os.environ["TOKEN"]},json={"sql":sql} if sql else None,timeout=30,allow_redirects=False)
+              if r.status_code!=200 or not r.json().get("success"):
+                  raise SystemExit("D1 request failed HTTP "+str(r.status_code))
+              return r.json()["result"]
+          def snapshot(name):
+              db,=[d for d in call("?name="+name) if d["name"]==name]
+              def select(sql):
+                  result,=call("/"+db["uuid"]+"/query",sql)
+                  assert result["success"] and not result["meta"].get("rows_written")
+                  return result["results"]
+              schema=select("SELECT type,name,sql FROM sqlite_schema WHERE type IN ('table','index') AND name NOT GLOB 'sqlite_*' AND name NOT GLOB '_cf_*' ORDER BY type,name")
+              tables=[s["name"] for s in schema if s["type"]=="table"]
+              assert len(tables)==4
+              rows=[select('SELECT rowid AS _audit_id_,* FROM "'+t.replace('"','""')+'" ORDER BY rowid') for t in tables]
+              print("API OK, tables",len(rows),"rows",sum(map(len,rows)))
+              return schema,rows
+          original=snapshot("yg-webgis-prepost")
+          restored=snapshot("yg-webgis-prepost-restore-20261227")
+          if original!=restored: raise SystemExit("Schema or row mismatch")
+          print("Exact match")
+          PY
