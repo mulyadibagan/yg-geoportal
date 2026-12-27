@@ -181,9 +181,9 @@
 
   async function cloudflarePrepost(path) {
     var controller = typeof AbortController === 'function' ? new AbortController() : null;
-    var timer = controller ? setTimeout(function () { controller.abort(); }, 30000) : null;
+    var timer = controller ? setTimeout(function () { controller.abort(); }, path.indexOf('/api/prepost/active-summary')===0?12000:30000) : null;
     try {
-      var response = await fetch(DATA_API + path, {
+      var response = await fetch((path.indexOf("/api/prepost/active-summary")===0 ? "https://webgis-api.yayasangambut.org" : DATA_API) + path, {
         cache: 'no-store',
         headers: { Accept: 'application/json' },
         signal: controller ? controller.signal : undefined
@@ -826,7 +826,7 @@
     window.location.href = target + '?' + query;
   }
 
-  async function loadPrepost() {
+  async function loadOtherPrepost() {
     var listNode = document.getElementById('prepost-session-list');
     if (listNode) listNode.innerHTML = '<div class="loading">Memuat sesi pre/post test...</div>';
     try {
@@ -841,6 +841,46 @@
       if (listNode) {
         listNode.innerHTML = '<div class="capacity-empty">Gagal memuat sesi pre/post test. Coba refresh.</div>';
       }
+    }
+  }
+
+  var sessionLoadId = 0;
+  async function loadPrepost(event) {
+    var id=++sessionLoadId, list=document.getElementById('prepost-session-list');
+    if(!list || !location.pathname.endsWith('/capacity-sessions.html')) return loadOtherPrepost();
+    var meta=document.getElementById('prepost-live-meta'), key='yg.active.summary.v4';
+    var fresh=!!event || !!prepostSummaryData;
+    var visible=!!prepostSummaryData;
+    if (!visible && list) {
+      try {
+        var previous=JSON.parse(sessionStorage.getItem(key));
+        if(previous && Date.now()-previous.saved<600000 && Array.isArray(previous.data.sessions)){
+          renderPrepostSummary(previous.data);
+          visible=true;
+        }
+      } catch(ignore){}
+    }
+    if(meta) meta.textContent=visible?'Memperbarui daftar sesi…':'Mengambil daftar sesi…';
+    try {
+      var data;
+      try {
+        data=await cloudflarePrepost('/api/prepost/active-summary'+(fresh?'?fresh=1':''));
+        if(!data.ok || !Array.isArray(data.sessions)) throw Error('summary');
+        if(id!==sessionLoadId)return;
+        try{sessionStorage.setItem(key,JSON.stringify({saved:Date.now()-1000*(data.ageSeconds||0),data:data}));}catch(ignore){}
+      } catch(err) {
+        if(id!==sessionLoadId)return;
+        data=await jsonp(API + '?page=prepost-live-summary&scope=active&t=' + Date.now());
+        if(!data || !Array.isArray(data.sessions)) throw Error('summary');
+        try{sessionStorage.removeItem(key);}catch(ignore){}
+      }
+      if(id!==sessionLoadId)return;
+      renderPrepostSummary(data);
+      if(meta && data.ageSeconds>30) meta.textContent+=' · Tekan Refresh data untuk hasil terbaru.';
+    } catch(err) {
+      if(id!==sessionLoadId)return;
+      if(meta) meta.textContent=visible?'Pembaruan gagal. Daftar terakhir masih ditampilkan.':'Pembaruan gagal.';
+      if(list&&!visible)list.innerHTML='<div class="capacity-empty">Gagal memuat sesi. Tekan Refresh data.</div>';
     }
   }
 

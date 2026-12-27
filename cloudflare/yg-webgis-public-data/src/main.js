@@ -1,3 +1,4 @@
+import {activeSummary} from './active-summary.mjs';
 import {parallelSite} from './parallel-site.mjs';
 import {publication,frozen} from './dayun-publication.mjs';
 import {registerApi} from './register-api.mjs';
@@ -45,6 +46,7 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (env.ENVIRONMENT === 'staging' && url.hostname === 'lanskap.yayasangambut.org') return parallelSite(request,url);
+    if(url.pathname==='/api/prepost/active-summary')return activeSummary(request,env,ctx,baseWorker);
     if(['/api/dayun-publication','/api/staff/dayun-publication'].includes(url.pathname))
       return publication(request,env,validStaffToken,verifyResponseAdmin);
     if(['/api/harapan-jaya/informasi','/api/harapan-jaya/pemerintahan','/api/harapan-jaya/register','/api/harapan-jaya/fasilitas'].includes(url.pathname))return registerApi(request,env);
