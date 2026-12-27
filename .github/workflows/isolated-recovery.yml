@@ -7,7 +7,7 @@ permissions: {}
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 320
     environment: yg-webgis-staging
     steps:
       - name: Check isolated restoration
@@ -31,8 +31,7 @@ jobs:
            if not d['success']:raise ValueError()
            return d
           def d1():
-           dbs=call('/d1/database?name=yg-webgis-prepost')['result']
-           uid=next(x['uuid'] for x in dbs if x['name']=='yg-webgis-prepost')
+           uid='08081d2c-1843-40f2-a516-2f7a3fc6945a'
            def read(sql):
             assert sql.startswith('SELECT ')
             return call('/d1/database/'+uid+'/query',{'sql':sql})['result'][0]['results']
@@ -69,26 +68,72 @@ jobs:
             print('D1 verified',len(data),sum(map(len,data.values())),round(time.monotonic()-t0,3),flush=True)
           def r2():
            prefix='/r2/buckets/yg-webgis-public-snapshots/objects'
-           page=call(prefix+'?per_page=100')
-           objects=page['result']
-           print('R2 list',len(objects),type(objects).__name__,flush=True)
-           if not isinstance(objects,list):raise ValueError()
+           import threading
+           lock=threading.Lock()
+           last=[0]
+           def pace():
+            with lock:
+             time.sleep(max(0,last[0]+0.40-time.monotonic()))
+             last[0]=time.monotonic()
+           def inventory():
+            objects={};cursor='';seen=set()
+            while True:
+             pace()
+             page=call(prefix+'?per_page=1000'+('&cursor='+urllib.parse.quote(cursor,safe='') if cursor else ''))
+             for o in page['result']:
+              assert o['key'] not in objects
+              objects[o['key']]=o
+             info=page.get('result_info') or {}
+             if not info.get('is_truncated') and not info.get('cursor') and not info.get('truncated'):
+              assert len(page['result'])<1000
+              break
+             cursor=info.get('cursor')
+             if not cursor or cursor in seen:raise ValueError()
+             seen.add(cursor)
+            return objects
+           objects=inventory()
+           print('R2 list',len(objects),sum(int(o['size']) for o in objects.values()),flush=True)
+           assert len(objects)>18000
            def check(o):
+            pace()
             h=hashlib.sha256();m=hashlib.md5();n=0
             with tempfile.TemporaryFile() as backup,tempfile.TemporaryFile() as dest,call(prefix+'/'+urllib.parse.quote(o['key'],safe='/'),stream=True) as resp:
              for part in resp.iter_content(4*1024*1024):
               backup.write(part);h.update(part);m.update(part);n+=len(part)
              assert n==int(o['size'])
              etag=o['etag'].strip('"')
+             assert resp.headers.get('ETag',etag).strip('"')==etag
              if len(etag)==32:assert m.hexdigest()==etag
              backup.seek(0)
              while part:=backup.read(4*1024*1024):dest.write(part)
              dest.seek(0)
              assert hashlib.file_digest(dest,'sha256').digest()==h.digest()
              return n
-           with concurrent.futures.ThreadPoolExecutor(3) as pool:
-            sizes=list(pool.map(check,objects[:10]))
-           print('R2 restored',len(sizes),sum(sizes),flush=True)
+           def recover(o):
+            for attempt in range(3):
+             try:return check(o)
+             except Exception:time.sleep(2**attempt)
+            return -1
+           def run(batch):
+            with concurrent.futures.ThreadPoolExecutor(5) as pool:
+             for i in range(0,len(batch),250):
+              subset=batch[i:i+250]
+              sizes=list(pool.map(recover,subset))
+              for obj,n in zip(subset,sizes):
+               if n>=0:verified[obj['key']]=(obj['etag'],n)
+              print('R2 restored',len(verified),sum(x[1] for x in verified.values()),'batch errors',sizes.count(-1),flush=True)
+              if sizes.count(-1)>20:raise ValueError()
+           verified={}
+           run(list(objects.values())[:10])
+           if not verified:raise ValueError()
+           for attempt in range(3):
+            run([o for k,o in objects.items() if verified.get(k)!=(o['etag'],int(o['size']))])
+            objects=inventory()
+            expected={k:(o['etag'],int(o['size'])) for k,o in objects.items()}
+            if all(verified.get(k)==v for k,v in expected.items()):
+             print('R2 verified',len(expected),sum(x[1] for x in expected.values()),flush=True)
+             return
+           raise ValueError()
           errors=0
           for fn in (d1,r2):
            try:fn()
