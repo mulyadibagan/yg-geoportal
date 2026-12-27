@@ -8,7 +8,7 @@ function returnTarget(value){
 }
 const random=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');
 button.addEventListener('click',async()=>{
- try{button.disabled=true;const verifier=random(),state=random();sessionStorage.setItem('ygGoogleRequest',JSON.stringify({verifier,state,target:returnTarget(new URLSearchParams(location.search).get('return')),created:Date.now()}));
+ try{button.disabled=true;const verifier=random(),state=(location.origin==='https://lanskap.yayasangambut.org'?'lanskap_':'')+random();sessionStorage.setItem('ygGoogleRequest',JSON.stringify({verifier,state,target:returnTarget(new URLSearchParams(location.search).get('return')),created:Date.now()}));
  const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier)));const challenge=btoa(String.fromCharCode(...bytes)).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_');
  location.assign(broker+'/auth/webgis?'+new URLSearchParams({state,challenge}));
  }catch{button.disabled=false;status.textContent='Login Google belum dapat dimulai. Coba kembali.';}
