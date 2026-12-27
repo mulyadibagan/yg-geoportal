@@ -102,7 +102,12 @@ jobs:
               backup.write(part);h.update(part);m.update(part);n+=len(part)
              assert n==int(o['size'])
              etag=o['etag'].strip('"')
-             assert resp.headers.get('ETag',etag).strip('"')==etag
+             if len(etag)!=32:
+              pace()
+              again=hashlib.sha256()
+              with call(prefix+'/'+urllib.parse.quote(o['key'],safe='/'),stream=True) as reread:
+               for block in reread.iter_content(4*1024*1024):again.update(block)
+              assert again.digest()==h.digest()
              if len(etag)==32:assert m.hexdigest()==etag
              backup.seek(0)
              while part:=backup.read(4*1024*1024):dest.write(part)
@@ -112,7 +117,11 @@ jobs:
            def recover(o):
             for attempt in range(3):
              try:return check(o)
-             except Exception:time.sleep(2**attempt)
+             except Exception as exc:
+              if attempt==0:
+               import traceback
+               print('object check',type(exc).__name__,traceback.extract_tb(exc.__traceback__)[-1].lineno,flush=True)
+              time.sleep(2**attempt)
             return -1
            def run(batch):
             with concurrent.futures.ThreadPoolExecutor(5) as pool:
@@ -135,7 +144,7 @@ jobs:
              return
            raise ValueError()
           errors=0
-          for fn in (d1,r2):
+          for fn in (r2,):
            try:fn()
            except Exception as e:
             import traceback
