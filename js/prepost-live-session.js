@@ -301,6 +301,22 @@
     '</table>';
   }
 
+  var pendingWorker = Object.create(null);
+  async function fetchWorkerPhase(phase){
+    try {
+      var url = 'https://webgis-api.yayasangambut.org/api/prepost/session-responses?sessionId=' +
+        encodeURIComponent(sessionId) + '&phase=' + phase;
+      var response = await fetch(url, {
+        headers:{Authorization:'Bearer ' + staffSession.token},
+        cache:'no-store', redirect:'error', signal:AbortSignal.timeout(12000)
+      });
+      if(!response.ok) return null;
+      var data = await response.json();
+      if(data.session && data.session.sessionId !== sessionId) return null;
+      return data;
+    } catch(error){ return null; }
+  }
+
   async function loadParticipantNames(phase){
     var table = document.getElementById('live-' + phase + '-participants');
     var count = document.getElementById('live-' + phase + '-count');
@@ -310,15 +326,8 @@
       if(staffSession && staffSession.token) url += '&sessionToken=' + encodeURIComponent(staffSession.token);
       var result;
       if(staffSession && staffSession.token){
-        try {
-          var workerUrl = 'https://webgis-api.yayasangambut.org/api/prepost/session-responses?sessionId=' +
-            encodeURIComponent(sessionId) + '&phase=' + phase;
-          var response = await fetch(workerUrl,{
-            headers:{Authorization:'Bearer ' + staffSession.token},
-            signal:AbortSignal.timeout(12000)
-          });
-          if(response.ok) result = await response.json();
-        } catch(error){}
+        result = await (pendingWorker[phase] || fetchWorkerPhase(phase));
+        delete pendingWorker[phase];
       }
       if(!result) result = await jsonp(url, 'ygLiveResponses_' + phase);
       if(!result || result.ok !== true || !Array.isArray(result.responses)) throw new Error('unavailable');
@@ -457,40 +466,58 @@
     }
 
     var livePromise = jsonp(detailUrl, 'ygLiveSession_').then(function(detail){
-      if(!detail || detail.ok === false || !detail.session) return false;
+      if(!detail || detail.ok === false || !detail.session || detail.session.sessionId !== sessionId) return false;
       render(detail);
       liveRendered = true;
       return true;
     }).catch(function(){ return false; });
 
     var snapshotPromise = loadSnapshotDetail().then(function(snapshot){
-      if(!snapshot || liveRendered) return false;
+      if(!snapshot || snapshot.ok === false || liveRendered) return false;
       render(snapshot);
       var generatedNode = document.getElementById('live-generated');
       if(generatedNode) generatedNode.textContent += ' · ringkasan snapshot';
       return true;
     }).catch(function(){ return false; });
 
+    var requests = Object.create(null);
+    function requestPhase(phase){
+      if(!requests[phase]){
+        requests[phase] = loadParticipantNames(phase).then(function(ok){
+          if(!ok) delete requests[phase];
+          return ok;
+        }, function(){ delete requests[phase]; return false; });
+      }
+      return requests[phase];
+    }
     ['pre','post'].forEach(function(phase){
       var panel = document.getElementById('live-' + phase + '-participants').closest('details');
-      var loaded = false;
-      var loading = false;
-      panel.addEventListener('toggle',async function(){
-        if(!panel.open || loaded || loading) return;
-        loading = true;
-        try { loaded = await loadParticipantNames(phase); }
-        finally { loading = false; }
+      panel.addEventListener('toggle',function(){
+        if(panel.open) requestPhase(phase);
       });
     });
-    var rendered = await Promise.all([livePromise,snapshotPromise]);
-    if(rendered.some(Boolean) && params.get('compare') === '1' && staffSession && staffSession.token){
-      var comparison = document.createElement('section');
-      comparison.id = 'paired-results';
-      comparison.style.overflowX = 'auto';
-      document.getElementById('live-gain-pct').closest('article').parentElement.after(comparison);
-      await Promise.all(['pre','post'].map(loadParticipantNames));
-      if(!participants.pre || !participants.post) document.getElementById('gain-basis').textContent = 'Nilai berpasangan belum tersedia. Periksa akses staf dan kedua daftar pengisi.';
+    var sources = [livePromise,snapshotPromise];
+    if(params.get('compare') === '1' && staffSession && staffSession.token){
+      // Overlap authorized Worker reads with the detail request. Render only after validation.
+      if(/^SESS-[0-9-]+$/.test(sessionId)){
+        ['pre','post'].forEach(function(phase){ pendingWorker[phase] = fetchWorkerPhase(phase); });
+      }
+      var started = false;
+      function compareOnce(ready){
+        if(!ready || started) return;
+        started = true;
+        var comparison = document.createElement('section');
+        comparison.id = 'paired-results';
+        comparison.style.overflowX = 'auto';
+        document.getElementById('live-gain-pct').closest('article').parentElement.after(comparison);
+        Promise.all(['pre','post'].map(requestPhase)).then(function(){
+          if(currentDetail) renderDemographics(currentDetail);
+          if(!participants.pre || !participants.post) document.getElementById('gain-basis').textContent = 'Nilai berpasangan belum tersedia. Periksa akses staf dan kedua daftar pengisi.';
+        });
+      }
+      sources.forEach(function(source){ source.then(compareOnce); });
     }
+    var rendered = await Promise.all(sources);
     if(!rendered.some(Boolean)) applyError('Tidak dapat memuat data dari server maupun snapshot.');
   }
 

@@ -142,7 +142,11 @@ export async function handleD1Prepost(request, db, validateStaff, verifyResponse
 }
 
 export async function readDayunArchiveSummary(request, db, sessionId) {
-  const headers = { 'access-control-allow-origin': 'https://webgisyg.id', 'cache-control': 'no-store' };
+  const origin = request.headers.get('Origin');
+  const headers = { 'cache-control': 'no-store', 'vary': 'Origin' };
+  if (['https://webgisyg.id', 'https://lanskap.yayasangambut.org'].includes(origin)) {
+    headers['access-control-allow-origin'] = origin;
+  }
   if (request.method !== 'GET') return Response.json({ ok: false }, { status: 405, headers });
   if (!db || sessionId !== 'SESS-20261129-151604-954') return Response.json({ ok: false }, { status: 404, headers });
   const { results } = await db.prepare(`

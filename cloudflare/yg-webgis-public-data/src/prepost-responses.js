@@ -50,10 +50,14 @@ export function buildResponseList(sessionRows, questionRows, responseRows, sessi
 
 export async function prepostResponses(request, env, validateStaff, readSnapshot) {
   const headers = {
-    'access-control-allow-origin': 'https://webgisyg.id', 'access-control-allow-methods': 'GET, OPTIONS',
+    'access-control-max-age': '600', 'access-control-allow-methods': 'GET, OPTIONS',
     'access-control-allow-headers': 'authorization', 'cache-control': 'private, no-store',
     'x-content-type-options': 'nosniff', vary: 'Origin'
   };
+  const origin = request.headers.get('origin');
+  if (['https://webgisyg.id', 'https://lanskap.yayasangambut.org'].includes(origin)) {
+    headers['access-control-allow-origin'] = origin;
+  }
   const reply = (value, status = 200) => Response.json(value, { status, headers });
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
   if (request.method !== 'GET') return reply({ ok: false }, 405);

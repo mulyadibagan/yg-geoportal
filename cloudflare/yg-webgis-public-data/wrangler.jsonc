@@ -36,6 +36,14 @@
         "GITHUB_ORIGIN": "https://webgisyg.id",
         "APPS_SCRIPT_BASE": "https://script.google.com/macros/s/AKfycbxUe4QyBvSiL9UJsL-nsJ5XrohDabwqhYYR9q5CTgLYiW1ZCfVy429iMlpU-lCDUSvvRg/exec"
       },
+      "d1_databases": [
+        {
+          "binding": "PREPOST_DB",
+          "database_name": "yg-webgis-prepost-staging",
+          "database_id": "a4fb6d15-e03e-415a-92d8-8ecdc181480d",
+          "migrations_dir": "migrations/prepost"
+        }
+      ],
       "r2_buckets": [
         {
           "binding": "PUBLIC_SNAPSHOTS",

@@ -1,3 +1,4 @@
+import {parallelSite} from './parallel-site.mjs';
 import {publication,frozen} from './dayun-publication.mjs';
 import {registerApi} from './register-api.mjs';
 export {HarapanRegister} from './register-api.mjs';
@@ -43,6 +44,7 @@ export default {
   async scheduled(controller, env, ctx) { ctx.waitUntil(runFruitLinkJob(env)); },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (env.ENVIRONMENT === 'staging' && url.hostname === 'lanskap.yayasangambut.org') return parallelSite(request,url);
     if(['/api/dayun-publication','/api/staff/dayun-publication'].includes(url.pathname))
       return publication(request,env,validStaffToken,verifyResponseAdmin);
     if(['/api/harapan-jaya/informasi','/api/harapan-jaya/pemerintahan','/api/harapan-jaya/register','/api/harapan-jaya/fasilitas'].includes(url.pathname))return registerApi(request,env);
@@ -68,4 +70,3 @@ export default {
     return baseWorker.fetch(request, env, ctx);
   }
 };
-
