@@ -1,6 +1,6 @@
 {
   "type": "FeatureCollection",
-  "generatedAt": "2026-12-27T14:40:23.615Z",
+  "generatedAt": "2026-12-27T19:48:43.233Z",
   "periodDays": 30,
   "confidenceFilter": "high",
   "excludedSourceTypes": [
@@ -5920,7 +5920,7 @@
         "land_cover_class": 10,
         "land_cover_label": "tree cover",
         "land_cover_source": "ESA WorldCover 2021 v200 COG",
-        "land_cover_checked_at": "2026-12-27T14:40:29.726915+00:00",
+        "land_cover_checked_at": "2026-12-27T19:48:47.583151+00:00",
         "persistent_thermal_candidate": false,
         "thermal_detection_days_30d": 1
       }
@@ -5946,7 +5946,7 @@
         "land_cover_class": 10,
         "land_cover_label": "tree cover",
         "land_cover_source": "ESA WorldCover 2021 v200 COG",
-        "land_cover_checked_at": "2026-12-27T14:40:29.726935+00:00",
+        "land_cover_checked_at": "2026-12-27T19:48:47.583168+00:00",
         "persistent_thermal_candidate": false,
         "thermal_detection_days_30d": 1
       }
@@ -5972,7 +5972,7 @@
         "land_cover_class": 10,
         "land_cover_label": "tree cover",
         "land_cover_source": "ESA WorldCover 2021 v200 COG",
-        "land_cover_checked_at": "2026-12-27T14:40:29.379077+00:00",
+        "land_cover_checked_at": "2026-12-27T19:48:47.436203+00:00",
         "persistent_thermal_candidate": false,
         "thermal_detection_days_30d": 1
       }
@@ -5998,7 +5998,7 @@
         "land_cover_class": 10,
         "land_cover_label": "tree cover",
         "land_cover_source": "ESA WorldCover 2021 v200 COG",
-        "land_cover_checked_at": "2026-12-27T14:40:29.599770+00:00",
+        "land_cover_checked_at": "2026-12-27T19:48:47.753928+00:00",
         "persistent_thermal_candidate": false,
         "thermal_detection_days_30d": 1
       }
@@ -8340,13 +8340,7 @@
         "brightness": 367,
         "frp": 13.57,
         "daynight": "D",
-        "type": null,
-        "land_cover_class": 10,
-        "land_cover_label": "tree cover",
-        "land_cover_source": "ESA WorldCover 2021 v200 COG",
-        "land_cover_checked_at": "2026-12-27T14:40:29.726942+00:00",
-        "persistent_thermal_candidate": false,
-        "thermal_detection_days_30d": 1
+        "type": null
       }
     },
     {
@@ -10966,13 +10960,7 @@
         "brightness": 367,
         "frp": 9.45,
         "daynight": "D",
-        "type": null,
-        "land_cover_class": 95,
-        "land_cover_label": "mangroves",
-        "land_cover_source": "ESA WorldCover 2021 v200 COG",
-        "land_cover_checked_at": "2026-12-27T14:40:29.726947+00:00",
-        "persistent_thermal_candidate": false,
-        "thermal_detection_days_30d": 1
+        "type": null
       }
     },
     {
@@ -10992,22 +10980,16 @@
         "brightness": 367,
         "frp": 11.67,
         "daynight": "D",
-        "type": null,
-        "land_cover_class": 30,
-        "land_cover_label": "grassland",
-        "land_cover_source": "ESA WorldCover 2021 v200 COG",
-        "land_cover_checked_at": "2026-12-27T14:40:29.599793+00:00",
-        "persistent_thermal_candidate": false,
-        "thermal_detection_days_30d": 1
+        "type": null
       }
     }
   ],
   "landCoverScreening": {
-    "generatedAt": "2026-12-27T14:40:29.727456+00:00",
+    "generatedAt": "2026-12-27T19:48:47.754180+00:00",
     "product": "ESA WorldCover 2021 v200",
     "access": "Direct public Cloud-Optimized GeoTIFF",
     "maxAgeHours": 36,
-    "enrichedFeatures": 7,
+    "enrichedFeatures": 4,
     "queriedTiles": 3,
     "failedTiles": [],
     "method": "Native categorical class sampled at each FIRMS point from the public 10 m COG.",
