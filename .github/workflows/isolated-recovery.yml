@@ -1,0 +1,31 @@
+name: Isolated recovery check
+on:
+  push:
+    branches: ['audit/webgis-restore-20261227']
+    paths: ['.github/workflows/isolated-recovery.yml']
+permissions: {}
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: yg-webgis-staging
+    steps:
+      - name: Check isolated restoration
+        env:
+          ACCOUNT: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          umask 077
+          python3 - <<'PY'
+          import os,urllib.request as u,urllib.error,json
+          base='https://api.cloudflare.com/client/v4/accounts/'+os.environ['ACCOUNT']
+          def api(path):
+           req=u.Request(base+path,headers={'Authorization':'Bearer '+os.environ['CF_TOKEN']})
+           with u.urlopen(req,timeout=45) as r:return json.load(r)
+          for label,path in [('R2','/r2/buckets/yg-webgis-public-snapshots/objects?per_page=2'),('D1','/d1/database?name=yg-webgis-prepost')]:
+           try:
+            data=api(path)
+            print(label,'read',data['success'],len(data['result']),list(data.get('result_info',{}).keys()))
+           except urllib.error.HTTPError as e:print(label,'HTTP',e.code)
+           except Exception as e:print(label,type(e).__name__)
+          PY
