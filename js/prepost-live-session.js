@@ -496,10 +496,12 @@
       return;
     }
 
+    var archivedD1=['SESS-20260725-100054-986','SESS-20260827-135540-314','SESS-20261017-021844-243','SESS-20261113-220555-969'].includes(sessionId)&&staffSession?.token;
+    if(archivedD1)qaUrl='https://yg-prepost-prod.yg-webgis-public-data-worker.workers.dev/v1/training?id='+sessionId+'&report=1';
     if(qaUrl){
       try{
         var qa=await qaRequest();
-        if(trainingQA)qa.questions.forEach(q=>q.options.forEach(o=>o.score=Number(o.isCorrect)));
+        if(trainingQA||archivedD1)qa.questions.forEach(q=>q.options.forEach(o=>o.score=Number(o.isCorrect)));
         applyMeta(qa);applySummary(qa);applyQuestions(qa);
         ['pre','post'].forEach(function(p){
           participants[p]=uniqueParticipants(qa.rows[p]);
@@ -507,8 +509,9 @@
           document.getElementById('live-'+p+'-count').textContent=qa.rows[p].length;
         });
         renderDemographics(qa);if(trainingQA)toolsD1(qa);
-      }catch(e){applyError('Uji D1 tidak tersedia. Periksa login staf.');}
-      return;
+        if(archivedD1){document.getElementById('live-links').textContent='Arsip D1 · Sesi ditutup · '+qa.rows.post.length+' respons post-test';}
+        return;
+      }catch(e){if(!archivedD1){applyError('D1 tidak tersedia. Periksa login staf.');return;}}
     }
     var detailUrl = API + '?page=prepost-session-detail&sessionId=' + encodeURIComponent(sessionId);
     if(staffSession && staffSession.token) detailUrl += '&sessionToken=' + encodeURIComponent(staffSession.token);
