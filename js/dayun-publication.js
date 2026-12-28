@@ -36,6 +36,34 @@
   };
   const labels={draft:'Draf internal',pending:'Menunggu persetujuan APRIL Group',approved:'Disetujui',published:'Dipublikasikan',withdrawn:'Ditarik'};
   const actions={create:'Dibuat',edit:'Diubah',submit:'Diajukan',revise:'Dikembalikan ke draf',approve:'Persetujuan dicatat',publish:'Dipublikasikan',withdraw:'Ditarik'};
+  // Apply activity milestones only inside a verified staff session.
+  const grid=document.getElementById('dayun-timeline');
+  let reports=[],undo=[];
+  function clearMarks(){for(const [cell,copy] of undo)if(cell.isConnected)cell.replaceWith(copy);undo=[]}
+  function marks(){
+    observer.disconnect();clearMarks();
+    if(!grid || current()!==token)return;
+    const taken=new Set();
+    for(const row of reports){
+      if(row.state==='withdrawn')continue;
+      const hit=/^\[Kegiatan (\d+\.\d+\.\d+) · (Selesai|Berjalan)\]$/m.exec(row.notes||'');
+      if(!hit)continue;
+      const key=hit[2]==='Selesai'?'completed':'in_progress';
+      const tr=grid.querySelector('[data-dayun-activity="'+hit[1]+'"]')?.closest('tr');
+      const month=new Date(row.date+'T00:00:00Z').toLocaleDateString('id-ID',{month:'short',year:'numeric',timeZone:'UTC'});
+      const cell=Array.from(tr?.querySelectorAll('td.scheduled')||[]).find(c=>c.firstElementChild?.title.endsWith(month));
+      if(!cell || taken.has(cell))continue;
+      taken.add(cell);undo.push([cell,cell.cloneNode(true)]);
+      const a=el('a',key==='completed'?'✓':'◐');
+      a.className='dy-workplan-status-link';a.href='#dayun-internal';
+      a.title=hit[2]+' · '+month+' · Internal YG';
+      a.setAttribute('aria-label',a.title);
+      cell.className='scheduled dy-status-'+key;cell.dataset.progressStatus=key;cell.replaceChildren(a);
+    }
+    observer.observe(grid,{childList:true});
+  }
+  const observer=new MutationObserver(marks);
+  function closeStaff(){observer.disconnect();clearMarks();reports=[];panel.remove()}
   let busy=false;
   async function sync(data){
     if(busy || current()!==token)return;
@@ -46,6 +74,7 @@
       if(!r.ok)throw Error(({422:'Lampiran tidak valid atau rekap belum tersedia. Periksa GeoJSON dan foto.',413:'Ukuran terlalu besar.',409:'Versi berubah. Muat ulang sebelum melanjutkan.',400:'Periksa tanggal dan kelengkapan kolom.',403:'Khusus Direktur.',401:'Silakan login ulang.'})[r.status]||'Layanan laporan belum tersedia.');
       const d=await r.json();
       if(current()!==token)return;
+      reports=d.rows;marks();
       show(d.rows.filter(x=>x.state==='published'));
       list.replaceChildren(...d.rows.map(x=>render(x,d.director)));
       status.textContent=data?actions[data.action]+' · '+d.rows.length+' laporan':d.rows.length+' laporan internal dan publik';
@@ -97,8 +126,8 @@
     box.append(history);return box;
   }
   panel.append(el('h2','Laporan internal APRIL Dayun'),el('p','Simpan laporan di sini. Pengajuan ke APRIL Group dilakukan terpisah.'),btn('Tambah laporan',()=>editor(list)),btn('Muat ulang',()=>sync()),status,list);
-  const guard=setInterval(()=>{if(current()!==token){panel.remove();clearInterval(guard)}},1000);
-  window.addEventListener('pagehide',()=>panel.remove());
+  const guard=setInterval(()=>{if(current()!==token){closeStaff();clearInterval(guard)}},1000);
+  window.addEventListener('pagehide',closeStaff);
   window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
   sync();
 })();
