@@ -11,6 +11,8 @@
   }
 
   var qaUrl = sessionId === 'QA-D1-281226-B' ? 'https://yg-prepost-qa.yg-webgis-public-data-worker.workers.dev/qa/live' : '';
+  var trainingQA=/^QA3-[a-f0-9-]{36}$/.test(sessionId);
+  if(trainingQA) qaUrl='https://yg-prepost-qa.yg-webgis-public-data-worker.workers.dev/qa/training?id='+sessionId+'&report=1';
   async function qaRequest(body){
     if(!window.YG_AUTH){
       await new Promise(function(resolve,reject){
@@ -465,6 +467,7 @@
     if(qaUrl){
       try{
         var qa=await qaRequest();
+        if(trainingQA)qa.questions.forEach(q=>q.options.forEach(o=>o.score=Number(o.isCorrect)));
         applyMeta(qa);applySummary(qa);applyQuestions(qa);
         ['pre','post'].forEach(function(p){
           participants[p]=uniqueParticipants(qa.rows[p]);
