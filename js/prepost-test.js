@@ -9,8 +9,9 @@
   var answers = {};
 
   var qaUrl = sessionId === 'QA-D1-281226-B' ? 'https://yg-prepost-qa.yg-webgis-public-data-worker.workers.dev/qa/live' : '';
-  var trainingQA=/^QA3-[a-f0-9-]{36}$/.test(sessionId);
-  if(trainingQA) qaUrl='https://yg-prepost-qa.yg-webgis-public-data-worker.workers.dev/qa/training?id='+sessionId+'';
+  var isProdD1=/^D1P-[a-f0-9-]{36}$/.test(sessionId);
+  var trainingQA=/^(?:QA3|D1P)-[a-f0-9-]{36}$/.test(sessionId);
+  if(trainingQA) qaUrl=(isProdD1?'https://yg-prepost-prod.yg-webgis-public-data-worker.workers.dev/v1/training':'https://yg-prepost-qa.yg-webgis-public-data-worker.workers.dev/qa/training')+'?id='+sessionId+'';
   async function qaRequest(body){
     if(trainingQA){
       if(!['pre','post'].includes(phase))throw Error('Tahap tidak valid');
@@ -136,7 +137,7 @@
     }
     if(qaUrl){
       sessionDetail=await qaRequest();
-      if(trainingQA){var mail=document.getElementById('participant-email');mail.required=true;mail.placeholder='Wajib · gunakan email yang sama di kedua tes';mail.insertAdjacentHTML('beforebegin','<p>Email wajib diisi untuk memasangkan nilai. Identitas dan jawaban tersimpan di D1 dan dapat dilihat staf YG. Gunakan data rekaan selama uji coba.</p>');}
+      if(trainingQA){var mail=document.getElementById('participant-email');mail.required=true;mail.placeholder='Wajib · gunakan email yang sama di kedua tes';mail.insertAdjacentHTML('beforebegin','<p>Email wajib diisi untuk memasangkan nilai. Identitas dan jawaban tersimpan di D1 dan dapat dilihat staf YG.'+(isProdD1?'':' Gunakan data rekaan selama uji coba.')+'</p>');}
       renderMeta();renderQuestions();return;
     }
     var live = jsonp(
