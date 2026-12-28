@@ -125,8 +125,21 @@
   }
 
   function applyMeta(detail){
-    if(sessionId===dayId && staffSession?.token && !params.has('d1')&&!document.getElementById('day-copy')){
-      let a=document.createElement('a');a.id='day-copy';a.href='?session='+dayId+'&d1=1';a.textContent='Lihat salinan D1 · 28 Des 19.42 WIB';document.getElementById('live-title').after(a)
+    if(sessionId===dayId && staffSession?.token && !document.getElementById('day-report-source')){
+      const nav=document.createElement('nav');
+      nav.id='day-report-source';
+      nav.setAttribute('aria-label','Sumber laporan Dayun');
+      nav.className='live-links';
+      const currentD1=params.get('d1')==='1';
+      for(const [isD1,label] of [[false,'Tampilan standar'],[true,'Salinan D1 · 28 Des 19.42 WIB']]){
+        const link=document.createElement('a');
+        link.href='?session='+encodeURIComponent(dayId)+(isD1?'&d1=1':'');
+        link.textContent=label;
+        if(isD1===currentD1)link.setAttribute('aria-current','page');
+        if(isD1)link.id='day-copy';
+        nav.appendChild(link);
+      }
+      document.getElementById('live-title').after(nav);
     }
     var titleNode = document.getElementById('live-title');
     var metaNode = document.getElementById('live-meta');
@@ -300,6 +313,18 @@
     cards.forEach(function(card){
       card.innerHTML = '<div class="error-box">Data live session tidak tersedia. Silakan kembali ke halaman monitoring dan coba lagi.</div>';
     });
+  }
+
+  // The authenticated D1 report returns numeric scores but does not include
+  // the presentation flag expected by responseTableMarkup. Scope it to Dayun.
+  function dayunD1ReportRows(rows, detail){
+    const authorized=!!staffSession?.token && detail.authorized!==false;
+    const validScore=(value,max)=>text(value)!=='' &&
+      (typeof value==='number'||typeof value==='string') &&
+      Number.isFinite(Number(value)) && Number(value)>=0 && Number(value)<=max;
+    return rows.map(row=>Object.assign({},row,{
+      hasScore:authorized && validScore(row.totalScore,15) && validScore(row.scorePercent,100)
+    }));
   }
 
   function responseTableMarkup(rows, phase, canDelete){
@@ -510,7 +535,7 @@
         applyMeta(qa);applySummary(qa);applyQuestions(qa);
         ['pre','post'].forEach(function(p){
           participants[p]=uniqueParticipants(qa.rows[p]);
-          document.getElementById('live-'+p+'-participants').innerHTML=responseTableMarkup(qa.rows[p],p,false);
+          document.getElementById('live-'+p+'-participants').innerHTML=responseTableMarkup(dayCopy?dayunD1ReportRows(qa.rows[p],qa):qa.rows[p],p,false);
           document.getElementById('live-'+p+'-count').textContent=qa.rows[p].length;
         });
         renderDemographics(qa);if(trainingQA)toolsD1(qa);
