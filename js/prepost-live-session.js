@@ -480,7 +480,9 @@
     script.onload=()=>{for(const p of ['pre','post']){
       const url=new URL('prepost-test.html',location.href);url.searchParams.set('session',sessionId);url.searchParams.set('phase',p);
       const qr=qrcode(0,'M');qr.addData(url.href);qr.make();
-      const link=document.createElement('a');link.download=p+'-'+sessionId+'.gif';link.href=qr.createDataURL(8,32);
+      const link=document.createElement('a');link.download=p+'-'+sessionId+'.gif';const imageData=qr.createDataURL(8,32);
+      const bytes=Uint8Array.from(atob(imageData.split(',')[1]),c=>c.charCodeAt(0));
+      link.href=URL.createObjectURL(new Blob([bytes],{type:'image/gif'}));
       const img=new Image();img.src=link.href;img.alt='QR '+p+'-test';img.width=196;img.style='display:block;max-width:100%';
       link.append(img,'Unduh QR '+p+'-test');grid.append(link);
     }};document.head.append(script);
