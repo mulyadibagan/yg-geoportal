@@ -1,0 +1,23 @@
+<!doctype html><html lang="id"><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Pelatihan D1 | WebGIS YG</title>
+<style>body{font:16px/1.5 system-ui;background:#f1f6f5;color:#163e38;margin:30px auto;padding:0 16px;max-width:760px}form,article,fieldset{background:white;padding:18px;border:1px solid #c3d8d4;border-radius:12px;margin:12px 0}input,select,button{font:inherit;padding:10px;border:1px solid #aac5c2;border-radius:6px;box-sizing:border-box;width:100%;margin:4px 0 12px}button{background:#006255;color:white;cursor:pointer}a{color:#005e55;margin-right:15px}button:disabled{opacity:.45}</style>
+<main><a href="capacity-sessions.html">Live Session</a><a href="staff-login.html">Login staf</a>
+<h1>Pelatihan D1 · Uji internal</h1><p>Gunakan data rekaan. Kedua tes memakai soal dan kunci yang sama. Gunakan email uji yang sama untuk memasangkan nilai.</p>
+<p id="msg" role=status></p><section id="list"></section>
+<form id="builder"><h2>Sesi baru</h2><label>Judul pelatihan<input id="titleField" required maxlength=150></label><label>Tanggal<input type=date required id="dateField"></label><label>Target peserta<input type=number min=1 max=10000 value=1 required id="targetField"></label>
+<h2>Bank soal</h2><div id="bank"></div><button type=button id="add">Tambah soal</button><button id="save" disabled>Simpan sesi dan kedua tes</button><output id="notice"></output></form></main>
+<script src="js/auth.js?v=20260915-logout3"></script><script>
+const el=id=>document.getElementById(id),url='https://yg-prepost-qa.yg-webgis-public-data-worker.workers.dev/qa/training';
+async function api(body){
+const token=window.YG_AUTH?.readStoredSession()?.token;if(!token)throw Error('Silakan login staf.');
+const r=await fetch(url,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},redirect:'error',cache:'no-store',body:body&&JSON.stringify(body)});
+if(!r.ok)throw Error('Periksa sesi staf dan isian. HTTP '+r.status);return r.json()}
+async function refresh(){const data=await api();el('list').replaceChildren();for(const row of data.list){
+const a=document.createElement('article'),h=document.createElement('h3');h.textContent=row.title+' · '+row.activity_date;a.append(h);
+for(const p of ['pre','post','live']){const l=document.createElement('a');l.textContent=p==='live'?'Live Session':p+'-test';l.href=(p==='live'?'prepost-live-session.html':'prepost-test.html')+'?session='+encodeURIComponent(row.id)+(p==='live'?'':'&phase='+p);a.append(l)}el('list').append(a)}el('save').disabled=false}
+function add(){if(el('bank').children.length>=40)return;const f=document.createElement('fieldset');f.innerHTML='<label>Pertanyaan<input required maxlength=500></label>'+['A','B','C','D'].map((v,i)=>'<label>Pilihan '+v+'<input maxlength=250 '+(i<2?'required':'')+'></label>').join('')+'<label>Kunci jawaban<select><option>A</option><option>B</option><option>C</option><option>D</option></select></label><button type=button>Hapus soal</button>';f.querySelector('button').onclick=()=>{if(el('bank').children.length>1)f.remove()};el('bank').append(f)}
+add();el('add').onclick=add;el('builder').onsubmit=async e=>{e.preventDefault();el('save').disabled=true;let saved=false;try{
+const bank=Array.from(document.querySelectorAll('#bank fieldset'),f=>{const [prompt,...choices]=Array.from(f.querySelectorAll('input'),x=>x.value.trim());while(choices.length&&!choices.at(-1))choices.pop();const key=f.querySelector('select').selectedIndex;if(!prompt||choices.length<2||choices.includes('')||!choices[key])throw Error('Lengkapi pilihan berurutan dan periksa kunci.');return {prompt,choices,key}});
+const result=await api({title:el('titleField').value.trim(),date:el('dateField').value,target:+el('targetField').value,bank});saved=true;location.assign('prepost-live-session.html?session='+encodeURIComponent(result.id))
+}catch(err){el('notice').textContent=err.message;el('save').disabled=saved}};
+refresh().catch(e=>el('msg').textContent=e.message)
+</script></html>
