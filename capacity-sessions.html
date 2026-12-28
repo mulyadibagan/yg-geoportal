@@ -121,7 +121,7 @@ function render(){
  list.append(card)
  }
 }
-async function refresh(){if(busy)return;busy=true;try{data=await api();msg.textContent=''}catch(e){data=null;msg.textContent=e.message}finally{busy=false;render()}}
+async function refresh(){if(busy)return;busy=true;try{data=await api();if(data.director&&!el('history-import')){const a=document.createElement('a');a.id='history-import';a.href='import-history.html';a.textContent='Impor arsip D1 · Direktur';list.after(a)}msg.textContent=''}catch(e){data=null;msg.textContent=e.message}finally{busy=false;render()}}
 new MutationObserver(render).observe(nav,{subtree:true,attributes:true,attributeFilter:['aria-pressed']});
 el('prepost-refresh').addEventListener('click',refresh);refresh()
 })();</script></body>
