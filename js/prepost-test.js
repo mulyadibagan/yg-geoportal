@@ -15,6 +15,7 @@
     if(trainingQA){
       if(!['pre','post'].includes(phase))throw Error('Tahap tidak valid');
       var result=await fetch(qaUrl+'&phase='+phase,{method:body?'POST':'GET',redirect:'error',cache:'no-store',credentials:'omit',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(15000)});
+      if(result.status===410){const err=Error('Sesi ditutup');err.closed=true;throw err;}
       if(!result.ok)throw Error('D1 '+result.status);
       var answer=await result.json();
       if(!answer.ok||answer.session.sessionId!==sessionId)throw Error('Sesi tidak cocok');
@@ -238,6 +239,7 @@
       status.textContent = 'Jawaban terkirim. Terima kasih atas partisipasi Anda.';
       button.disabled = true;
     }catch(error){
+      if(error.closed){button.disabled=true;status.textContent='Sesi sudah ditutup. Jawaban ini tidak disimpan.';return;}
       button.disabled = false;
       status.textContent = 'Gagal mengirim jawaban. Coba lagi.';
     }
@@ -265,6 +267,7 @@
         await loadSession();
         return;
       }catch(error){
+        if(error.closed){document.getElementById('session-title').textContent='Sesi sudah ditutup';document.getElementById('session-meta').textContent='Hubungi fasilitator jika perlu dibuka kembali.';document.getElementById('submit-test').disabled=true;document.getElementById('question-list').textContent='Penerimaan jawaban telah berakhir.';return;}
         document.getElementById('session-meta').textContent = 'Koneksi lambat. Sedang mencoba memuat soal kembali…';
       }
     }
