@@ -1,9 +1,9 @@
-<!doctype html><html lang=id><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Impor arsip | WebGIS YG</title><style>body{font:17px/1.55 system-ui;max-width:700px;margin:6vh auto;padding:20px;color:#153932}a{color:#176457}button,input{padding:12px;margin:8px 0}button{background:#155d50;color:white;border:0;border-radius:8px}button:disabled{opacity:.45}pre{white-space:pre-wrap}</style><a href="capacity-sessions.html">Live Session</a><h1>Impor arsip D1</h1><p id="state">Memeriksa akses Direktur…</p><section hidden id="panel"><p>Dayun 28 Desember · Salinan baca saja. Sesi aktif tetap berjalan.</p><input type=file accept=".json" id="file"><br><button id="go" disabled>Salin Dayun</button><pre id="result"></pre><hr><h2>Sinkronisasi Dayun</h2><p>Pilih JSON berisi seluruh baris TEST_RESPONSES Dayun sesuai urutan sumber, tanpa header. Hanya baris baru yang ditambahkan.</p><input type=file id=delta accept=".json"><button id=sync disabled>Sinkronkan respons</button></section>
+<!doctype html><html lang=id><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Impor arsip | WebGIS YG</title><style>body{font:17px/1.55 system-ui;max-width:700px;margin:6vh auto;padding:20px;color:#153932}a{color:#176457}button,input{padding:12px;margin:8px 0}button{background:#155d50;color:white;border:0;border-radius:8px}button:disabled{opacity:.45}pre{white-space:pre-wrap}</style><a href="capacity-sessions.html">Live Session</a><h1>Impor arsip D1</h1><p id="state">Memeriksa akses Direktur…</p><section hidden id="panel"><p>Dayun 28 Desember · Salinan baca saja. Sesi aktif tetap berjalan.</p><input type=file accept=".json" id="file"><br><button id="go" disabled>Salin Dayun</button><pre id="result"></pre></section>
 <script src="js/auth.js?v=20260915-logout3"></script><script>
 const el=id=>document.getElementById(id),url='https://yg-prepost-prod.yg-webgis-public-data-worker.workers.dev/v1/day28';
-async function call(body,target=url){
+async function call(body){
 const token=window.YG_AUTH?.readStoredSession()?.token;if(!token)throw Error('Login staf diperlukan.');
-const res=await fetch(target,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},cache:'no-store',redirect:'error',body});
+const res=await fetch(url,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},cache:'no-store',redirect:'error',body});
 if(!res.ok)throw Error('Impor tidak dikonfirmasi. HTTP '+res.status);
 const x=await res.json();if(!x.director)throw Error('Akses khusus Direktur.');
 el('panel').hidden=false;el('state').textContent='Direktur · D1 produksi';el('result').textContent=JSON.stringify(x.counts,null,2);return x}
@@ -12,11 +12,5 @@ el('file').onchange=async()=>{el('go').disabled=true;const f=el('file').files[0]
 body=await f.arrayBuffer();const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',body)),n=>n.toString(16).padStart(2,'0')).join('');
 const ok=hash==='2552c7338f0c6c4bf5dcac9f326932036c4fc8f525fb6a9108f5b1ab95dec657';el('go').disabled=!ok;el('state').textContent=ok?'Paket valid · 30 soal · 85 respons · 1.275 jawaban':'Paket tidak cocok'};
 el('go').onclick=async()=>{el('go').disabled=true;try{const x=await call(body);el('state').textContent=x.already?'Sudah tersimpan. Tidak ada penambahan.':'Impor selesai.'}catch(e){el('state').textContent=e.message}};
-el('delta').onchange=()=>{el('sync').disabled=!el('delta').files.length};
-el('sync').onclick=async()=>{el('sync').disabled=true;try{
-const rows=JSON.parse(await el('delta').files[0].text());
-if(!Array.isArray(rows)||!rows.every(x=>x[1]==='SESS-20261227-004526-901'))throw Error('Periksa sesi');
-const x=await call(JSON.stringify(rows),url+'-sync');el('state').textContent='Respons ditambahkan · '+x.added
-}catch(e){el('state').textContent=e.message}};
 call().catch(e=>el('state').textContent=e.message)
 </script></html>
