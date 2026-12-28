@@ -467,7 +467,7 @@
         var qa=await qaRequest();
         applyMeta(qa);applySummary(qa);applyQuestions(qa);
         ['pre','post'].forEach(function(p){
-          participants[p]=qa.rows[p];
+          participants[p]=uniqueParticipants(qa.rows[p]);
           document.getElementById('live-'+p+'-participants').innerHTML=responseTableMarkup(qa.rows[p],p,false);
           document.getElementById('live-'+p+'-count').textContent=qa.rows[p].length;
         });
