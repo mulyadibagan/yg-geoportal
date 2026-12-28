@@ -10,6 +10,25 @@
     return 'staff-login.html?return=' + encodeURIComponent(window.location.pathname.split('/').pop() + window.location.search);
   }
 
+  var qaUrl = sessionId === 'QA-D1-281226-B' ? 'https://yg-prepost-qa.yg-webgis-public-data-worker.workers.dev/qa/live' : '';
+  async function qaRequest(body){
+    if(!window.YG_AUTH){
+      await new Promise(function(resolve,reject){
+        var script=document.createElement('script');
+        script.src='js/auth.js?v=20260915-logout3';
+        script.onload=resolve; script.onerror=reject; document.head.appendChild(script);
+      });
+    }
+    var user=window.YG_AUTH.readStoredSession();
+    if(!user || !user.token) throw Error('Login staf diperlukan');
+    var response=await fetch(qaUrl,{method:body?'POST':'GET',redirect:'error',cache:'no-store',
+      headers:{Authorization:'Bearer '+user.token,'Content-Type':'application/json'},
+      body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(15000)});
+    if(!response.ok) throw Error('QA '+response.status);
+    var data=await response.json();
+    if(!data.ok || data.session.sessionId!==sessionId) throw Error('Sesi QA tidak cocok');
+    return data;
+  }
   function text(v){ return v === null || v === undefined ? '' : String(v).trim(); }
   function esc(v){ return text(v).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
   function num(v){ var n = Number(v); return Number.isFinite(n) ? n : 0; }
@@ -443,6 +462,19 @@
       return;
     }
 
+    if(qaUrl){
+      try{
+        var qa=await qaRequest();
+        applyMeta(qa);applySummary(qa);applyQuestions(qa);
+        ['pre','post'].forEach(function(p){
+          participants[p]=qa.rows[p];
+          document.getElementById('live-'+p+'-participants').innerHTML=responseTableMarkup(qa.rows[p],p,false);
+          document.getElementById('live-'+p+'-count').textContent=qa.rows[p].length;
+        });
+        renderDemographics(qa);
+      }catch(e){applyError('Uji D1 tidak tersedia. Periksa login staf.');}
+      return;
+    }
     var detailUrl = API + '?page=prepost-session-detail&sessionId=' + encodeURIComponent(sessionId);
     if(staffSession && staffSession.token) detailUrl += '&sessionToken=' + encodeURIComponent(staffSession.token);
     var loginLink = document.getElementById('participant-access-login');
