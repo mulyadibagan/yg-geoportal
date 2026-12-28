@@ -12,6 +12,14 @@
   var trainingQA=/^QA3-[a-f0-9-]{36}$/.test(sessionId);
   if(trainingQA) qaUrl='https://yg-prepost-qa.yg-webgis-public-data-worker.workers.dev/qa/training?id='+sessionId+'';
   async function qaRequest(body){
+    if(trainingQA){
+      if(!['pre','post'].includes(phase))throw Error('Tahap tidak valid');
+      var result=await fetch(qaUrl+'&phase='+phase,{method:body?'POST':'GET',redirect:'error',cache:'no-store',credentials:'omit',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(15000)});
+      if(!result.ok)throw Error('D1 '+result.status);
+      var answer=await result.json();
+      if(!answer.ok||answer.session.sessionId!==sessionId)throw Error('Sesi tidak cocok');
+      return answer;
+    }
     if(!window.YG_AUTH){
       await new Promise(function(resolve,reject){
         var script=document.createElement('script');
@@ -127,7 +135,7 @@
     }
     if(qaUrl){
       sessionDetail=await qaRequest();
-      if(trainingQA) document.getElementById('participant-email').placeholder='Wajib untuk mencocokkan kedua tes';
+      if(trainingQA){var mail=document.getElementById('participant-email');mail.required=true;mail.placeholder='Wajib · gunakan email yang sama di kedua tes';mail.insertAdjacentHTML('beforebegin','<p>Email wajib diisi untuk memasangkan nilai. Identitas dan jawaban tersimpan di D1 dan dapat dilihat staf YG. Gunakan data rekaan selama uji coba.</p>');}
       renderMeta();renderQuestions();return;
     }
     var live = jsonp(
@@ -213,9 +221,9 @@
 
     try{
       if(qaUrl){
-        if(trainingQA&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){button.disabled=false;status.textContent='Isi email uji yang sama pada kedua tes.';return;}
+        if(trainingQA&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){button.disabled=false;status.textContent='Isi email yang sama pada kedua tes.';return;}
         var saved=await qaRequest(trainingQA?payload:{phase:phase,answers:sentAnswers});
-        status.textContent=saved.duplicate?'Respons uji sudah ada.':'Jawaban uji tersimpan di D1.';
+        status.textContent=saved.duplicate?'Respons uji sudah ada.':'Respons diterima. Hanya jawaban pertama per email untuk tahap ini yang disimpan.';
         return;
       }
       var body = new URLSearchParams();
