@@ -75,11 +75,11 @@ async function loadRegister(seq){
  const live=await data.json(),baseline=await base.json(),api=window.YG_DAYUN_WORK_SUMMARY;
  if(seq!==serial||!valid())return;
  if(!live.live||live.schema!=='dayun-live-work-counts-v1'||live.rows.length!==baseline.rows.length||new Set(live.rows.map(r=>r.zone)).size!==live.rows.length||live.rows.some(r=>!baseline.rows.some(b=>b.zone===r.zone)))throw Error();
- const rows=api.applyCensus(live,baseline).rows;
+ const rows=api.applyCensus(live,baseline,true).rows;
  if(rows.some(r=>!Number.isInteger(r.plants)||!Number.isInteger(r.newPlants)||r.newPlants<0||r.newPlants>r.plants))throw Error();
  const counts=list=>{const t=api.totals(list);return [num(list.length),num(t.plants-t.newPlants),num(t.newPlants),num(t.plants)]};
  const blocks=[...new Set(rows.map(r=>r.block))].sort();
- box.innerHTML='<h2>Register kebun · populasi nanas</h2>'+table(['Blok','Gawangan','Tanaman lama','Tanaman baru','Total batang'],[...blocks.map(b=>[b,...counts(rows.filter(r=>r.block===b))]),['Total',...counts(rows)]])+'<p>Populasi tercatat di kebun. Proyeksi penjualan mengikuti jadwal induksi, panen dan proporsi buah layak jual dalam rencana usaha.</p>';
+ box.innerHTML='<h2>Register kebun · populasi nanas</h2>'+table(['Blok','Gawangan','Tanaman lama','Tanaman baru','Total batang'],[...blocks.map(b=>[b,...counts(rows.filter(r=>r.block===b))]),['Total',...counts(rows)]])+'<p>Umur tanaman di tepi petak mengikuti bulan tanam gawangan terdekat. Proyeksi penjualan mengikuti jadwal induksi, panen dan proporsi buah layak jual dalam rencana usaha.</p>';
  }catch{box.textContent='Register internal belum tersedia. Muat ulang dengan akses staf Dayun.';}
 }
 async function refresh(){if(busy)return;busy=true;const seq=++serial;status('Memuat CBA dan transaksi terbaru…');$('export').disabled=true;$('print').disabled=true;try{const next=await api('/cba'+query());if(seq!==serial||!valid())return;try{next.salesReport=await api('/report'+query());}catch{next.salesReport=null;}if(seq!==serial||!valid())return;if(state?.plan?.source_sha256!==next.plan?.source_sha256){purchaseDetails=null;purchaseError='';}state=next;$('plan-empty').hidden=!!state.plan;$('plan-admin').hidden=state.access!=='admin';for(const id of ['summary','comparison','field','finance'])$(id).hidden=!state.plan;if(state.plan){render();loadField();loadRegister(seq);}status('Data terbaru dimuat. '+(state.plan?'Rencana: '+state.plan.version_date+'.':''));}catch(e){if(seq===serial)status(e.message,true);}finally{busy=false;}}

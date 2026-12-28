@@ -74,7 +74,7 @@
       ]);
       if(session()!==token || live.schema!=="dayun-live-work-counts-v1" || !live.live ||
          !Array.isArray(live.rows) || !Array.isArray(base.rows) || !base.rows.length || live.rows.length!==base.rows.length)throw Error();
-      const rows=window.YG_DAYUN_WORK_SUMMARY.applyCensus(live,base).rows;
+      const rows=window.YG_DAYUN_WORK_SUMMARY.applyCensus(live,base,true).rows;
       const next=Object.create(null);
       for(const row of rows){
         const id=base.rows.find(b=>b.zone===row.zone)?.objectId;
