@@ -46,8 +46,8 @@
     </section>
     <nav class="staff-workflow" aria-label="Alur kerja staf capacity building">
       <a href="capacity-building.html">Data Peningkatan Kapasitas</a>
-      <a href="capacity-session-create.html">Pembuatan Sesi</a>
-      <a href="training-d1.html">Buat &amp; kelola sesi D1</a>
+      <a href="training-d1.html">Pembuatan Sesi</a>
+      
       <a class="active" href="capacity-sessions.html" aria-current="page">Live Session</a>
     </nav>
 
@@ -84,9 +84,14 @@
 <script>(()=>{
 const el=id=>document.getElementById(id),nav=el('session-groups'),list=el('d1-list'),msg=el('d1-message');
 let data,busy=false;
-async function api(id,status){
+async function api(id,status,staging=false){
+ if(!id&&!staging){
+ const primary=await api('',null,'production');
+ const tests=await api('',null,'qa').catch(()=>null);
+ return {list:primary.list.concat(tests?tests.list.map(s=>({...s,qa:true})):[]),director:primary.director,qaDirector:tests?.director}
+ }
  const token=window.YG_AUTH?.readStoredSession()?.token;if(!token)throw Error('Login staf diperlukan untuk sesi D1.');
- const res=await fetch('https://yg-prepost-qa.yg-webgis-public-data-worker.workers.dev/qa/training'+(id?'?id='+encodeURIComponent(id):''),{method:id?'POST':'GET',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:id?JSON.stringify({action:'status',status}):undefined,cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
+ const res=await fetch((staging==='qa'||id?.startsWith('QA3-')?'https://yg-prepost-qa.yg-webgis-public-data-worker.workers.dev/qa/training':'https://yg-prepost-prod.yg-webgis-public-data-worker.workers.dev/v1/training')+(id?'?id='+encodeURIComponent(id):''),{method:id?'POST':'GET',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:id?JSON.stringify({action:'status',status}):undefined,cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
  if(!res.ok)throw Error('D1 belum dapat dikonfirmasi. Tekan Refresh data. HTTP '+res.status);return res.json()
 }
 function render(){
@@ -96,10 +101,10 @@ function render(){
  el('d1-title').textContent='Sesi D1 · '+(closed?'Riwayat':'Aktif')+' ('+rows.length+')';
  for(const s of rows){
  const card=document.createElement('article'),link=document.createElement('a'),meta=document.createElement('p');
- link.href='prepost-live-session.html?session='+encodeURIComponent(s.id);link.textContent=s.title;
+ link.href='prepost-live-session.html?session='+encodeURIComponent(s.id);link.textContent=(s.qa?"[Simulasi] ":"")+s.title;
  meta.textContent=[s.activity_date,'Target '+s.target,'Pre-test '+s.pre,'Post-test '+s.post].join(' · ');
  card.append(link,meta);
- if(data.director){
+ if(s.qa?data.qaDirector:data.director){
  const action=document.createElement('button');action.type='button';action.textContent=closed?'Buka kembali':'Tutup sesi';card.append(action);
  action.onclick=()=>{
  const ok=document.createElement('button'),cancel=document.createElement('button');
