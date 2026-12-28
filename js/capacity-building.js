@@ -475,7 +475,7 @@
 
     // Generated session IDs start with the creation date and time (YYYYMMDD-HHmmss).
     var viewer = window.YG_AUTH && window.YG_AUTH.readStoredSession();
-    var canDelete = document.getElementById('delete-session-dialog') && viewer &&
+    var director = document.getElementById('session-groups') && viewer &&
       (viewer.username === 'mulyadi' || (viewer.scope === 'webgis-staff' && text(viewer.email).toLowerCase() === 'mulyadi@yayasangambut.org'));
     var visibleSessions = sessions.slice().sort(function (a, b) {
       var first = a.session || a;
@@ -503,6 +503,8 @@
         evidenceStatus = 'Data pre/post tersedia';
       }
 
+      var closed = session.status==='closed';
+      if(closed)evidenceStatus='Selesai · Pengisian ditutup';
       var detailUrl = buildLiveSessionDetailUrl(session.sessionId || '');
 
       return '' +
@@ -520,11 +522,12 @@
             '<span><small>Cakupan</small><strong>' + formatPct(completionRate, 1) + '</strong></span>' +
           '</div>' +
           '<div class="prepost-session-card__links">' +
-            (session.sessionId ? ['pre','post'].map(function(phase) {
+            (!closed && session.sessionId ? ['pre','post'].map(function(phase) {
               return '<a class="prepost-session-card__detail-link" href="prepost-test.html?session=' + encodeURIComponent(session.sessionId) + '&amp;phase=' + phase + '">' + (phase === 'pre' ? 'Pre-test' : 'Post-test') + '</a>';
             }).join(' ') + ' ' : '') +
             (session.sessionId ? '<a class="prepost-session-card__detail-link" href="' + esc(detailUrl) + '">Buka detail sesi</a>' : '') +
-            (canDelete && session.sessionId ? '<button type="button" data-delete-session="' + esc(session.sessionId) + '" data-title="' + esc(session.title) + '">Hapus sesi</button>' : '') +
+            (closed ? '<button type="button" data-session-op="csv">Unduh laporan CSV</button>' : '') +
+            (director && statusReady && session.sessionId ? '<button type="button" data-session-op="status">'+(closed?'Buka kembali':'Tutup sesi')+'</button>' : '') +
           '</div>' +
         '</article>';
     }).join('') +
@@ -546,39 +549,8 @@
       window.location.href = buildLiveSessionDetailUrl(id);
     }
 
-    var dialog = document.getElementById('delete-session-dialog');
-    var selected = null;
-    if (dialog) dialog.addEventListener('close', async function () {
-      var target = selected;
-      selected = null;
-      if (dialog.returnValue !== 'delete' || !target) return;
-      var status = document.getElementById('delete-session-status');
-      var staff = window.YG_AUTH.readStoredSession();
-      if (!staff) { status.textContent = 'Login staf telah berakhir.'; return; }
-      target.button.disabled = true;
-      status.textContent = 'Menghapus ' + target.title + '…';
-      try {
-        await postAction('prepost-delete-session', {sessionId:target.id, confirmedTitle:target.title, sessionToken:staff.token});
-        var data = await jsonp(API + '?page=prepost-live-summary&scope=all');
-        if (!data || data.ok !== true || !Array.isArray(data.sessions) || data.sessions.some(function(item){ return (item.session || item).sessionId === target.id; })) {
-          throw new Error('unconfirmed');
-        }
-        await loadPrepost();
-        status.textContent = 'Sesi dihapus: ' + target.title;
-      } catch (error) {
-        status.textContent = 'Penghapusan belum terkonfirmasi. Muat ulang daftar sesi dan periksa akun staf.';
-        target.button.disabled = false;
-      }
-    });
     list.addEventListener('click', function (event) {
-      var remove = event.target.closest('[data-delete-session]');
-      if (remove && dialog) {
-        selected = {id:remove.dataset.deleteSession, title:remove.dataset.title, button:remove};
-        document.getElementById('delete-session-name').textContent = selected.title;
-        dialog.returnValue = 'cancel';
-        dialog.showModal();
-        return;
-      }
+      if(event.target.closest('[data-session-op]'))return;
       var loadMore = event.target && event.target.closest ? event.target.closest('[data-prepost-load-more]') : null;
       if (loadMore) {
         prepostVisibleCount += 6;
@@ -844,43 +816,112 @@
     }
   }
 
-  var sessionLoadId = 0;
-  async function loadPrepost(event) {
-    var id=++sessionLoadId, list=document.getElementById('prepost-session-list');
-    if(!list || !location.pathname.endsWith('/capacity-sessions.html')) return loadOtherPrepost();
-    var meta=document.getElementById('prepost-live-meta'), key='yg.active.summary.v4';
-    var fresh=!!event || !!prepostSummaryData;
-    var visible=!!prepostSummaryData;
-    if (!visible && list) {
+  var sessionMode = 'active', sessionBusy = false, statusReady = false;
+  function sessionReport(session, summary) {
+    var rows = [['Sesi','Tanggal','Target','Pre-test','Post-test','Nilai post (%)','Cakupan (%)'],
+      [session.title,session.activityDate,session.targetParticipants,summary.preRespondents,summary.postRespondents,summary.postAvgPercent,summary.completionRate]];
+    var csv = rows.map(function(row){
+      return row.map(function(value){
+        var s=String(value==null?'':value);
+        if (/^\s*[=+@-]/.test(s)) s="'"+s;
+        return '"'+s.replace(/"/g,'""')+'"';
+      }).join(',');
+    }).join('\r\n');
+    var a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}));
+    a.download='Laporan-'+session.sessionId+'.csv';
+    a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); },3000);
+  }
+
+  function showSessionGroup(data) {
+    var rows=data.sessions.filter(function(row){ return (row.session||row).status===sessionMode; });
+    var post=0, pre=0, gain=0;
+    rows.forEach(function(row){
+      var s=row.summary||{};
+      post+=Number(s.postRespondents||0);pre+=Number(s.preRespondents||0);gain+=Number(s.gainScore||0);
+    });
+    statusReady=data.directorStatusVersion===1;
+    renderPrepostSummary({sessions:rows,generatedAt:data.generatedAt,totals:{
+      sessions:rows.length,preRespondents:pre,postRespondents:post,avgGain:rows.length?Number((gain/rows.length).toFixed(2)):0
+    }});
+  }
+  async function fetchSessionGroups() {
+    var data=await jsonp(API+'?page=prepost-live-summary&scope=all&t='+Date.now());
+    if(!data||!data.ok||!Array.isArray(data.sessions))throw Error('summary');
+    return data;
+  }
+  function initSessionGroups(){
+    var nav=document.getElementById('session-groups');
+    if(!nav)return;
+    nav.addEventListener('click',function(e){
+      var button=e.target.closest('[data-group]');
+      if(!button||sessionBusy||button.dataset.group===sessionMode)return;
+      sessionMode=button.dataset.group;
+      prepostVisibleCount=6;
+      nav.querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',String(b===button));});
+      document.getElementById('session-count-label').textContent=sessionMode==='closed'?'Sesi selesai':'Sesi aktif';
+      document.getElementById('delete-session-status').textContent='';
+      loadPrepost(true);
+    });
+    document.getElementById('prepost-session-list').addEventListener('click',async function(e){
+      var b=e.target.closest('[data-session-op]');
+      if(!b||!prepostSummaryData||sessionBusy)return;
+      var id=b.closest('[data-session-id]').dataset.sessionId;
+      var item=prepostSummaryData.sessions.find(function(x){return (x.session||x).sessionId===id;});
+      if(!item)return;
+      var session=item.session||item;
+      if(b.dataset.sessionOp==='csv')return sessionReport(session,item.summary||{});
+      var staff=window.YG_AUTH && window.YG_AUTH.readStoredSession();
+      if(!statusReady||!staff||!staff.token)return;
+      var to=sessionMode==='closed'?'active':'closed';
+      if(!window.confirm((to==='closed'?'Tutup sesi dan hentikan penerimaan jawaban':'Buka kembali sesi dan izinkan jawaban baru')+'?\n'+session.title+' · '+session.activityDate+'\nJawaban yang sudah masuk tetap tersimpan.'))return;
+      var message=document.getElementById('delete-session-status');
+      sessionBusy=true;b.disabled=true;message.textContent='Memeriksa perubahan status…';
+      ++sessionLoadId;
       try {
-        var previous=JSON.parse(sessionStorage.getItem(key));
-        if(previous && Date.now()-previous.saved<600000 && Array.isArray(previous.data.sessions)){
-          renderPrepostSummary(previous.data);
-          visible=true;
-        }
-      } catch(ignore){}
-    }
-    if(meta) meta.textContent=visible?'Memperbarui daftar sesi…':'Mengambil daftar sesi…';
-    try {
-      var data;
-      try {
-        data=await cloudflarePrepost('/api/prepost/active-summary'+(fresh?'?fresh=1':''));
-        if(!data.ok || !Array.isArray(data.sessions)) throw Error('summary');
-        if(id!==sessionLoadId)return;
-        try{sessionStorage.setItem(key,JSON.stringify({saved:Date.now()-1000*(data.ageSeconds||0),data:data}));}catch(ignore){}
-      } catch(err) {
-        if(id!==sessionLoadId)return;
-        data=await jsonp(API + '?page=prepost-live-summary&scope=active&t=' + Date.now());
-        if(!data || !Array.isArray(data.sessions)) throw Error('summary');
-        try{sessionStorage.removeItem(key);}catch(ignore){}
+        await postAction('prepost-session-state',{sessionId:id,expected:sessionMode,status:to,sessionToken:staff.token});
+        var data=await fetchSessionGroups();
+        if(!data.sessions.some(function(x){return x.sessionId===id&&x.status===to;}))throw Error('unconfirmed');
+        showSessionGroup(data);
+        message.textContent=(to==='closed'?'Sesi ditutup. ':'Sesi dibuka kembali. ')+session.title;
+      }catch(err){
+        message.textContent='Perubahan belum terkonfirmasi. Tekan Refresh data untuk memeriksa status.';
+      }finally{sessionBusy=false;b.disabled=false;}
+    },true);
+  }
+  var sessionLoadId=0;
+  async function loadPrepost(event){
+    if(!document.getElementById('session-groups'))return loadOtherPrepost();
+    if(sessionBusy)return;
+    var request=++sessionLoadId;
+    var meta=document.getElementById('prepost-live-meta');
+    var list=document.getElementById('prepost-session-list');
+    var stats=document.querySelector('.capacity-prepost__stats');
+    stats.hidden=true;stats.style.display='none';
+    list.innerHTML='<div class="loading">Memuat sesi…</div>';
+    meta.textContent='Mengambil daftar sesi…';
+    try{
+      var data=await fetchSessionGroups();
+      if(request!==sessionLoadId)return;
+      showSessionGroup(data);
+      stats.hidden=false;stats.style.display='';
+    }catch(err){
+      if(request!==sessionLoadId)return;
+      if(sessionMode==='active'){
+        try{
+          var active=await cloudflarePrepost('/api/prepost/active-summary?fresh=1');
+          if(request!==sessionLoadId)return;
+          if(!active.ok||!Array.isArray(active.sessions))throw Error('summary');
+          statusReady=false;renderPrepostSummary(active);
+          stats.hidden=false;stats.style.display='';
+          meta.textContent+=' · Ringkasan cadangan';
+          return;
+        }catch(ignore){}
       }
-      if(id!==sessionLoadId)return;
-      renderPrepostSummary(data);
-      if(meta && data.ageSeconds>30) meta.textContent+=' · Tekan Refresh data untuk hasil terbaru.';
-    } catch(err) {
-      if(id!==sessionLoadId)return;
-      if(meta) meta.textContent=visible?'Pembaruan gagal. Daftar terakhir masih ditampilkan.':'Pembaruan gagal.';
-      if(list&&!visible)list.innerHTML='<div class="capacity-empty">Gagal memuat sesi. Tekan Refresh data.</div>';
+      if(request!==sessionLoadId)return;
+      meta.textContent='Pembaruan gagal.';
+      list.innerHTML='<div class="capacity-empty">Gagal memuat sesi. Tekan Refresh data.</div>';
     }
   }
 
@@ -1179,6 +1220,7 @@
       }
       document.querySelector('[data-staff-protected]').hidden = false;
     }
+    initSessionGroups();
     initPrepostSessionCardNavigation();
 
     ['capacity-search', 'capacity-year', 'capacity-regency'].forEach(function (id) {

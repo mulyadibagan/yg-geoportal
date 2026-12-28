@@ -480,6 +480,37 @@ if (page === 'report-submission-status') {
     .setMimeType(ContentService.MimeType.JSON);
 }
 
+function changeTrainingStatus_(e) {
+  let lock;
+  try {
+    const data = parsePostPayload_(e);
+    const staff = assertEditorCredential_(data.sessionToken);
+    if (!staff || staff.username === 'admin-legacy' ||
+        clean_(staff.email).toLowerCase() !== 'mulyadi@yayasangambut.org' ||
+        (!clean_(data.sessionToken).startsWith('yg-google-') && clean_(staff.username).toLowerCase() !== 'mulyadi')) {
+      throw new Error('Hanya Direktur yang dapat mengubah status sesi.');
+    }
+    const id = clean_(data.sessionId);
+    if (!id || !((data.expected === 'active' && data.status === 'closed') ||
+                  (data.expected === 'closed' && data.status === 'active'))) throw new Error('Status tidak valid.');
+    lock = LockService.getScriptLock();
+    lock.waitLock(15000);
+    const sheet = getPrepostSessionSheet_();
+    const count = sheet.getLastRow() - 1;
+    const rows = count > 0 ? sheet.getRange(2,1,count,9).getDisplayValues() : [];
+    const index = rows.findIndex(row => clean_(row[0]) === id);
+    if (index < 0 || rows.filter(row => clean_(row[0]) === id).length !== 1 ||
+        clean_(rows[index][8]) !== data.expected) throw new Error('Muat ulang daftar sesi.');
+    sheet.getRange(index + 2,9).setValue(data.status);
+    SpreadsheetApp.flush();
+    return prepostResponse_({ok:true,sessionId:id,status:data.status});
+  } catch(error) {
+    return prepostErrorResponse_(error.message);
+  } finally {
+    if (lock && lock.hasLock()) lock.releaseLock();
+  }
+}
+
 function deleteLiveSession_(e) {
   let lock;
   try {
@@ -571,6 +602,7 @@ function updateLiveTarget_(e) {
 }
 
 function doPost(e) {
+  if (e && e.parameter && e.parameter.action === 'prepost-session-state') return changeTrainingStatus_(e);
   if (e && e.parameter && e.parameter.action === 'prepost-update-target') return updateLiveTarget_(e);
   if (e && e.parameter && e.parameter.action === 'prepost-delete-response') {
     return deleteLiveResponse_(e);
@@ -3971,6 +4003,7 @@ function getPrepostLiveSummary_(params) {
 
   return {
     ok: true,
+    directorStatusVersion: 1,
     generatedAt: new Date().toISOString(),
     totals: {
       sessions: totals.sessions,
@@ -4208,12 +4241,15 @@ function handlePrepostCreateSessionPost_(e) {
 }
 
 function handlePrepostUpdateSessionPost_(e) {
+  let lock;
   try {
     const data = parsePostPayload_(e);
     assertOfficialEmail_(data.staffEmail);
     const sessionId = clean_(data.sessionId);
     if (!sessionId) throw new Error('Session ID wajib diisi.');
 
+    lock = LockService.getScriptLock();
+    lock.waitLock(15000);
     const sheet = getPrepostSessionSheet_();
     if (sheet.getLastRow() < 2) throw new Error('Sesi tidak ditemukan.');
 
@@ -4239,7 +4275,7 @@ function handlePrepostUpdateSessionPost_(e) {
       clean_(data.facilitator) || clean_(previous[5]),
       clean_(data.donor) || clean_(previous[6]),
       Number(data.targetParticipants || previous[7]) || 0,
-      clean_(data.status) || clean_(previous[8]) || 'active',
+      clean_(previous[8]) || 'active',
       urls.preFormUrl,
       urls.postFormUrl,
       urls.preQrUrl,
@@ -4252,6 +4288,8 @@ function handlePrepostUpdateSessionPost_(e) {
     return prepostResponse_({ ok: true, sessionId: sessionId, links: urls });
   } catch (error) {
     return prepostErrorResponse_(error.message);
+  } finally {
+    if (lock && lock.hasLock()) lock.releaseLock();
   }
 }
 
