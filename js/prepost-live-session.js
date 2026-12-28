@@ -456,6 +456,35 @@
     finally{save.disabled = false;}
   }
 
+  function toolsD1(data){
+    const panel=document.createElement('section');
+    document.getElementById('live-links').after(panel);
+    const exportBtn=document.createElement('button');
+    exportBtn.textContent='Ekspor laporan CSV';
+    exportBtn.onclick=function(){
+      const rows=[['Sesi','Tanggal','Tahap','Nama','Email','Gender','Umur','Utusan','Benar','Nilai (%)','Selisih (poin)','Waktu UTC']];
+      const before=new Map(data.rows.pre.map(r=>[r.participantEmail,r.scorePercent]));
+      for(const phase of ['pre','post'])for(const r of data.rows[phase]){
+        const delta=phase==='post'&&before.has(r.participantEmail)?Number((r.scorePercent-before.get(r.participantEmail)).toFixed(2)):'';
+        rows.push([data.session.title,data.session.activityDate,phase,r.participantName,r.participantEmail,r.participantGender,r.participantAgeCategory,r.participantDelegate,r.totalScore,r.scorePercent,delta,r.submittedAt]);
+      }
+      const cell=v=>{let t=String(v??'').replace(/[\r\n\t]/g,' ');if(typeof v==='string'&&/^\s*[=+@-]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"'};
+      const csv='\uFEFF'+rows.map(r=>r.map(cell).join(',')).join('\r\n');
+      const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='Laporan-'+sessionId+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+    };
+    panel.append(exportBtn);
+    const back=document.createElement('a');back.href='training-d1.html';back.textContent=' Daftar sesi D1';panel.append(back);
+    const grid=document.createElement('div');grid.style='display:flex;flex-wrap:wrap;gap:12px;margin:16px 0';panel.append(grid);
+    const script=document.createElement('script');script.src='js/vendor/yg-qrcode-1.4.4.js';
+    script.onerror=()=>grid.textContent='QR gagal dimuat. Gunakan tautan tes di atas.';
+    script.onload=()=>{for(const p of ['pre','post']){
+      const url=new URL('prepost-test.html',location.href);url.searchParams.set('session',sessionId);url.searchParams.set('phase',p);
+      const qr=qrcode(0,'M');qr.addData(url.href);qr.make();
+      const link=document.createElement('a');link.download=p+'-'+sessionId+'.gif';link.href=qr.createDataURL(8,32);
+      const img=new Image();img.src=link.href;img.alt='QR '+p+'-test';img.width=196;img.style='display:block;max-width:100%';
+      link.append(img,'Unduh QR '+p+'-test');grid.append(link);
+    }};document.head.append(script);
+  }
   async function init(){
     document.getElementById('target-form').onsubmit = saveTarget;
     document.getElementById('target-cancel').onclick = function(){document.getElementById('target-dialog').close();};
@@ -474,7 +503,7 @@
           document.getElementById('live-'+p+'-participants').innerHTML=responseTableMarkup(qa.rows[p],p,false);
           document.getElementById('live-'+p+'-count').textContent=qa.rows[p].length;
         });
-        renderDemographics(qa);
+        renderDemographics(qa);if(trainingQA)toolsD1(qa);
       }catch(e){applyError('Uji D1 tidak tersedia. Periksa login staf.');}
       return;
     }
