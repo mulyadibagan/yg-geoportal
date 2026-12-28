@@ -1,0 +1,16 @@
+<!doctype html><html lang=id><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Impor arsip | WebGIS YG</title><style>body{font:17px/1.55 system-ui;max-width:700px;margin:6vh auto;padding:20px;color:#153932}a{color:#176457}button,input{padding:12px;margin:8px 0}button{background:#155d50;color:white;border:0;border-radius:8px}button:disabled{opacity:.45}pre{white-space:pre-wrap}</style><a href="capacity-sessions.html">Live Session</a><h1>Impor arsip D1</h1><p id="state">Memeriksa akses Direktur…</p><section hidden id="panel"><p>Dayun 28 Desember · Salinan baca saja. Sesi aktif tetap berjalan.</p><input type=file accept=".json" id="file"><br><button id="go" disabled>Salin Dayun</button><pre id="result"></pre></section>
+<script src="js/auth.js?v=20260915-logout3"></script><script>
+const el=id=>document.getElementById(id),url='https://yg-prepost-prod.yg-webgis-public-data-worker.workers.dev/v1/day28';
+async function call(body){
+const token=window.YG_AUTH?.readStoredSession()?.token;if(!token)throw Error('Login staf diperlukan.');
+const res=await fetch(url,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},cache:'no-store',redirect:'error',body});
+if(!res.ok)throw Error('Impor tidak dikonfirmasi. HTTP '+res.status);
+const x=await res.json();if(!x.director)throw Error('Akses khusus Direktur.');
+el('panel').hidden=false;el('state').textContent='Direktur · D1 produksi';el('result').textContent=JSON.stringify(x.counts,null,2);return x}
+let body;
+el('file').onchange=async()=>{el('go').disabled=true;const f=el('file').files[0];if(!f||f.size!==189649){el('state').textContent='Ukuran berkas tidak cocok';return}
+body=await f.arrayBuffer();const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',body)),n=>n.toString(16).padStart(2,'0')).join('');
+const ok=hash==='2552c7338f0c6c4bf5dcac9f326932036c4fc8f525fb6a9108f5b1ab95dec657';el('go').disabled=!ok;el('state').textContent=ok?'Paket valid · 30 soal · 85 respons · 1.275 jawaban':'Paket tidak cocok'};
+el('go').onclick=async()=>{el('go').disabled=true;try{const x=await call(body);el('state').textContent=x.already?'Sudah tersimpan. Tidak ada penambahan.':'Impor selesai.'}catch(e){el('state').textContent=e.message}};
+call().catch(e=>el('state').textContent=e.message)
+</script></html>
