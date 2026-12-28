@@ -8,6 +8,25 @@
   var sessionDetail = null;
   var answers = {};
 
+  var qaUrl = sessionId === 'QA-D1-281226-B' ? 'https://yg-prepost-qa.yg-webgis-public-data-worker.workers.dev/qa/live' : '';
+  async function qaRequest(body){
+    if(!window.YG_AUTH){
+      await new Promise(function(resolve,reject){
+        var script=document.createElement('script');
+        script.src='js/auth.js?v=20260915-logout3';
+        script.onload=resolve; script.onerror=reject; document.head.appendChild(script);
+      });
+    }
+    var user=window.YG_AUTH.readStoredSession();
+    if(!user || !user.token) throw Error('Login staf diperlukan');
+    var response=await fetch(qaUrl,{method:body?'POST':'GET',redirect:'error',cache:'no-store',
+      headers:{Authorization:'Bearer '+user.token,'Content-Type':'application/json'},
+      body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(15000)});
+    if(!response.ok) throw Error('QA '+response.status);
+    var data=await response.json();
+    if(!data.ok || data.session.sessionId!==sessionId) throw Error('Sesi QA tidak cocok');
+    return data;
+  }
   function text(v){ return v === null || v === undefined ? '' : String(v).trim(); }
   function esc(v){ return text(v).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
 
@@ -104,6 +123,10 @@
       renderQuestions();
       return;
     }
+    if(qaUrl){
+      sessionDetail=await qaRequest();
+      renderMeta();renderQuestions();return;
+    }
     var live = jsonp(
       API + '?page=prepost-questionnaire&sessionId=' + encodeURIComponent(sessionId),
       'ygPrepostSession_'
@@ -186,6 +209,11 @@
     status.textContent = 'Mengirim jawaban...';
 
     try{
+      if(qaUrl){
+        var saved=await qaRequest({phase:phase,answers:sentAnswers});
+        status.textContent=saved.duplicate?'Respons uji sudah ada.':'Jawaban uji tersimpan di D1.';
+        return;
+      }
       var body = new URLSearchParams();
       body.set('action','prepost-submit-response');
       body.set('payload',JSON.stringify(payload));
