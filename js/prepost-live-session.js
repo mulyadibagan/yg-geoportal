@@ -11,8 +11,9 @@
   }
 
   var qaUrl = sessionId === 'QA-D1-281226-B' ? 'https://yg-prepost-qa.yg-webgis-public-data-worker.workers.dev/qa/live' : '';
-  var trainingQA=/^QA3-[a-f0-9-]{36}$/.test(sessionId);
-  if(trainingQA) qaUrl='https://yg-prepost-qa.yg-webgis-public-data-worker.workers.dev/qa/training?id='+sessionId+'&report=1';
+  var isProdD1=/^D1P-[a-f0-9-]{36}$/.test(sessionId);
+  var trainingQA=/^(?:QA3|D1P)-[a-f0-9-]{36}$/.test(sessionId);
+  if(trainingQA) qaUrl=(isProdD1?'https://yg-prepost-prod.yg-webgis-public-data-worker.workers.dev/v1/training':'https://yg-prepost-qa.yg-webgis-public-data-worker.workers.dev/qa/training')+'?id='+sessionId+'&report=1';
   async function qaRequest(body){
     if(!window.YG_AUTH){
       await new Promise(function(resolve,reject){
