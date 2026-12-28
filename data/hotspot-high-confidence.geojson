@@ -1,6 +1,6 @@
 {
   "type": "FeatureCollection",
-  "generatedAt": "2026-12-28T06:36:40.299Z",
+  "generatedAt": "2026-12-28T17:51:30.196Z",
   "periodDays": 30,
   "confidenceFilter": "high",
   "excludedSourceTypes": [
@@ -8501,7 +8501,7 @@
     }
   ],
   "landCoverScreening": {
-    "generatedAt": "2026-12-28T06:36:40.508154+00:00",
+    "generatedAt": "2026-12-28T17:51:30.483513+00:00",
     "product": "ESA WorldCover 2021 v200",
     "access": "Direct public Cloud-Optimized GeoTIFF",
     "maxAgeHours": 36,
