@@ -47,7 +47,51 @@
     $("fert-plant-count").readOnly=false;
   }
   function refresh(){clearResult();if(selectedArea>0)calculate()}
-  function loadPopulation(){
+  function dependency(src){
+    return new Promise((resolve,reject)=>{
+      const script=document.createElement("script");
+      script.src=src;script.onload=resolve;script.onerror=reject;
+      document.head.appendChild(script);
+    });
+  }
+  async function loadPopulation(){
+    try{
+      if(!window.YG_AUTH && (localStorage.getItem("ygEditorSessionV1") || sessionStorage.getItem("ygEditorSessionV1")))
+        await dependency("js/auth.js?v=20260924-session7b");
+      const session=()=>window.YG_AUTH?.readStoredSession()?.token;
+      const token=session();
+      if(!token)return loadPublishedPopulation();
+      populationStatus="Memuat register internal…";
+      if(!window.YG_DAYUN_WORK_SUMMARY)await dependency("js/dayun-work-summary.js?v=20261224a");
+      const read=async(url,headers={})=>{
+        const r=await fetch(url,{headers,cache:"no-store",signal:AbortSignal.timeout(15000)});
+        if(!r.ok)throw Error();
+        return r.json();
+      };
+      const [live,base]=await Promise.all([
+        read("https://webgis-api.yayasangambut.org/api/staff/dayun-publication?live=0",{Authorization:"Bearer "+token}),
+        read("data/dayun-work-counts.json?v=20261030-census27")
+      ]);
+      if(session()!==token || live.schema!=="dayun-live-work-counts-v1" || !live.live ||
+         !Array.isArray(live.rows) || !Array.isArray(base.rows) || !base.rows.length || live.rows.length!==base.rows.length)throw Error();
+      const rows=window.YG_DAYUN_WORK_SUMMARY.applyCensus(live,base).rows;
+      const next=Object.create(null);
+      for(const row of rows){
+        const id=base.rows.find(b=>b.zone===row.zone)?.objectId;
+        if(!id || next[id] || !Number.isSafeInteger(row.plants) || row.plants<0)throw Error();
+        next[id]={count:row.plants,label:"Register internal · periksa tanaman hidup dan umur sasaran",date:row.zone};
+      }
+      populations=next;
+      populationStatus="Di luar register nanas. Periksa jumlah tanaman sasaran.";
+      window.addEventListener("storage",e=>{if((!e.key || e.key==="ygEditorSessionV1") && session()!==token)location.reload()});
+      window.addEventListener("pageshow",e=>{if(e.persisted && session()!==token)location.reload()});
+    }catch(_){
+      populations={};
+      populationStatus="Register tidak dapat diverifikasi. Muat ulang atau isi jumlah sasaran terverifikasi.";
+    }
+    syncPopulation();refresh();
+  }
+  function loadPublishedPopulation(){
     fetch("data/dayun-gawangan-details.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(data=>{
       (data.objects||[]).forEach(record=>{
         const crop=(record.crops||[]).find(c=>String(c.crop).toUpperCase()==="NANAS");
