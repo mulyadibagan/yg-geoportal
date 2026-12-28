@@ -9,6 +9,8 @@
   var answers = {};
 
   var qaUrl = sessionId === 'QA-D1-281226-B' ? 'https://yg-prepost-qa.yg-webgis-public-data-worker.workers.dev/qa/live' : '';
+  var trainingQA=/^QA3-[a-f0-9-]{36}$/.test(sessionId);
+  if(trainingQA) qaUrl='https://yg-prepost-qa.yg-webgis-public-data-worker.workers.dev/qa/training?id='+sessionId+'';
   async function qaRequest(body){
     if(!window.YG_AUTH){
       await new Promise(function(resolve,reject){
@@ -125,6 +127,7 @@
     }
     if(qaUrl){
       sessionDetail=await qaRequest();
+      if(trainingQA) document.getElementById('participant-email').placeholder='Wajib untuk mencocokkan kedua tes';
       renderMeta();renderQuestions();return;
     }
     var live = jsonp(
@@ -210,7 +213,8 @@
 
     try{
       if(qaUrl){
-        var saved=await qaRequest({phase:phase,answers:sentAnswers});
+        if(trainingQA&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){button.disabled=false;status.textContent='Isi email uji yang sama pada kedua tes.';return;}
+        var saved=await qaRequest(trainingQA?payload:{phase:phase,answers:sentAnswers});
         status.textContent=saved.duplicate?'Respons uji sudah ada.':'Jawaban uji tersimpan di D1.';
         return;
       }
