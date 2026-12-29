@@ -2,7 +2,7 @@ const key = 'internal/dayun/publication-v1.json';
 const clean = (s,n) => typeof s==='string' && s.trim().length<=n ? s.trim() : '';
 const visible = ({title,date,body,bundle,metrics,photoCount,polygons,capture}) => ({title,date,body,bundle,metrics,photoCount,polygons,capture});
 
-export async function publication(req,env,staff,admin) {
+export async function publication(req,env,staff,admin,reviewer=async()=>false) {
   const headers = {'Access-Control-Allow-Origin':'https://webgisyg.id',
     'Access-Control-Allow-Headers':'Authorization, Content-Type',
     'Access-Control-Allow-Methods':'GET, POST, OPTIONS','Cache-Control':'private, no-store'};
@@ -27,7 +27,15 @@ export async function publication(req,env,staff,admin) {
   if(internal&&req.method==='GET'&&['0','1'].includes(q.get('live')))return send(await source(env,Number(q.get('live'))));
   if(!internal) return send({items:newest(rows).map(visible)});
   const director=await admin(token,env);
-  if(req.method==='GET') return send({rows,director});
+  const register=rows.find(r=>r.title==='Monitoring KUPS Gold');
+  const manager=!!register && !director && await reviewer(token,env);
+  if(req.method==='GET'&&q.has('goldFile')){
+    const hash=q.get('goldFile');
+    if(!hash || !register?.gold?.some(x=>x.file===hash))return send({},404);
+    const file=await bucket.get('internal/dayun/gold/'+hash);
+    return file?new Response(file.body,{headers:{...headers,'Content-Type':'application/octet-stream','Content-Disposition':'attachment','X-Content-Type-Options':'nosniff'}}):send({},404);
+  }
+  if(req.method==='GET') return send({rows,director,manager});
   if(Number(req.headers.get('Content-Length'))>14000000) return send({},413);
   const input=await req.json().catch(()=>null);
   if(!input || typeof input!=='object') return send({},400);
@@ -42,7 +50,33 @@ export async function publication(req,env,staff,admin) {
     Number.isFinite(Date.parse(s)) && new Date(s).toISOString().startsWith(s) &&
     s<=new Date(Date.now()+25200000).toISOString().slice(0,10);
   if(['approve','publish','withdraw'].includes(action) && !director) return send({},403);
-  if(['create','edit'].includes(action) && row.state==='draft'){
+  if(row===register && register){
+    if(action!=='gold'||row.state!=='draft')return send({},403);
+    const {point,state,due}=input;
+    const note=clean(input.note,1500),ref=clean(input.ref,600),gps=clean(input.gps,120);
+    const log=row.gold??=[];
+    const prev=log.find(x=>x.point===point);
+    if(!Number.isInteger(point)||point<1||point>15||!note||
+       !['work','review','return','done'].includes(state)||
+       typeof due!=='string'||(due&&(!/^\d{4}-\d\d-\d\d$/.test(due)||!Number.isFinite(Date.parse(due))||!new Date(due).toISOString().startsWith(due))))return send({},400);
+    if(['return','done'].includes(state)&&(!(director||manager)||prev?.state!=='review'))return send({},403);
+    if(prev?.state==='done'&&!(director||manager))return send({},403);
+    let file=prev?.file||'',name=prev?.name||'';
+    if(input.upload){
+      if(typeof input.upload!=='string'||input.upload.length>5600000)return send({},413);
+      let bytes;
+      try{bytes=Uint8Array.from(atob(input.upload),c=>c.charCodeAt(0))}catch{return send({},400)}
+      name=clean(input.name,120);
+      if(!/^[\w .()-]+\.(pdf|png|jpe?g)$/i.test(name)||!bytes.length)return send({},400);
+      file=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+      await bucket.put('internal/dayun/gold/'+file,bytes,{onlyIf:{etagDoesNotMatch:'*'}});
+    }
+    if(state==='review'&&!ref&&!file)return send({},400);
+    const entry={point,state,note,ref,due,gps,file,name};
+    if(prev&&Object.keys(entry).every(k=>prev[k]===entry[k]))return send({rows,director,manager});
+    log.unshift({...entry,at:now,role:director?'Direktur':manager?'Manajer Program':'Staf'});
+  } else if(clean(input.title,160)==='Monitoring KUPS Gold')return send({},409);
+  else if(['create','edit'].includes(action) && row.state==='draft'){
     const title=clean(input.title,160),body=clean(input.body,10000),notes=clean(input.notes,10000);
     if(!title || !body || !day(input.date) || (input.notes!=null && (typeof input.notes!=='string' || input.notes.trim().length>10000))) return send({},400);
     try{await attach(row,input,bucket,env)}catch{return send({},422)}
@@ -64,7 +98,7 @@ export async function publication(req,env,staff,admin) {
   row.history.push({action,at:now,version:row.version,role:director?'Direktur':'Staf',
     ...(action==='approve'?{approval:row.approval}:{})});
   const result=await bucket.put(key,JSON.stringify(rows),{onlyIf:obj?{etagMatches:obj.etag}:{etagDoesNotMatch:'*'}});
-  return result ? send({rows,director}) : send({},409);
+  return result ? send({rows,director,manager}) : send({},409);
 }
 const root='internal/dayun/release/';
 const livePaths=['/dayun/live-work-counts.json','/dayun/new-planting.geojson'];
