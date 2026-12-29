@@ -6,6 +6,7 @@ var SNAPSHOT="https://webgis-api.yayasangambut.org/snapshots/current/objects.jso
 var params=new URLSearchParams(location.search);
 var key=String(params.get("key")||"").trim().toLowerCase();
 var source=String(params.get("source")||"intervention").trim().toLowerCase();
+var districts;var keys=Array.from(new Set(params.getAll("desa"))),multi=keys.length>1;
 var map,localInset,riauInset,villageFeature,villageBounds,snapshotData,baseLayer;
 if(!window.L){el("map-loading").textContent="Pustaka peta belum termuat. Klik Coba lagi.";status("Peta belum siap");el("retry-layout").hidden=false;el("retry-layout").addEventListener("click",function(){location.reload()});return}
 var RIAU_FRAME=L.latLngBounds([[-1.25,99.85],[2.85,104.25]]);
@@ -24,6 +25,19 @@ var defs={
   monitoring_reports:{label:"Monitoring terverifikasi",color:"#f9a825",fill:"#f9a825",program:true,point:true,source:"Master Database Yayasan Gambut"}
 };
 var order=[...(staffSession?["concession"]:[]),"village","forest","social","peat","area_mangrove","apo","sekat_kanal","fdrs","nursery_mangrove","monitoring_reports"];
+if(staffSession){
+  for(const [id,label,file,color] of [
+    ["feg","Fungsi Ekosistem Gambut SK.130","FEG_SK130_RIAU","#794c26"],
+    ["pir","Prioritas restorasi per KHG","PIR_per_KHG_BRG","#823c87"],
+    ["rtrw","RTRW Riau 2018–2038","RTRW_RIAU_2018_2038","#385a91"],
+    ["sawit","Referensi perusahaan sawit","PERUSAHAAN_SAWIT_RIAU_REFERENSI","#55701a"],
+    ["kph","Wilayah KPH 2019","kph_2019_riau","#355f58"],
+    ["ppt","PPTPKH 2023","PPTPKH_RIAU_2023","#a52a2a"]
+  ]){
+    defs[id]={label,color,fill:color,url:"data/"+file+".geojson",source:label};
+    order.push(id);
+  }
+}
 function el(id){return document.getElementById(id)}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function norm(v){return String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim()}
@@ -32,7 +46,7 @@ function fkey(f){var p=f&&f.properties||{};return[p.WADMKD||p.Desa||p.NAMOBJ||p.
 function nameOf(f){var p=f&&f.properties||{};return p.Nama_Objek||p.title||p.WADMKD||p.Desa||p.NAMOBJ||""}
 function toast(t){var n=el("toast");n.textContent=t;n.classList.add("show");setTimeout(function(){n.classList.remove("show")},2200)}
 async function json(url){
-  var controller=new AbortController(),timeout=setTimeout(function(){controller.abort()},15000);
+  var controller=new AbortController(),timeout=setTimeout(function(){controller.abort()},60000);
   try{var r=await fetch(url,{cache:"no-store",signal:controller.signal});if(!r.ok)throw new Error("HTTP "+r.status);return await r.json()}
   finally{clearTimeout(timeout)}
 }
@@ -70,7 +84,7 @@ function grid(){
   for(i=0;i<5;i+=1){xs.push(b.getWest()+(b.getEast()-b.getWest())*i/4);ys.push(b.getNorth()-(b.getNorth()-b.getSouth())*(i+.5)/5)}
   var xh=xs.map(function(x){return"<span>"+dms(x,false)+"</span>"}).join(""),yh=ys.map(function(y,index){return'<span style="top:'+(10+index*20)+'%">'+dms(y,true)+"</span>"}).join("");
   el("coord-top").innerHTML=xh;el("coord-bottom").innerHTML=xh;el("coord-left").innerHTML=yh;el("coord-right").innerHTML=yh;
-  var center=map.getCenter(),meters=156543.03392*Math.cos(center.lat*Math.PI/180)/Math.pow(2,map.getZoom()),scale=Math.round(meters*96/0.0254);
+  var center=map.getCenter(),meters=156543.03392*Math.cos(center.lat*Math.PI/180)/Math.pow(2,map.getZoom()),scale=Math.round(meters*el("map-sheet").offsetWidth/(el("paper-size").value==="a3"?.420:.297));
   el("scale-label").textContent="± 1 : "+scale.toLocaleString("id-ID");
 }
 function coordsBBox(coords,box){
@@ -83,6 +97,7 @@ function intersects(f,b){
   return x[2]>=b.getWest()&&x[0]<=b.getEast()&&x[3]>=b.getSouth()&&x[1]<=b.getNorth();
 }
 function styleFor(id,f){
+  if(multi&&id==="village")return {color:"#00655c",weight:2,fillColor:"#31b99e",fillOpacity:.49};
   var d=defs[id],p=f&&f.properties||{},color=d.color,fill=d.fill;
   return{color:color,weight:id==="village"?4:1.4,opacity:1,fillColor:fill,fillOpacity:id==="village"?.04:(id==="concession"?.10:.32),dashArray:id==="village"?"8 4":null};
 }
@@ -106,21 +121,24 @@ function legend(){
   });
   el("layout-legend").innerHTML=rows.map(function(r){var symbolClass=r[3]?" point":r[4]?" line":"";return'<div class="legend-row"><i class="legend-symbol'+symbolClass+'" style="--stroke:'+r[1]+';--fill:'+r[2]+'"></i><span>'+esc(r[0])+'</span></div>'}).join("");
   sourceEntries();
+  window.YGLayoutStats(active,defs,villageFeature);
 }
 async function addLayer(id){
-  if(active[id])return;var d=defs[id],data;
+  if(active[id]||document.querySelector('[data-layer="'+id+'"]').classList.contains("is-loading"))return;var d=defs[id],data;
   setToggleLoading(id,true);
   try{
     if(id==="village")data=villageFeature;
     else if(d.program)data={type:"FeatureCollection",features:(snapshotData.features||[]).filter(function(f){return lid(f)===id&&intersects(f,villageBounds.pad(.35))})};
     else{
-      data=await json(d.url);
-      if(Array.isArray(d.supplements)&&d.supplements.length){
+      data=collection(await json(d.url));
+      if(!data.features.length)throw Error("Layer kosong atau akses tidak tersedia");
+      if(!staffSession&&Array.isArray(d.supplements)&&d.supplements.length){
         var additions=await Promise.all(d.supplements.map(function(url){return json(url).catch(function(){return{features:[]}})}));
         additions.forEach(function(collection){data.features=(data.features||[]).concat(collection.features||[])});
       }
       data={type:"FeatureCollection",features:(data.features||[]).filter(function(f){return intersects(f,villageBounds.pad(.25))})};
     }
+    if(!document.querySelector('[data-layer="'+id+'"] input').checked)return;
     var layer=geoLayer(id,data).addTo(map);active[id]=layer;if(id==="village")layer.bringToFront();legend();status(d.label+" aktif");
   }catch(e){console.error(e);toast("Layer "+d.label+" gagal dimuat");var box=document.querySelector('[data-layer="'+id+'"] input');if(box)box.checked=false}
   finally{setToggleLoading(id,false)}
@@ -141,10 +159,10 @@ function fitRiauInset(){
 }
 function initInsets(){
   localInset=L.map("inset-local",{zoomControl:false,attributionControl:false,dragging:false,scrollWheelZoom:false,doubleClickZoom:false});
-  tile("road").addTo(localInset);var vl=geoLayer("village",villageFeature).addTo(localInset);vl.eachLayer(function(layer){if(layer.unbindTooltip){layer.unbindTooltip()}});localInset.fitBounds(vl.getBounds().pad(.6));
+  if(!multi)tile("road").addTo(localInset);var vl=geoLayer("village",villageFeature).addTo(localInset);vl.eachLayer(function(layer){if(layer.unbindTooltip){layer.unbindTooltip()}});localInset.fitBounds(vl.getBounds().pad(.6));
   riauInset=L.map("inset-riau",{zoomControl:false,attributionControl:false,dragging:false,scrollWheelZoom:false,doubleClickZoom:false});
-  tile("road").addTo(riauInset);
-  var c=villageBounds.getCenter(),p=villageFeature.properties||{},villageName=p.WADMKD||p.Desa||p.NAMOBJ||key.split("|")[0]||"Lokasi desa";
+  if(!multi)tile("road").addTo(riauInset);
+  var c=villageBounds.getCenter(),p=villageFeature.properties||{},villageName=multi?keys.length+" desa":p.WADMKD||p.Desa||p.NAMOBJ||key.split("|")[0]||"Lokasi desa";
   L.rectangle(villageBounds,{color:"#d32f2f",weight:2,fillOpacity:.12}).addTo(riauInset);
   L.circleMarker(c,{radius:5,color:"#ffffff",weight:2,fillColor:"#d32f2f",fillOpacity:1})
     .addTo(riauInset)
@@ -154,11 +172,22 @@ function initInsets(){
 function titleSetup(){
   var p=villageFeature.properties||{},parts=key.split("|"),v=p.WADMKD||p.Desa||parts[0],k=p.WADMKC||p.Kecamatan||parts[1],kab=p.WADMKK||p.Kabupaten||parts[2];
   el("map-title-input").value="Peta Desa "+v;el("map-subtitle-input").value=["Desa "+v,"Kecamatan "+k,"Kabupaten "+kab,"Provinsi Riau"].filter(Boolean).join("\n");
+  if(multi){
+    var counties=new Set(villageFeature.features.map(f=>f.properties.WADMKK));
+    el("map-title-input").value="Peta Administrasi "+keys.length+" Desa";
+    el("map-subtitle-input").value=Array.from(counties).join(", ")+"\nProvinsi Riau";
+    el("fit-village").textContent="Fokus wilayah";
+    el("inset-local").previousElementSibling.textContent="Sebaran desa";
+  }
   function sync(){el("sheet-title").textContent=el("map-title-input").value||"Peta Desa";el("sheet-subtitle").innerHTML=esc(el("map-subtitle-input").value).replace(/\n/g,"<br>")}
   el("map-title-input").addEventListener("input",sync);el("map-subtitle-input").addEventListener("input",sync);sync();document.title="Layout Peta "+v+" | Yayasan Gambut";
 }
 function initMap(){
-  map=L.map("print-map",{zoomControl:true,preferCanvas:true}).setView([1.2,102],9);setBasemap("road");L.control.scale({imperial:false,maxWidth:160,position:"bottomleft"}).addTo(map);
+  map=L.map("print-map",{zoomControl:true,preferCanvas:true,zoomSnap:multi?.1:1}).setView([1.2,102],9);if(multi){
+    el("basemap-select").value="clean";
+    defs.village.source+=" · Batas Kabupaten Riau";
+
+  }else setBasemap("road");L.control.scale({imperial:false,maxWidth:160,position:"bottomleft"}).addTo(map);
   var village=geoLayer("village",villageFeature).addTo(map);active.village=village;villageBounds=village.getBounds();map.fitBounds(villageBounds.pad(.08));map.on("moveend zoomend",grid);
   controls();legend();titleSetup();initInsets();grid();el("map-loading").hidden=true;setReady(true);status("Layout siap"+dataNotice);setTimeout(function(){map.invalidateSize();localInset.invalidateSize();fitRiauInset();map.fitBounds(villageBounds.pad(.08));grid()},100);
 }
@@ -175,10 +204,21 @@ function saveBlob(blob,filename){
   var url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},60000);
 }
 async function capture(){
+  if(multi){
+    const dots=[],frame=map.getContainer().getBoundingClientRect();
+    map.eachLayer(l=>{if(l instanceof L.CircleMarker){const p=map.latLngToContainerPoint(l.getLatLng()),x=frame.left+p.x,y=frame.top+p.y;dots.push({left:x-7,right:x+7,top:y-7,bottom:y+7})}});
+    for(const n of document.querySelectorAll("#print-map .ml-label")){
+      n.style.marginTop="";const box=n.getBoundingClientRect();
+      if(dots.some(r=>r.left<box.right&&r.right>box.left&&r.top<box.bottom&&r.bottom>box.top))n.style.marginTop="-24px";
+    }
+  }
+  grid();
   status("Menyiapkan gambar resolusi tinggi…");map.invalidateSize();localInset.invalidateSize();fitRiauInset();await new Promise(function(r){setTimeout(r,100)});await waitForTiles();
-  return html2canvas(el("map-sheet"),{scale:2,useCORS:true,allowTaint:false,backgroundColor:"#ffffff",logging:false});
+  return html2canvas(el("map-sheet"),{ignoreElements:n=>n.classList.contains("leaflet-control-zoom"),scale:2,useCORS:true,allowTaint:false,backgroundColor:"#ffffff",logging:false});
 }
 async function download(kind){
+  if(document.querySelector(".is-loading")){toast("Tunggu layer selesai dimuat");return}
+  if([".legend-block",".source-block"].some(q=>{const n=document.querySelector(q);return n&&n.scrollHeight>n.clientHeight+2})){toast("Kurangi layer atau ringkas nama untuk ekspor");return}
   if(!ready){toast("Tunggu sampai peta siap sebelum mengunduh");return}
   var buttons=[el("export-png"),el("export-pdf")];buttons.forEach(function(b){b.disabled=true});
   try{
@@ -195,7 +235,7 @@ async function download(kind){
 function customFile(file){
   if(!file)return;var reader=new FileReader();reader.onload=function(){
     try{var data=JSON.parse(reader.result),id="custom_"+(++customCount),name=el("custom-layer-name").value.trim()||file.name.replace(/\.[^.]+$/,""),colors=["#7b1fa2","#1565c0","#c62828","#2e7d32"],color=colors[(customCount-1)%colors.length];
-      defs[id]={label:name,color:color,fill:color,source:"GeoJSON pengguna: "+file.name};var layer=geoLayer(id,data).addTo(map);active[id]=layer;legend();if(layer.getBounds&&layer.getBounds().isValid())map.fitBounds(layer.getBounds().pad(.08));toast("Layer "+name+" ditambahkan");
+      defs[id]={label:name+(data.features?" ("+data.features.length+")":""),point:(data.features||[data]).every(f=>f.geometry?.type==="Point"),color:color,fill:color,source:"GeoJSON pengguna: "+file.name};var layer=geoLayer(id,data).addTo(map);active[id]=layer;legend();if(!multi&&layer.getBounds&&layer.getBounds().isValid())map.fitBounds(layer.getBounds().pad(.08));toast("Layer "+name+" ditambahkan");
     }catch(e){toast("File GeoJSON tidak valid")}
   };reader.readAsText(file);
 }
@@ -203,12 +243,18 @@ async function init(){
   if(loading||ready)return;loading=true;setReady(false);dataNotice="";programAvailable=true;
   el("retry-layout").hidden=true;el("map-loading").hidden=false;el("map-loading").textContent="Memuat batas desa…";status("Memuat data desa…");
   try{
-    if(!key)throw new Error("Kunci desa tidak tersedia. Buka layout dari profil desa.");
+    if(!key&&!keys.length)throw new Error("Kunci desa tidak tersedia. Buka layout dari profil desa.");
     try{snapshotData=await loadSnapshot()}
     catch(error){snapshotData={type:"FeatureCollection",features:[]};programAvailable=false;dataNotice=" · data kegiatan belum tersedia";}
-    if(source==="administrative"){
+    if(source==="administrative"||keys.length){
       var boundaries=collection(await json("data/batas_administrasi_desa_riau.geojson?v=20260822-admin-layout1"));
-      villageFeature=findVillage(boundaries.features);
+      if(keys.length){
+        var selected=boundaries.features.filter(f=>keys.includes(fkey(f)) && !/saling klaim/i.test(f.properties.REMARK||""));
+        if(selected.length!==keys.length||new Set(selected.map(fkey)).size!==keys.length)throw Error("Batas desa tidak unik atau belum tersedia");
+        villageFeature=multi?{type:"FeatureCollection",features:selected}:selected[0];
+        key=keys[0];
+      }else villageFeature=findVillage(boundaries.features);
+      defs.village.source="Batas Administrasi Desa Riau · WebGIS YG";
     }else{
       villageFeature=findVillage(snapshotData.features.filter(function(f){return lid(f)==="desa_intervensi"}));
       if(!villageFeature){
@@ -216,9 +262,12 @@ async function init(){
         villageFeature=findVillage(fallback.features);
       }
     }
-    if(!villageFeature||!villageFeature.geometry||!["Polygon","MultiPolygon"].includes(villageFeature.geometry.type))throw new Error("Batas desa yang dipilih tidak ditemukan");
+    if(!villageFeature||!(multi?villageFeature.features:[villageFeature]).every(f=>f.geometry&&["Polygon","MultiPolygon"].includes(f.geometry.type)))throw new Error("Batas desa yang dipilih tidak ditemukan");
     var bounds=L.geoJSON(villageFeature).getBounds();if(!bounds.isValid())throw new Error("Geometri batas desa tidak valid");
+    if(multi)Object.assign(defs.village,{label:"Desa sasaran",color:"#00655c",fill:"#99d9cb"});
+    if(multi)districts=collection(await json("data/batas-kabupaten-riau.geojson"));
     initMap();
+    if(multi)[map,localInset,riauInset].forEach(m=>L.geoJSON(districts,{pane:"tilePane",interactive:false,style:{weight:1,color:"#a0b8b4",fillColor:"#f7f7ed",fillOpacity:1}}).addTo(m).bringToBack());
   }catch(e){
     console.error(e);setReady(false);
     [map,localInset,riauInset].forEach(function(value){if(value)value.remove()});map=localInset=riauInset=null;active={};
@@ -233,6 +282,40 @@ el("export-png").addEventListener("click",function(){download("png")});
 el("export-pdf").addEventListener("click",function(){download("pdf")});
 el("custom-geojson").addEventListener("change",function(){customFile(this.files&&this.files[0]);this.value=""});
 el("created-date").textContent=new Date().toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"});
-init();
+var scope=el("scope"),chosen=new Set(keys.length?keys:key?[key]:[]);
+scope.ontoggle=async function(){
+  if(!scope.open||scope.dataset.loaded)return;
+  try{
+    const rows=collection(await json("data/batas_administrasi_desa_riau.geojson")).features
+      .filter(f=>f.geometry&&!/saling klaim/i.test(f.properties.REMARK||"")).map(fkey).sort();
+    function refresh(){
+      el("apply-area").disabled=!chosen.size;
+      el("apply-area").textContent="Terapkan "+chosen.size+" desa";
+    }
+    function render(){
+      let list=el("choices");list.replaceChildren();
+      let filter=norm(el("search-area").value);
+      for(let id of rows.filter(id=>norm(id).includes(filter)).sort((a,b)=>Number(norm(b).startsWith(filter))-Number(norm(a).startsWith(filter))).slice(0,100)){
+        let label=document.createElement("label"),box=document.createElement("input");
+        box.type="checkbox";box.checked=chosen.has(id);
+        box.onchange=()=>{if(box.checked)chosen.add(id);else chosen.delete(id);refresh()};
+        label.append(box,id.split("|").join(" · "));list.append(label);
+      }
+      refresh();
+    }
+    el("area-note").textContent="100 hasil pertama. Penerapan memuat ulang layout dan menghapus suntingan sementara.";
+    el("search-area").oninput=render;
+    el("clear-area").onclick=()=>{chosen.clear();render()};
+    el("apply-area").onclick=()=>{
+      const url=new URL(location.href);url.search="";
+      url.searchParams.set("source","administrative");
+      chosen.forEach(id=>url.searchParams.append("desa",id));location.assign(url);
+    };
+    render();scope.dataset.loaded="yes";
+  }catch(e){el("area-note").textContent="Batas belum tersedia. Tutup dan buka kembali."}
+};
+el("paper-size").addEventListener("change",()=>{if(ready)grid()});
+if(!key&&!keys.length){scope.open=true;status("Pilih desa untuk memulai")}else init();
 })();
+
 
