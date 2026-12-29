@@ -27,6 +27,7 @@ function context(id,pre,post,session=director,authorized=undefined) {
  const ctx={window:{location:{search:'?session='+id,pathname:'/prepost-live-session.html'},YG_AUTH:{readStoredSession:()=>session}},document,URLSearchParams,AbortSignal,
  fetch:async (url,options)=>{calls.push([url,options.method]);return {ok:true,json:async()=>report}}};
  vm.createContext(ctx);
+ vm.runInContext(fs.readFileSync(path.join(__dirname,'../js/live-d1.js'),'utf8'),ctx);
  vm.runInContext(js.replace('  init();','  globalThis.testApi={init,archivedScoreRow};'),ctx);
  return {nodes,calls,report,api:ctx.testApi};
 }
@@ -46,6 +47,11 @@ function context(id,pre,post,session=director,authorized=undefined) {
   }
   for(const deny of [{session:{token:'fixture-token',email:'staff@example.test',username:'staff'}},{session:director,authorized:false}]){
    const d=context(id,pre,post,deny.session,deny.authorized);await d.api.init();
+   if(deny.authorized===false){
+    assert.equal(d.nodes.get('live-title').textContent,'Gagal memuat live session');
+    assert.ok(!d.nodes.has('live-post-participants'));
+    continue;
+   }
    for(const [phase,max] of [['pre',pre],['post',post]])if(max){
     const html=d.nodes.get('live-'+phase+'-participants').innerHTML;
     assert.equal((html.match(/data-label="Nilai">-<\/td>/g)||[]).length,5);

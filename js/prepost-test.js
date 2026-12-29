@@ -1,7 +1,7 @@
 (function(){
   'use strict';
 
-  var API = 'https://script.google.com/macros/s/AKfycbxUe4QyBvSiL9UJsL-nsJ5XrohDabwqhYYR9q5CTgLYiW1ZCfVy429iMlpU-lCDUSvvRg/exec';
+  const d1 = window.YGLiveD1;
   var params = new URLSearchParams(window.location.search);
   var sessionId = params.get('session') || '';
   var phase = (params.get('phase') || 'pre').toLowerCase();
@@ -9,9 +9,22 @@
   var answers = {};
 
   var qaUrl = sessionId === 'QA-D1-281226-B' ? 'https://yg-prepost-qa.yg-webgis-public-data-worker.workers.dev/qa/live' : '';
-  var isProdD1=/^D1P-[a-f0-9-]{36}$/.test(sessionId);
-  var trainingQA=/^(?:QA3|D1P)-[a-f0-9-]{36}$/.test(sessionId);
-  if(trainingQA) qaUrl=(isProdD1?'https://yg-prepost-prod.yg-webgis-public-data-worker.workers.dev/v1/training':'https://yg-prepost-qa.yg-webgis-public-data-worker.workers.dev/qa/training')+'?id='+sessionId+'';
+  var isProdD1 = d1.isNative(sessionId);
+  var trainingQA = isProdD1 || d1.isSimulation(sessionId);
+  if (trainingQA) qaUrl = (isProdD1 ? d1.production : d1.simulation) + '?id=' + sessionId;
+  function unavailable(closed) {
+    document.getElementById('session-title').textContent = closed ? 'Sesi sudah ditutup' : 'Sesi tidak ditemukan';
+    document.getElementById('session-meta').textContent = closed ?
+      'Penerimaan jawaban telah berakhir.' : 'Periksa tautan tes dengan fasilitator.';
+    document.getElementById('submit-test').disabled = true;
+    document.getElementById('retry-questions').hidden = true;
+    document.getElementById('question-jump').hidden = true;
+    document.querySelectorAll('.test-card').forEach(card => card.remove());
+  }
+  if (!qaUrl || !['pre','post'].includes(phase)) {
+    unavailable(d1.isHistory(sessionId));
+    return;
+  }
   async function qaRequest(body){
     if(trainingQA){
       if(!['pre','post'].includes(phase))throw Error('Tahap tidak valid');
@@ -41,26 +54,6 @@
   }
   function text(v){ return v === null || v === undefined ? '' : String(v).trim(); }
   function esc(v){ return text(v).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
-
-  function jsonp(url,prefix){
-    return new Promise(function(resolve,reject){
-      var callbackName = (prefix || 'ygPrepost_') + Date.now() + Math.floor(Math.random() * 1000);
-      var script = document.createElement('script');
-      var timer = setTimeout(function(){ cleanup(); reject(new Error('Timeout')); },30000);
-
-      function cleanup(){
-        clearTimeout(timer);
-        try{ delete window[callbackName]; }catch(e){ window[callbackName] = undefined; }
-        if(script.parentNode) script.parentNode.removeChild(script);
-      }
-
-      window[callbackName] = function(data){ cleanup(); resolve(data); };
-      script.onerror = function(){ cleanup(); reject(new Error('Gagal memuat data')); };
-      script.src = url + (url.indexOf('?') === -1 ? '?' : '&') + 'callback=' + callbackName + '&t=' + Date.now();
-      script.async = true;
-      document.head.appendChild(script);
-    });
-  }
 
   function renderMeta(){
     var titleNode = document.getElementById('session-title');
@@ -137,28 +130,10 @@
     }
     if(qaUrl){
       sessionDetail=await qaRequest();
+      if(d1.closed(sessionDetail.session)){ unavailable(true); return; }
       if(trainingQA){var mail=document.getElementById('participant-email');mail.required=true;mail.placeholder='Wajib · gunakan email yang sama di kedua tes';mail.insertAdjacentHTML('beforebegin','<p>Email wajib diisi untuk memasangkan nilai. Identitas dan jawaban tersimpan di D1 dan dapat dilihat staf YG.'+(isProdD1?'':' Gunakan data rekaan selama uji coba.')+'</p>');}
       renderMeta();renderQuestions();return;
     }
-    var live = jsonp(
-      API + '?page=prepost-questionnaire&sessionId=' + encodeURIComponent(sessionId),
-      'ygPrepostSession_'
-    );
-    var embedded = document.getElementById('published-questionnaire');
-    if(embedded && embedded.dataset.session === sessionId && (phase === 'pre' || phase === 'post')){
-      var published = JSON.parse(embedded.textContent);
-      var timer;
-      try {
-        sessionDetail = await Promise.race([
-          live.catch(function(){ return published; }),
-          new Promise(function(resolve){ timer = setTimeout(function(){ resolve(published); }, 2000); })
-        ]);
-      } finally { clearTimeout(timer); }
-    }else{
-      sessionDetail = await live;
-    }
-    renderMeta();
-    renderQuestions();
   }
 
   async function submitAnswers(){
@@ -228,17 +203,6 @@
         status.textContent=saved.duplicate?'Respons uji sudah ada.':'Respons diterima. Hanya jawaban pertama per email untuk tahap ini yang disimpan.';
         return;
       }
-      var body = new URLSearchParams();
-      body.set('action','prepost-submit-response');
-      body.set('payload',JSON.stringify(payload));
-      await fetch(API,{
-        method:'POST',
-        mode:'no-cors',
-        headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},
-        body:body.toString()
-      });
-      status.textContent = 'Jawaban terkirim. Terima kasih atas partisipasi Anda.';
-      button.disabled = true;
     }catch(error){
       if(error.closed){button.disabled=true;status.textContent='Sesi sudah ditutup. Jawaban ini tidak disimpan.';return;}
       button.disabled = false;
@@ -268,7 +232,7 @@
         await loadSession();
         return;
       }catch(error){
-        if(error.closed){document.getElementById('session-title').textContent='Sesi sudah ditutup';document.getElementById('session-meta').textContent='Hubungi fasilitator jika perlu dibuka kembali.';document.getElementById('submit-test').disabled=true;document.getElementById('question-list').textContent='Penerimaan jawaban telah berakhir.';return;}
+        if(error.closed){ unavailable(true); return; }
         document.getElementById('session-meta').textContent = 'Koneksi lambat. Sedang mencoba memuat soal kembali…';
       }
     }

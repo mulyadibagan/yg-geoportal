@@ -6,6 +6,25 @@
   <title>Live Session Pre/Post Test | YG GeoPortal</title>
   <link rel="stylesheet" href="css/prepost-live-session.css?v=20261130-demografi">
   <link rel="stylesheet" href="css/navigation-v2.css?v=20260807-mobile-submenu-links1">
+  <style>
+    .live-shell [hidden]{display:none!important}
+    .live-shell{overflow-wrap:anywhere}
+    #progress-summary{border-top:1px solid #d3e4dd;margin-top:16px}
+    #progress-summary p,#gain-basis{color:#46655c;line-height:1.5}
+    #progress-summary h3{margin-bottom:6px}
+    #progress-note{margin-top:0;font-size:14px}
+    #progress-down{color:#975028}
+    #progress-same{color:#465b59}
+    @media print{
+      body{background:white}
+      .live-shell{padding:0}
+      .live-shell button,.live-shell a,.live-shell dialog,.live-shell select,.live-shell label,
+      #live-links,.live-shell .no-print,
+      .yg-staff-session,#native-tools{display:none!important}
+      .live-shell .live-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+      .live-card,.live-stats article,.live-breakdowns article{break-inside:avoid}
+    }
+  </style>
 </head>
 <body>
   <main class="live-shell">
@@ -22,32 +41,34 @@
 
     <section class="live-card">
       <h2>Ringkasan Evaluasi</h2>
-      <div class="session-target"><span>Target peserta <strong id="target-value">…</strong></span> <button type="button" id="edit-target" hidden>Edit target</button></div>
-      <dialog id="target-dialog" aria-labelledby="target-heading"><form id="target-form">
-        <h2 id="target-heading">Edit target peserta</h2><label>Jumlah peserta <input id="target-input" type="number" min="0" step="1" required></label>
-        <p id="target-status" role="status"></p><div><button id="target-cancel" type="button">Batal</button> <button id="target-save" type="submit">Simpan target</button></div>
-      </form></dialog>
+      <div class="session-target"><span>Target peserta <strong id="target-value">…</strong></span></div>
       <div class="live-stats">
-        <article><span>Pre responden</span><strong id="live-pre">0</strong></article>
-        <article><span>Post responden</span><strong id="live-post">0</strong></article>
+        <article><span>Respons pre-test</span><strong id="live-pre">0</strong></article>
+        <article><span>Respons post-test</span><strong id="live-post">0</strong></article>
         <article><span>Rata-rata pre</span><strong id="live-pre-pct">0%</strong></article>
         <article><span>Rata-rata post</span><strong id="live-post-pct">0%</strong></article>
-        <article><span>Perubahan rata-rata (poin)</span><strong id="live-gain-pct">—</strong><small id="gain-basis"></small></article>
+        <article><span>Perubahan berpasangan (poin persentase)</span><strong id="live-gain-pct">—</strong><small id="gain-basis"></small></article>
         <article><span>Cakupan target pre-test</span><strong id="live-completion">—</strong><small id="post-coverage"></small></article>
+      </div>
+      <section id="progress-summary" hidden>
+        <h3>Perubahan nilai peserta</h3>
+        <p id="progress-note"></p>
+        <div id="progress-counts" class="live-stats" hidden>
+          <article><span>Meningkat</span><strong id="progress-up"></strong></article>
+          <article><span>Tetap</span><strong id="progress-same"></strong></article>
+          <article><span>Menurun</span><strong id="progress-down"></strong></article>
+        </div>
+      </section>
+      <div id="report-actions" class="live-participant-toggle" hidden>
+        <button type="button" id="report-summary">Unduh ringkasan CSV</button>
+        <button type="button" id="report-print">Cetak / Simpan PDF</button>
       </div>
       <div id="live-links" class="live-links"></div>
       <p id="live-generated" class="live-generated">-</p>
     </section>
 
-    <section class="live-card">
+    <section class="live-card no-print">
       <h2>Daftar pengisi tes</h2>
-      <p id="response-action-status" role="status" aria-live="polite"></p>
-      <dialog id="response-confirm" aria-labelledby="response-confirm-heading">
-        <h2 id="response-confirm-heading">Hapus respons ini?</h2>
-        <p id="response-identity"></p><p id="response-context"></p>
-        <p>Jawaban dan nilai untuk pengisian ini akan dihapus dari hasil pelatihan.</p>
-        <form method="dialog"><button value="cancel" autofocus>Batal</button><button value="delete">Ya, hapus respons</button></form>
-      </dialog>
       <details class="participant-group"><summary>Pengisi pre-test<span id="live-pre-count"></span></summary>
         <div id="live-pre-participants" class="live-table-wrap" aria-live="polite">Buka panel untuk memuat daftar pengisi.</div>
       </details>
@@ -75,7 +96,7 @@
       </div>
     </section>
 
-    <section class="live-card">
+    <section class="live-card no-print">
       <h2>Bank Soal Pre-test dan Post-test</h2>
       <div class="live-question-columns">
         <section><h3 id="live-pre-title">Pre-test</h3><div id="live-pre-questions" class="question-list"></div></section>
@@ -88,6 +109,7 @@
   </main>
 
   <script src="js/auth.js?v=20260915-logout3"></script>
-  <script src="js/prepost-live-session.js?v=archived-scores-20261229"></script>
+  <script src="js/live-d1.js?v=d1-reports-20261229a"></script>
+  <script src="js/prepost-live-session.js?v=d1-reports-20261229a"></script>
 </body>
 </html>
