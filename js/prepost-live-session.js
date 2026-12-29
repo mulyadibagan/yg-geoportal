@@ -299,14 +299,15 @@
     });
   }
 
-  function dayunScoreRow(row) {
+  function archivedScoreRow(row, maxQuestions) {
     function validNumber(value, max) {
       return (typeof value === 'number' ||
         (typeof value === 'string' && /^\d+(\.\d+)?$/.test(value.trim()))) &&
         Number.isFinite(Number(value)) && Number(value) >= 0 && Number(value) <= max;
     }
-    const hasScore = (row.hasScore === undefined || row.hasScore === true) &&
-      validNumber(row.totalScore, 15) && Number.isInteger(Number(row.totalScore)) &&
+    const hasScore = Number.isInteger(maxQuestions) && maxQuestions > 0 &&
+      (row.hasScore === undefined || row.hasScore === true) &&
+      validNumber(row.totalScore, maxQuestions) && Number.isInteger(Number(row.totalScore)) &&
       validNumber(row.scorePercent, 100);
     return Object.assign({}, row, {hasScore});
   }
@@ -522,8 +523,9 @@
           const directorView = staffSession &&
         text(staffSession.email).toLowerCase() === 'mulyadi@yayasangambut.org' &&
         (staffSession.username === 'mulyadi' || staffSession.scope === 'webgis-staff');
-          const displayRows = dayCopy && archivedD1 && directorView && qa.authorized !== false
-            ? qa.rows[p].map(dayunScoreRow) : qa.rows[p];
+          const phaseQuestionCount = archivedD1 ? qa.questions.filter(q=>text(q.phase).toLowerCase()===p).length : 0;
+          const displayRows = archivedD1 && directorView && qa.authorized !== false
+            ? qa.rows[p].map(row=>archivedScoreRow(row,phaseQuestionCount)) : qa.rows[p];
           document.getElementById('live-'+p+'-participants').innerHTML=responseTableMarkup(displayRows,p,false);
           document.getElementById('live-'+p+'-count').textContent=qa.rows[p].length;
         });
