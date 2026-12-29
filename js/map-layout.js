@@ -216,22 +216,82 @@ async function capture(){
   status("Menyiapkan gambar resolusi tinggi…");map.invalidateSize();localInset.invalidateSize();fitRiauInset();await new Promise(function(r){setTimeout(r,100)});await waitForTiles();
   return html2canvas(el("map-sheet"),{ignoreElements:n=>n.classList.contains("leaflet-control-zoom"),scale:2,useCORS:true,allowTaint:false,backgroundColor:"#ffffff",logging:false});
 }
+var plate=null;
+async function authorizeReport(){
+  const session=window.YG_STAFF_DATA.session();
+  if(!session||session.token!==staffSession.token)throw Error("Silakan login kembali.");
+  const response=await window.fetch("https://webgis-api.yayasangambut.org/api/staff/fire-monthly-index",{
+    headers:{Authorization:"Bearer "+session.token},cache:"no-store",signal:AbortSignal.timeout(12000)
+  });
+  if(!response.ok||!response.headers.get("content-type")?.includes("json")||!(await response.json())||
+     window.YG_STAFF_DATA.session()?.token!==session.token)throw Error("Akses staf tidak tersedia.");
+}
+async function reportControl(){
+  await authorizeReport();
+  const panel=document.createElement('section'),sheet=el('map-sheet');
+  panel.innerHTML='<strong>Peta laporan YG · staf</strong><p>Poligon UTM 48N • cetak ukuran asli</p><button>Gawangan Dayun</button><label>Tema lokal atau GeoJSON<input type="file" accept=".json,.geojson"></label><small>GeoJSON WGS 84 dengan atribut kode dan kelas. Gunakan judul dan subjudul pada formulir. Data tetap di perangkat.</small><button hidden>Kembali ke peta desa</button>';
+  document.querySelector('.ml-controls').prepend(panel);
+  const [preset,back]=panel.querySelectorAll('button'),file=panel.querySelector('input');
+  const buttons=[el('export-png'),el('export-pdf')];
+  const oldStatus=()=>ready?'Peta siap':'Pilih desa untuk memulai';
+  function clear(){
+    plate?.remove();plate=null;sheet.classList.remove('staff-plate');
+    back.hidden=true;buttons.forEach(b=>b.disabled=!ready);
+    status(oldStatus());if(map)map.invalidateSize();
+  }
+  back.onclick=clear;
+  async function show(input){
+    if(loading)return toast('Tunggu pemuatan selesai');
+    clear();file.disabled=preset.disabled=true;
+    try{
+      await authorizeReport();
+      const config=input?JSON.parse(await input.text()):null;
+      let data;
+      if(config?.type==='FeatureCollection'){
+        const rows=config.features.map(f=>window.YGReport.polygon(f,String(f.properties.kode||''),f.properties.kelas));
+        if(!rows.length||rows.some(r=>!r.id||r.id.length>8))throw Error('Isi kode lokasi (1–8 karakter).');
+        data={rows,title:[el('map-title-input').value],location:el('map-subtitle-input').value.split('\n'),
+          sources:[input.name],theme:'Kelas lokasi',focus:rows[0].id,colors:['#91c4ad','#f1ba77','#91b7d2','#cc94ac'].slice(0,new Set(rows.map(r=>r.group)).size)};
+      }else{
+        data=await window.YGReport.dayun();
+        if(config){
+          if(Object.keys(config.classes).length!==new Set(data.rows.map(r=>r.id)).size)throw Error('Jumlah kode tidak sesuai.');
+          data.rows.forEach(r=>r.group=config.classes[r.id]);
+          for(const k of ['title','sources','colors','theme','focus'])data[k]=config[k];
+        }
+      }
+      const logo=document.querySelector('.ml-brand img');await logo.decode();
+      if(window.YG_STAFF_DATA.session()?.token!==staffSession.token)throw Error('Sesi berakhir');
+      plate=window.YGReport.render(data,logo);
+      sheet.classList.add('staff-plate');sheet.append(plate);back.hidden=false;
+      buttons.forEach(b=>b.disabled=false);status('Peta laporan • cetak PDF 100%');
+    }catch(e){toast(e.message);status('Peta laporan gagal dimuat')}
+    finally{file.disabled=preset.disabled=false}
+  }
+  preset.onclick=()=>show();file.onchange=()=>{if(file.files[0])show(file.files[0]);file.value=''};
+  setInterval(()=>{if(window.YG_STAFF_DATA.session()?.token!==staffSession.token){if(plate)clear();panel.remove()}},3000);
+}
+if(staffSession&&window.YGReport)reportControl().catch(()=>toast('Akses peta laporan belum terverifikasi.'));
 async function download(kind){
+  if(!plate){
   if(Object.values(active).some(l=>l.stats?.pending)||document.querySelector(".is-loading")){toast("Tunggu layer selesai dimuat");return}
   if([".legend-block",".source-block"].some(q=>{const n=document.querySelector(q);return n&&n.scrollHeight>n.clientHeight+2})){toast("Kurangi layer atau ringkas nama untuk ekspor");return}
   if(Object.values(active).some(l=>l.stats?.error||l.stats?.failed)){toast("Periksa hasil geometri sebelum ekspor");return}
   if(!ready){toast("Tunggu sampai peta siap sebelum mengunduh");return}
+  }
   var buttons=[el("export-png"),el("export-pdf")];buttons.forEach(function(b){b.disabled=true});
   try{
-    var canvas=await capture(),filename=(el("sheet-title").textContent||"layout-peta").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+    const selected=plate;
+    if(selected){await authorizeReport();if(plate!==selected)throw Error("Peta berubah")}
+    var canvas=selected||await capture(),filename=(selected?.dataset.title||el("sheet-title").textContent||"layout-peta").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
     if(kind==="png"){
       var blob=await new Promise(function(resolve,reject){canvas.toBlob(function(value){value?resolve(value):reject(new Error("PNG tidak dapat dibuat"))},"image/png")});
       saveBlob(blob,filename+".png");
     }
-    else{var size=el("paper-size").value,pdf=new window.jspdf.jsPDF({orientation:"landscape",unit:"mm",format:size}),w=pdf.internal.pageSize.getWidth(),h=pdf.internal.pageSize.getHeight();pdf.addImage(canvas.toDataURL("image/jpeg",.94),"JPEG",0,0,w,h);pdf.save(filename+".pdf")}
+    else{var size=selected?"a4":el("paper-size").value,pdf=new window.jspdf.jsPDF({orientation:"landscape",unit:"mm",format:size}),w=pdf.internal.pageSize.getWidth(),h=pdf.internal.pageSize.getHeight();pdf.addImage(canvas.toDataURL("image/jpeg",.94),"JPEG",0,0,w,h);pdf.save(filename+".pdf")}
     status("Layout berhasil dibuat");toast((kind==="png"?"PNG":"PDF")+" berhasil diunduh");
   }catch(e){console.error(e);status("Ekspor gagal");toast(e.message||"Ekspor gagal. Coba peta dasar tanpa citra atau gunakan cetak browser.")}
-  finally{buttons.forEach(function(b){b.disabled=!ready})}
+  finally{buttons.forEach(function(b){b.disabled=!plate&&!ready})}
 }
 function customFile(file){
   if(!file)return;var reader=new FileReader();reader.onload=function(){
