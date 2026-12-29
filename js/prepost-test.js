@@ -180,11 +180,33 @@
       document.getElementById('code-help').textContent = reuse
         ? 'Ketik kode yang Anda catat untuk sesi ini dua kali. Jawaban pertama tetap berlaku. Jika kode hilang, hubungi fasilitator.'
         : phase === 'pre'
-        ? 'Catat atau foto kode ini sebelum mengirim. Gunakan lagi saat post-test. Jangan bagikan kepada orang lain.'
+        ? 'Jika sudah mengikuti pre-test, gunakan kembali kode pertama. Catat atau foto kode ini sebelum mengirim. Gunakan lagi saat post-test. Jangan bagikan kepada orang lain.'
         : 'Masukkan kode dari pre-test sesi ini. Jika hilang, hubungi fasilitator.';
     };
+    if (phase === 'pre') {
+      document.getElementById('code-wrap').insertAdjacentHTML('beforeend',
+        '<small>Untuk mencegah pengiriman ganda, browser menyimpan penanda lokal dari nama dan kode per sesi. Gunakan nama lengkap yang sama saat mencoba ulang.</small>');
+    }
     mode.onchange();
     mode.parentElement.insertAdjacentHTML('afterend','<p>Gunakan cara yang sama untuk kedua tes. Data dan jawaban tersimpan di D1 dan dapat dilihat staf YG.</p>');
+  }
+  // Reserve before POST so a lost acknowledgement cannot lead to a second code.
+  async function reservePreCode(name, code) {
+    const digest = async value => {
+      const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
+      return Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, '0')).join('');
+    };
+    const normalized = name.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
+    const key = 'yg.pre.v1.' + await digest(JSON.stringify([sessionId, normalized]));
+    const tag = await digest(JSON.stringify([key, code]));
+    const reserve = () => {
+      const storage = window.localStorage;
+      const previous = storage.getItem(key);
+      if (previous !== null) return previous === tag;
+      storage.setItem(key, tag);
+      return storage.getItem(key) === tag;
+    };
+    return window.navigator?.locks ? window.navigator.locks.request(key, reserve) : reserve();
   }
   async function submitAnswers(){
     var name = text(document.getElementById('participant-name').value);
@@ -263,6 +285,21 @@
       if(qaUrl){
         if(trainingQA&&!useCode&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){button.disabled=false;status.textContent='Isi email yang sama pada kedua tes.';return;}
         if(mode) mode.disabled = true;
+        if (isProdD1 && useCode && phase === 'pre') {
+          let allowed;
+          try {
+            allowed = await reservePreCode(name, code);
+          } catch {
+            status.textContent = 'Jawaban belum dikirim. Aktifkan penyimpanan situs agar kode dapat diperiksa atau hubungi fasilitator.';
+            button.disabled = mode.disabled = false;
+            return;
+          }
+          if (!allowed) {
+            status.textContent = 'Jawaban belum dikirim. Nama ini sudah memakai kode lain untuk sesi ini di browser ini. Pilih “Gunakan kembali kode pre-test” dan masukkan kode pertama. Jika nama Anda sama dengan peserta lain atau kode hilang, hubungi fasilitator.';
+            button.disabled = mode.disabled = false;
+            return;
+          }
+        }
         var saved=await qaRequest(trainingQA?payload:{phase:phase,answers:sentAnswers});
         if(useCode){
           codeField.readOnly = true;
