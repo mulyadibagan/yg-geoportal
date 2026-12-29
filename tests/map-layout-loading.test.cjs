@@ -3,7 +3,7 @@ const code=fs.readFileSync('js/map-layout.js','utf8');
 function setup({responses={},source='intervention',key='sepahat|bandar laksamana|bengkalis'}={}){
  const elements=new Map(),requests=[];let initialized=false;
  const el=id=>{if(!elements.has(id))elements.set(id,{disabled:false,hidden:false,textContent:''});return elements.get(id)};
- const context={key,source,ready:false,loading:false,dataNotice:'',programAvailable:true,map:null,localInset:null,riauInset:null,active:{},SNAPSHOT:'https://webgis-api.yayasangambut.org/snapshots/current/objects.json',AbortController,setTimeout,clearTimeout,console:{error(){}},el,status:t=>{el('layout-status').textContent=t},L:{geoJSON:()=>({getBounds:()=>({isValid:()=>true})})},initMap:()=>{initialized=true;context.setReady(true)},fetch:async(url,options)=>{requests.push({url,options});const value=responses[url];if(value instanceof Error)throw value;return{ok:value!==undefined,status:value===undefined?503:200,json:async()=>value}}};
+ const context={key,source,keys:[],multi:false,defs:{village:{}},ready:false,loading:false,dataNotice:'',programAvailable:true,map:null,localInset:null,riauInset:null,active:{},SNAPSHOT:'https://webgis-api.yayasangambut.org/snapshots/current/objects.json',AbortController,setTimeout,clearTimeout,console:{error(){}},el,status:t=>{el('layout-status').textContent=t},L:{geoJSON:()=>({getBounds:()=>({isValid:()=>true})})},initMap:()=>{initialized=true;context.setReady(true)},fetch:async(url,options)=>{requests.push({url,options});const value=responses[url];if(value instanceof Error)throw value;return{ok:value!==undefined,status:value===undefined?503:200,json:async()=>value}}};
  const dataFunctions=code.slice(code.indexOf('function norm('),code.indexOf('function nameOf('));
  const loaderFunctions=code.slice(code.indexOf('async function json('),code.indexOf('function tile('));
  const init=code.slice(code.indexOf('async function init(){'),code.indexOf('el("retry-layout").addEventListener',code.indexOf('async function init(){')));
@@ -36,3 +36,4 @@ test('same village name in another district is not substituted',async()=>{
  const wrong={...village,properties:{...village.properties,WADMKC:'Other district'}};
  const h=setup({responses:{[primary]:{features:[wrong]},'data/desa_intervensi.geojson':{features:[wrong]}}});await h.context.init();assert.equal(h.initialized(),false);
 });
+
