@@ -29,6 +29,9 @@
     if(trainingQA){
       if(!['pre','post'].includes(phase))throw Error('Tahap tidak valid');
       var result=await fetch(qaUrl+'&phase='+phase,{method:body?'POST':'GET',redirect:'error',cache:'no-store',credentials:'omit',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(15000)});
+      if(result.status===422 && body?.participantCode && phase==='post'){
+        const err=Error('Kode belum cocok');err.unmatched=true;throw err;
+      }
       if(result.status===410){const err=Error('Sesi ditutup');err.closed=true;throw err;}
       if(!result.ok)throw Error('D1 '+result.status);
       var answer=await result.json();
@@ -267,6 +270,11 @@
       if(error.closed){button.disabled=true;status.textContent='Sesi sudah ditutup. Jawaban ini tidak disimpan.';return;}
       if(mode) mode.disabled = false;
       button.disabled = false;
+      if (error.unmatched) {
+        status.textContent = 'Jawaban belum disimpan. Periksa kode pre-test dan tautan sesi. Jika sudah benar, hubungi fasilitator.';
+        codeField.focus();
+        return;
+      }
       status.textContent = 'Gagal mengirim jawaban. Coba lagi.';
     }
   }

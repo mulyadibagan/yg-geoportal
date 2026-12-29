@@ -1,12 +1,13 @@
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
 const native='D1P-00000000-abcd-aaaa-0000-123412341234';
-async function run(phase,entered,confirm=entered) {
+async function run(phase,entered,confirm=entered,rejectCode=false) {
  let payload;const calls=[],nodes={},radio={value:'A',addEventListener(k,f){this[k]=f}};
  const el=id=>nodes[id]||={style:{},value:'Simulasi',disabled:true,addEventListener(k,f){this[k]=f},
    querySelectorAll:()=>[radio],insertAdjacentHTML(){},focus(){},closest(){return this},parentElement:{insertAdjacentHTML(){}},style:{},remove(){}};
  const context={crypto:require('node:crypto').webcrypto,document:{getElementById:el,querySelectorAll:()=>[]},window:{location:{search:'?session='+native+'&phase='+phase}},URLSearchParams,AbortSignal,
  fetch:async (url,opts)=>{
   if(opts.method==='POST'){const body=JSON.parse(opts.body);assert.equal(body.participantEmail,'');assert.equal(body.participantCode.length,10);payload=body}
+  if(rejectCode && opts.method==="POST")return {ok:false,status:422};
   calls.push([url,opts.method]);
   return {ok:true,status:200,json:async()=>({ok:true,session:{sessionId:native,status:'open'},questions:[{questionId:'question1',questionText:'Simulasi',phase,options:[radio]}]})};
  }};
@@ -18,7 +19,7 @@ async function run(phase,entered,confirm=entered) {
  if(phase==='post')el('pair-code').value=entered;
  if(phase==='post')el('confirm-code').value=confirm;
  await el('submit-test').click();
- return {payload,d1:context.window.YGLiveD1}
+ return {status:el('submit-status').textContent,disabled:el('submit-test').disabled,payload,d1:context.window.YGLiveD1}
 }
 (async()=>{
  const {payload:pre,d1}=await run('pre');
@@ -28,6 +29,9 @@ async function run(phase,entered,confirm=entered) {
  assert.equal((await run('post','123')).payload,undefined);
  const typo=(key[0]==='A'?'B':'A')+key.slice(1);
  const wrong=(await run('post',typo,key)).payload;assert.equal(wrong,undefined);console.log('PASS mismatch prevented');
+ const denied=await run('post',typo,typo,true);
+ assert.match(denied.status,/belum disimpan/);
+ assert.equal(denied.disabled,false);
  const {DatabaseSync}=require('node:sqlite');
  const db=new DatabaseSync(':memory:');
  db.exec('create table responses(session_id text,phase text,participant_key text,participant_code text,score real,unique(session_id,phase,participant_key))');
