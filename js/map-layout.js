@@ -143,7 +143,7 @@ async function addLayer(id){
   }catch(e){console.error(e);toast("Layer "+d.label+" gagal dimuat");var box=document.querySelector('[data-layer="'+id+'"] input');if(box)box.checked=false}
   finally{setToggleLoading(id,false)}
 }
-function removeLayer(id){if(!active[id]||defs[id].locked)return;map.removeLayer(active[id]);delete active[id];legend()}
+function removeLayer(id){if(!active[id]||defs[id].locked)return;active[id].stats?.task?.terminate();map.removeLayer(active[id]);delete active[id];legend()}
 function setToggleLoading(id,on){var row=document.querySelector('[data-layer="'+id+'"]');if(row)row.classList.toggle("is-loading",on)}
 function status(t){el("layout-status").textContent=t}
 function controls(){
@@ -217,8 +217,9 @@ async function capture(){
   return html2canvas(el("map-sheet"),{ignoreElements:n=>n.classList.contains("leaflet-control-zoom"),scale:2,useCORS:true,allowTaint:false,backgroundColor:"#ffffff",logging:false});
 }
 async function download(kind){
-  if(document.querySelector(".is-loading")){toast("Tunggu layer selesai dimuat");return}
+  if(Object.values(active).some(l=>l.stats?.pending)||document.querySelector(".is-loading")){toast("Tunggu layer selesai dimuat");return}
   if([".legend-block",".source-block"].some(q=>{const n=document.querySelector(q);return n&&n.scrollHeight>n.clientHeight+2})){toast("Kurangi layer atau ringkas nama untuk ekspor");return}
+  if(Object.values(active).some(l=>l.stats?.error||l.stats?.failed)){toast("Periksa hasil geometri sebelum ekspor");return}
   if(!ready){toast("Tunggu sampai peta siap sebelum mengunduh");return}
   var buttons=[el("export-png"),el("export-pdf")];buttons.forEach(function(b){b.disabled=true});
   try{
