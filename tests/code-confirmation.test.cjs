@@ -9,6 +9,9 @@ async function run(phase,entered,confirm=entered,rejectCode=false,storage=new Ma
  const context={TextEncoder,crypto:require('node:crypto').webcrypto,document:{getElementById:el,querySelectorAll:()=>[]},window:{localStorage,location:{search:'?session='+sid+'&phase='+phase}},URLSearchParams,AbortSignal,
  fetch:async (url,opts)=>{
   if(opts.method==='POST'){const body=JSON.parse(opts.body);assert.equal(body.participantEmail,'');assert.equal(body.participantCode.length,10);payload=body}
+  if (opts.method==='POST' && rejectCode==='offline') throw new TypeError('offline');
+  if (opts.method==='POST' && rejectCode==='conflict') return {ok:false,status:409,json:async()=>({code:'YG_PRE_CODE_CONFLICT'})};
+  if (opts.method==='POST' && rejectCode==='unknown') return {ok:false,status:500,json:async()=>{throw Error('not JSON')}};
   if(rejectCode && opts.method==="POST")return {ok:false,status:422};
   calls.push([url,opts.method]);
   return {ok:true,status:200,json:async()=>({ok:true,session:{sessionId:sid,status:'open'},questions:[{questionId:'question1',questionText:'Simulasi',phase,options:[radio]}]})};
@@ -26,6 +29,15 @@ async function run(phase,entered,confirm=entered,rejectCode=false,storage=new Ma
 (async()=>{
  const {payload:pre,d1}=await run('pre');
  const key=pre.participantCode;
+ const conflict=await run('pre',key,key,'conflict');
+ assert.match(conflict.status,/Kode baru ditolak/);
+ assert.equal(conflict.disabled,false);
+ for (const reason of ['offline','unknown']) {
+   const failure=await run('pre',key,key,reason);
+   assert.match(failure.status,/belum dapat dipastikan/);
+   assert.doesNotMatch(failure.status,/Kode baru ditolak/);
+   assert.equal(failure.disabled,false);
+ }
  const store=new Map();
  const test=(entered,name,sid)=>run('pre',entered,entered,false,store,name,sid);
  assert.ok((await test(key,'Uji Satu')).payload);

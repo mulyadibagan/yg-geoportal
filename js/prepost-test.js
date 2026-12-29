@@ -33,7 +33,15 @@
         const err=Error('Kode belum cocok');err.unmatched=true;throw err;
       }
       if(result.status===410){const err=Error('Sesi ditutup');err.closed=true;throw err;}
-      if(!result.ok)throw Error('D1 '+result.status);
+      if (!result.ok) {
+        const failure = new Error('D1 ' + result.status);
+        if (isProdD1 && phase === 'pre' && body?.participantCode) {
+          const detail = await result.json().catch(() => null);
+          failure.codeConflict = detail?.code === 'YG_PRE_CODE_CONFLICT' ||
+            detail?.error === 'YG_PRE_CODE_CONFLICT' || detail?.error?.code === 'YG_PRE_CODE_CONFLICT';
+        }
+        throw failure;
+      }
       var answer=await result.json();
       if(!answer.ok||answer.session.sessionId!==sessionId)throw Error('Sesi tidak cocok');
       return answer;
@@ -185,7 +193,7 @@
     };
     if (phase === 'pre') {
       document.getElementById('code-wrap').insertAdjacentHTML('beforeend',
-        '<small>Untuk mencegah pengiriman ganda, browser menyimpan penanda lokal dari nama dan kode per sesi. Gunakan nama lengkap yang sama saat mencoba ulang.</small>');
+        '<small> Untuk mencegah pengiriman ganda, browser menyimpan penanda lokal dari nama dan kode per sesi. Gunakan nama lengkap yang sama saat mencoba ulang.</small>');
     }
     mode.onchange();
     mode.parentElement.insertAdjacentHTML('afterend','<p>Gunakan cara yang sama untuk kedua tes. Data dan jawaban tersimpan di D1 dan dapat dilihat staf YG.</p>');
@@ -295,7 +303,7 @@
             return;
           }
           if (!allowed) {
-            status.textContent = 'Jawaban belum dikirim. Nama ini sudah memakai kode lain untuk sesi ini di browser ini. Pilih “Gunakan kembali kode pre-test” dan masukkan kode pertama. Jika nama Anda sama dengan peserta lain atau kode hilang, hubungi fasilitator.';
+            status.textContent = 'Jawaban belum dikirim. Nama ini sudah memakai kode lain untuk sesi ini di browser ini. Jika sudah selesai, gunakan kode pertama untuk post-test. Untuk mencoba ulang pre-test, pilih “Gunakan kembali kode pre-test” dan masukkan kode pertama. Jika nama Anda sama dengan peserta lain atau kode hilang, hubungi fasilitator.';
             button.disabled = mode.disabled = false;
             return;
           }
@@ -318,6 +326,13 @@
       if (error.unmatched) {
         status.textContent = 'Jawaban belum disimpan. Periksa kode pre-test dan tautan sesi. Jika sudah benar, hubungi fasilitator.';
         codeField.focus();
+        return;
+      }
+      if (useCode && phase === 'pre') {
+        const advice = 'Jika sudah mengisi pre-test di perangkat lain, gunakan kode pertama untuk post-test. Jika kode hilang atau Anda belum pernah mengisi, hubungi fasilitator.';
+        status.textContent = error.codeConflict
+          ? 'Kode baru ditolak karena data peserta cocok dengan pre-test yang sudah tercatat di sesi ini. ' + advice
+          : 'Penyimpanan jawaban belum dapat dipastikan. Periksa koneksi dan coba lagi dengan kode yang sama. Jangan membuat kode baru. ' + advice;
         return;
       }
       status.textContent = 'Gagal mengirim jawaban. Coba lagi.';
