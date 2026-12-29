@@ -1,15 +1,17 @@
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
 const native='D1P-00000000-abcd-aaaa-0000-123412341234';
-async function run(phase,entered,confirm=entered,rejectCode=false) {
+async function run(phase,entered,confirm=entered,rejectCode=false,storage=new Map(),name='Simulasi',sid=native) {
  let payload;const calls=[],nodes={},radio={value:'A',addEventListener(k,f){this[k]=f}};
  const el=id=>nodes[id]||={style:{},value:'Simulasi',disabled:true,addEventListener(k,f){this[k]=f},
    querySelectorAll:()=>[radio],insertAdjacentHTML(){},focus(){},closest(){return this},parentElement:{insertAdjacentHTML(){}},style:{},remove(){}};
- const context={crypto:require('node:crypto').webcrypto,document:{getElementById:el,querySelectorAll:()=>[]},window:{location:{search:'?session='+native+'&phase='+phase}},URLSearchParams,AbortSignal,
+ el('participant-name').value=name;
+ const localStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)};
+ const context={TextEncoder,crypto:require('node:crypto').webcrypto,document:{getElementById:el,querySelectorAll:()=>[]},window:{localStorage,location:{search:'?session='+sid+'&phase='+phase}},URLSearchParams,AbortSignal,
  fetch:async (url,opts)=>{
   if(opts.method==='POST'){const body=JSON.parse(opts.body);assert.equal(body.participantEmail,'');assert.equal(body.participantCode.length,10);payload=body}
   if(rejectCode && opts.method==="POST")return {ok:false,status:422};
   calls.push([url,opts.method]);
-  return {ok:true,status:200,json:async()=>({ok:true,session:{sessionId:native,status:'open'},questions:[{questionId:'question1',questionText:'Simulasi',phase,options:[radio]}]})};
+  return {ok:true,status:200,json:async()=>({ok:true,session:{sessionId:sid,status:'open'},questions:[{questionId:'question1',questionText:'Simulasi',phase,options:[radio]}]})};
  }};
  vm.createContext(context);
  for(const file of ['js/live-d1.js','js/prepost-test.js'])vm.runInContext(fs.readFileSync(__dirname+'/../'+file,'utf8'),context);
@@ -24,6 +26,18 @@ async function run(phase,entered,confirm=entered,rejectCode=false) {
 (async()=>{
  const {payload:pre,d1}=await run('pre');
  const key=pre.participantCode;
+ const store=new Map();
+ const test=(entered,name,sid)=>run('pre',entered,entered,false,store,name,sid);
+ assert.ok((await test(key,'Uji Satu')).payload);
+ const blocked=await test(undefined,'  UJI   satu ');
+ assert.equal(blocked.payload,undefined);
+ assert.match(blocked.status,/kode lain/);
+ assert.equal((await test('ABCDE23456','Uji Satu')).payload,undefined);
+ assert.ok((await test(key,'Uji Satu')).payload);
+ assert.ok((await test(undefined,'Uji Dua')).payload);
+ assert.ok((await test(undefined,'Uji Satu',native.slice(0,-1)+'5')).payload);
+ assert.ok([...store].every(([k,v])=>/^yg\.pre\.v1\.[a-f0-9]{64}$/.test(k)&&/^[a-f0-9]{64}$/.test(v)));
+ assert.match((await run('pre',undefined,undefined,false,null)).status,/penyimpanan situs/);
  const formatted=key.slice(0,5).toLowerCase()+'-'+key.slice(5);
  assert.equal((await run('pre',formatted,'123')).payload,undefined);
  assert.equal((await run('pre','123')).payload,undefined);
