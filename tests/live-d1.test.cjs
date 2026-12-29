@@ -64,6 +64,9 @@ async function dashboard() {
         rows:{pre:[{}],post:[{},{}]}};
       const list = {director:true,list:[{id:url===d1.production ? native : qa,
         status:'open',title:'Test',pre:3,post:4,target:10}]};
+      if (url === d1.production) list.list.push({
+        id:'D1P-315c0e5c-7510-43f2-8639-57d4da01cb77',status:'closed',title:'Uji sistem',pre:1,post:1,target:1
+      });
       return {ok:true,json:async()=>id ? report : list};
     }
   };
@@ -75,13 +78,16 @@ async function dashboard() {
   assert.equal(el('d1-list').children.length,2);
   el('session-groups').onclick({target:{closest:()=>({dataset:{group:'closed'}})}});
   await settle();
-  assert.equal(el('d1-list').children.length,6);
+  assert.equal(el('d1-list').children.length,7);
+  assert.equal(el('prepost-stat-sessions').textContent,'6');
+  assert.equal(el('prepost-stat-pre').textContent,'6');
   assert.equal(el('prepost-stat-post').textContent,'12');
-  assert.ok(el('d1-list').children.every(card=>!card.children.some(c=>c.tag==='button')));
+  assert.ok(el('d1-list').children.slice(0,6).every(card=>!card.children.some(c=>c.tag==='button')));
   assert.ok(requests.every(u=>u.startsWith(d1.production) || u===d1.simulation));
   el('session-export').onclick();
   const body = await csv.text();
   assert.equal(body.split('\r\n').length,7);
+  assert.ok(!body.includes('Uji sistem'));
   assert.ok(body.includes("'=Simulasi"));
   broken=true;
   await el('prepost-refresh').onclick();

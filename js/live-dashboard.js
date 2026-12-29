@@ -1,6 +1,9 @@
 (function () {
   'use strict';
   const d1 = window.YGLiveD1;
+  // This production test was explicitly recorded as a non-program activity.
+  // Match only its ID. Keep its original API and Director controls.
+  const isTest = row => row.qa || row.id === 'D1P-315c0e5c-7510-43f2-8639-57d4da01cb77';
   const el = id => document.getElementById(id);
   const nav = el('session-groups'), list = el('d1-list'), msg = el('d1-message');
   const meta = el('prepost-live-meta'), refreshButton = el('prepost-refresh');
@@ -107,19 +110,19 @@
       return;
     }
     if (closed) rows.push(...history);
-    rows.sort((a,b) => Number(!!a.qa) - Number(!!b.qa) ||
+    rows.sort((a,b) => Number(isTest(a)) - Number(isTest(b)) ||
       String(b.activity_date || '').localeCompare(String(a.activity_date || '')));
-    const real = rows.filter(s => !s.qa && !s.unavailable);
+    const real = rows.filter(s => !isTest(s) && !s.unavailable);
     const failed = rows.filter(s => s.unavailable).length;
     const sum = field => real.reduce((n,s) => n + (Number(s[field]) || 0), 0);
     const stats = [real.length, sum('target'), sum('pre'), sum('post')];
     ['sessions','target','pre','post'].forEach((key,i) => {
       el('prepost-stat-' + key).textContent = stats[i].toLocaleString('id-ID');
     });
-    el('session-count-label').textContent = closed ? 'Sesi selesai' : 'Sesi aktif';
+    el('session-count-label').textContent = closed ? 'Sesi program selesai' : 'Sesi program aktif';
     el('session-stats').hidden = false;
     meta.textContent = [failed ? 'Data parsial. ' + failed + ' laporan belum terbaca. Tekan Refresh data.' : 'Sumber D1',
-      data.qaUnavailable ? 'Simulasi tidak tersedia' : rows.some(s => s.qa) ? 'Simulasi tidak dihitung' : ''].filter(Boolean).join(' · ');
+      rows.some(isTest) ? 'Sesi uji tidak dihitung' : '', data.qaUnavailable ? 'Simulasi tidak tersedia' : ''].filter(Boolean).join(' · ');
     el('session-export').disabled = !!failed || !real.length;
     el('session-export').onclick = () => d1.download('Ringkasan-D1-' + mode,
       [['ID sesi','Tanggal','Pelatihan','Status','Target','Pre-test','Post-test'],
@@ -135,6 +138,7 @@
       } else {
         card.append(element('p',[row.activity_date,'Target ' + (row.target ?? '—'),
           'Pre-test ' + row.pre,'Post-test ' + row.post].filter(Boolean).join(' · ')));
+        if (isTest(row)) card.append(element('small','Di luar rekap program'));
         if (d1.isHistory(row.id)) card.append(element('small','Arsip D1 · Hanya baca'));
         else if (row.qa ? data.qaDirector : data.director) statusControl(card,row,closed);
       }
