@@ -5,15 +5,16 @@
 <p id="msg" role=status></p><section id="list"></section>
 <form id="builder"><h2>Sesi baru</h2><p>Sesi langsung aktif setelah disimpan. Direktur dapat menutupnya di Live Session.</p><label>Judul pelatihan<input id="titleField" required maxlength=150></label><label>Tanggal<input type=date required id="dateField"></label><label>Target peserta<input type=number min=1 max=10000 value=1 required id="targetField"></label>
 <h2>Bank soal</h2><div id="bank"></div><button type=button id="add">Tambah soal</button><button id="save" disabled>Simpan sesi dan kedua tes</button><output id="notice"></output></form></main>
-<script src="js/auth.js?v=20260915-logout3"></script><script>
+<script src="js/live-d1.js?v=d1-reports-20261229a"></script><script src="js/auth.js?v=20260915-logout3"></script><script>
 const el=id=>document.getElementById(id),url='https://yg-prepost-prod.yg-webgis-public-data-worker.workers.dev/v1/training';
 async function api(body){
 const token=window.YG_AUTH?.readStoredSession()?.token;if(!token)throw Error('Silakan login staf.');
 const r=await fetch(url,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},redirect:'error',cache:'no-store',body:body&&JSON.stringify(body)});
 if(!r.ok)throw Error('Periksa sesi staf dan isian. HTTP '+r.status);return r.json()}
 async function refresh(){const data=await api();el('list').replaceChildren();for(const row of data.list){
-const a=document.createElement('article'),h=document.createElement('h3');h.textContent=row.title+' · '+row.activity_date+(row.status==='closed'?' · Ditutup':' · Aktif');a.append(h);
-for(const p of (row.status==='closed'?['live']:['pre','post','live'])){const l=document.createElement('a');l.textContent=p==='live'?'Live Session':p+'-test';l.href=(p==='live'?'prepost-live-session.html':'prepost-test.html')+'?session='+encodeURIComponent(row.id)+(p==='live'?'':'&phase='+p);a.append(l)}el('list').append(a)}el('save').disabled=false}
+ if(!window.YGLiveD1.isNative(row.id))continue;
+const a=document.createElement('article'),h=document.createElement('h3');h.textContent=row.title+' · '+row.activity_date+(window.YGLiveD1.closed(row)?' · Ditutup':' · Aktif');a.append(h);
+for(const p of (window.YGLiveD1.closed(row)?['live']:['pre','post','live'])){const l=document.createElement('a');l.textContent=p==='live'?'Live Session':p+'-test';l.href=(p==='live'?'prepost-live-session.html':'prepost-test.html')+'?session='+encodeURIComponent(row.id)+(p==='live'?'':'&phase='+p);a.append(l)}el('list').append(a)}el('save').disabled=false}
 function add(){if(el('bank').children.length>=40)return;const f=document.createElement('fieldset');f.innerHTML='<label>Pertanyaan<input required maxlength=500></label>'+['A','B','C','D'].map((v,i)=>'<label>Pilihan '+v+'<input maxlength=250 '+(i<2?'required':'')+'></label>').join('')+'<label>Kunci jawaban<select><option>A</option><option>B</option><option>C</option><option>D</option></select></label><button type=button>Hapus soal</button>';f.querySelector('button').onclick=()=>{if(el('bank').children.length>1)f.remove()};el('bank').append(f)}
 add();el('add').onclick=add;el('builder').onsubmit=async e=>{e.preventDefault();el('save').disabled=true;let saved=false;try{
 const bank=Array.from(document.querySelectorAll('#bank fieldset'),f=>{const [prompt,...choices]=Array.from(f.querySelectorAll('input'),x=>x.value.trim());while(choices.length&&!choices.at(-1))choices.pop();const key=f.querySelector('select').selectedIndex;if(!prompt||choices.length<2||choices.includes('')||!choices[key])throw Error('Lengkapi pilihan berurutan dan periksa kunci.');return {prompt,choices,key}});

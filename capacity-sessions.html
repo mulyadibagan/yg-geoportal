@@ -17,8 +17,6 @@
     #session-groups button[aria-pressed=true]{background:#125440;color:white;border-color:#125440}
     #session-groups button:focus-visible,[data-session-op]:focus-visible{outline:3px solid #d28c22;outline-offset:3px}
     [data-session-op]:disabled{opacity:.55;cursor:wait}
-    .prepost-session-card__links{flex-wrap:wrap}
-    #delete-session-status:empty{display:none}
   </style>
 </head>
 <body data-live-staff-login>
@@ -61,68 +59,36 @@
         <button type="button" data-group="closed" aria-pressed="false">Riwayat pelatihan</button>
       </div>
       <style>#d1-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px}#d1-list article{padding:16px;background:white;border:1px solid #c9dcd6;border-radius:12px;overflow-wrap:anywhere}#d1-list a{color:#125747;font-weight:700}#d1-list button{cursor:pointer;padding:9px 14px;background:#14544b;color:white;border:0;border-radius:8px;margin-right:6px}</style>
-<h3 id="d1-title">Sesi D1</h3><p id="d1-message" role="status"></p><div id="d1-list"></div>
-<h3>Sesi lama</h3><div class="capacity-prepost__stats">
-        <article><span id="session-count-label">Sesi aktif</span><strong id="prepost-stat-sessions">0</strong></article>
-        <article><span>Responden post-test</span><strong id="prepost-stat-post">0</strong></article>
-        <article><span>Rata-rata post-test</span><strong id="prepost-stat-post-percent">0%</strong></article>
-        <article><span>Rata-rata gain</span><strong id="prepost-stat-gain">0</strong></article>
+      <style>
+        #session-stats[hidden]{display:none}
+        #d1-list{margin:14px 0}
+        #d1-list article{display:flex;align-items:flex-start;flex-wrap:wrap;align-content:flex-start;gap:6px}
+        #d1-list a,#d1-list p{width:100%;margin:0;line-height:1.55}
+        #d1-list p,#d1-list small{color:#46655c}
+        #session-export:disabled{opacity:.5;cursor:default}
+        #d1-message:empty{display:none}
+        @media(max-width:640px){#session-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+      </style>
+      <div id="session-stats" class="capacity-prepost__stats" hidden>
+        <article><span id="session-count-label">Sesi aktif</span><strong id="prepost-stat-sessions"></strong></article>
+        <article><span>Total target</span><strong id="prepost-stat-target"></strong></article>
+        <article><span>Respons pre-test</span><strong id="prepost-stat-pre"></strong></article>
+        <article><span>Respons post-test</span><strong id="prepost-stat-post"></strong></article>
       </div>
-      <p id="delete-session-status" role="status"></p>
-
-      <div id="prepost-session-list" class="prepost-session-list"><div class="loading">Memuat sesi pre/post test...</div></div>
+      <button type="button" id="session-export" data-session-op disabled>Unduh ringkasan CSV</button>
+      <p id="d1-message" role="status"></p>
+      <div id="d1-list"></div>
+      <a id="history-import" href="import-history.html" hidden>Impor arsip D1 · Direktur</a>
     </section>
 
 
   </main>
 
   <script src="js/auth.js?v=20260915-logout3"></script>
-  <script src="js/capacity-building.js?v=20261228-history1"></script>
+  <script src="js/live-d1.js?v=d1-reports-20261229a"></script>
   <script src="js/i18n.js?v=20260810-global-public1"></script>
   <script src="js/navigation-v2.js?v=20260807-mobile-menu-fix2"></script>
   <script src="js/pwa.js?v=20260723-edge-photo-fix1"></script>
-<script>(()=>{
-const el=id=>document.getElementById(id),nav=el('session-groups'),list=el('d1-list'),msg=el('d1-message');
-let data,busy=false;
-async function api(id,status,staging=false){
- if(!id&&!staging){
- const primary=await api('',null,'production');
- const tests=await api('',null,'qa').catch(()=>null);
- return {list:primary.list.concat(tests?tests.list.map(s=>({...s,qa:true})):[]),director:primary.director,qaDirector:tests?.director}
- }
- const token=window.YG_AUTH?.readStoredSession()?.token;if(!token)throw Error('Login staf diperlukan untuk sesi D1.');
- const res=await fetch((staging==='qa'||id?.startsWith('QA3-')?'https://yg-prepost-qa.yg-webgis-public-data-worker.workers.dev/qa/training':'https://yg-prepost-prod.yg-webgis-public-data-worker.workers.dev/v1/training')+(id?'?id='+encodeURIComponent(id):''),{method:id?'POST':'GET',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:id?JSON.stringify({action:'status',status}):undefined,cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
- if(!res.ok)throw Error('D1 belum dapat dikonfirmasi. Tekan Refresh data. HTTP '+res.status);return res.json()
-}
-function render(){
- list.replaceChildren();if(!data)return;
- const closed=nav.querySelector('[aria-pressed=true]').dataset.group==='closed';
- const rows=data.list.filter(s=>s.status===(closed?'closed':'open'));
- el('d1-title').textContent='Sesi D1 · '+(closed?'Riwayat':'Aktif')+' ('+rows.length+')';
- for(const s of rows){
- const card=document.createElement('article'),link=document.createElement('a'),meta=document.createElement('p');
- link.href='prepost-live-session.html?session='+encodeURIComponent(s.id);link.textContent=(s.qa?"[Simulasi] ":"")+s.title;
- meta.textContent=[s.activity_date,'Target '+s.target,'Pre-test '+s.pre,'Post-test '+s.post].join(' · ');
- card.append(link,meta);
- if(s.qa?data.qaDirector:data.director){
- const action=document.createElement('button');action.type='button';action.textContent=closed?'Buka kembali':'Tutup sesi';card.append(action);
- action.onclick=()=>{
- const ok=document.createElement('button'),cancel=document.createElement('button');
- ok.type=cancel.type='button';ok.textContent=closed?'Ya, buka sesi':'Ya, tutup sesi';cancel.textContent='Batal';
- action.replaceWith(ok,cancel);cancel.onclick=render;
- ok.onclick=async()=>{
- if(busy)return;busy=true;ok.disabled=cancel.disabled=true;
- const target=closed?'open':'closed';msg.textContent='Memeriksa status D1…';
- try{await api(s.id,target);data=await api();if(!data.list.some(x=>x.id===s.id&&x.status===target))throw Error('Periksa ulang status D1.');msg.textContent=s.title+(closed?' dibuka kembali.':' ditutup. Laporan tersedia di Riwayat pelatihan.')}
- catch(e){data=null;msg.textContent=e.message}finally{busy=false;render()}
- }
- }
- }
- list.append(card)
- }
-}
-async function refresh(){if(busy)return;busy=true;try{data=await api();if(data.director&&!el('history-import')){const a=document.createElement('a');a.id='history-import';a.href='import-history.html';a.textContent='Impor arsip D1 · Direktur';list.after(a)}msg.textContent=''}catch(e){data=null;msg.textContent=e.message}finally{busy=false;render()}}
-new MutationObserver(render).observe(nav,{subtree:true,attributes:true,attributeFilter:['aria-pressed']});
-el('prepost-refresh').addEventListener('click',refresh);refresh()
-})();</script></body>
+  <script src="js/live-dashboard.js?v=d1-reports-20261229a"></script>
+</body>
 </html>
