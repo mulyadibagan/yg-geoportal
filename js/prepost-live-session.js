@@ -522,7 +522,10 @@
         applyMeta(qa);applySummary(qa);applyQuestions(qa);
         ['pre','post'].forEach(function(p){
           participants[p]=uniqueParticipants(qa.rows[p]);
-          const displayRows = dayCopy && archivedD1 && qa.authorized !== false
+          const directorView = staffSession &&
+        text(staffSession.email).toLowerCase() === 'mulyadi@yayasangambut.org' &&
+        (staffSession.username === 'mulyadi' || staffSession.scope === 'webgis-staff');
+          const displayRows = dayCopy && archivedD1 && directorView && qa.authorized !== false
             ? qa.rows[p].map(dayunScoreRow) : qa.rows[p];
           document.getElementById('live-'+p+'-participants').innerHTML=responseTableMarkup(displayRows,p,false);
           document.getElementById('live-'+p+'-count').textContent=qa.rows[p].length;
