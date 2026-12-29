@@ -5,3 +5,4 @@
 #map-stats b{white-space:nowrap;color:#07575d}
 #area-report{font-size:12px;line-height:1.7}
 #area-report summary{font-weight:700;cursor:pointer}
+.map-sheet.staff-plate{display:block;height:auto;aspect-ratio:297/210}.map-sheet.staff-plate>:not(canvas){display:none!important}.staff-plate>canvas{display:block;width:100%;height:auto}.ml-controls:has(.staff-plate){display:block}.ml-workspace:has(.staff-plate) .ml-controls>:not(:first-child){display:none}
