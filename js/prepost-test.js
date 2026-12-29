@@ -149,6 +149,10 @@
       '<label id="code-wrap" style="display:none">Kode peserta<input id="pair-code" autocomplete="off" autocapitalize="characters" maxlength="11" placeholder="Kode dari pre-test"><small id="code-help"></small></label>');
     mode = document.getElementById('identity-mode');
     codeField = document.getElementById('pair-code');
+    if (phase === 'post') {
+      document.getElementById('code-wrap').insertAdjacentHTML('afterend',
+        '<label id="confirm-wrap" style="display:none">Ketik ulang kode peserta<input id="confirm-code" autocomplete="off" autocapitalize="characters" maxlength="11" placeholder="Cocokkan dengan catatan pre-test"></label>');
+    }
     mode.onchange = () => {
       const useCode = mode.value === 'code';
       label.style.display = useCode ? 'none' : '';
@@ -156,6 +160,10 @@
       mail.required = !useCode;
       document.getElementById('code-wrap').style.display = useCode ? '' : 'none';
       codeField.disabled = !useCode;
+      if (phase === 'post') {
+        document.getElementById('confirm-wrap').style.display = useCode ? '' : 'none';
+        document.getElementById('confirm-code').disabled = !useCode;
+      }
       if (useCode && phase === 'pre') {
         savedCode ||= d1.newCode();
         codeField.value = savedCode.slice(0,5) + '-' + savedCode.slice(5);
@@ -175,6 +183,11 @@
     var email = useCode ? '' : text(document.getElementById('participant-email').value);
     if (useCode && !code) {
       document.getElementById('submit-status').textContent = 'Periksa kode 10 karakter dari pre-test.';
+      return;
+    }
+    if (useCode && phase === 'post' && d1.cleanCode(document.getElementById('confirm-code').value) !== code) {
+      document.getElementById('submit-status').textContent = 'Kedua kode belum sama. Periksa catatan pre-test lalu ketik ulang kode.';
+      document.getElementById('confirm-code').focus();
       return;
     }
     var gender = text(document.getElementById('participant-gender') && document.getElementById('participant-gender').value);
@@ -242,6 +255,7 @@
         var saved=await qaRequest(trainingQA?payload:{phase:phase,answers:sentAnswers});
         if(useCode){
           codeField.readOnly = true;
+          if (phase === 'post') document.getElementById('confirm-code').readOnly = true;
           status.textContent = 'Pengiriman selesai. Hanya jawaban pertama per kode per tahap yang disimpan.' +
             (phase === 'pre' ? ' Simpan kode untuk post-test: ' + codeField.value : '');
           return;
