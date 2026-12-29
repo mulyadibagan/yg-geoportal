@@ -15,15 +15,20 @@ async function run(phase,entered,confirm=entered,rejectCode=false) {
  for(const file of ['js/live-d1.js','js/prepost-test.js'])vm.runInContext(fs.readFileSync(__dirname+'/../'+file,'utf8'),context);
  await new Promise(resolve=>setImmediate(resolve));
 
- radio.change();el('identity-mode').value='code';el('identity-mode').onchange();
- if(phase==='post')el('pair-code').value=entered;
- if(phase==='post')el('confirm-code').value=confirm;
+ radio.change();el('identity-mode').value=phase==='pre' && entered ? 'reuse' : 'code';el('identity-mode').onchange();
+ if(phase==='post'||entered)el('pair-code').value=entered;
+ if(phase==='post'||entered)el('confirm-code').value=confirm;
  await el('submit-test').click();
  return {status:el('submit-status').textContent,disabled:el('submit-test').disabled,payload,d1:context.window.YGLiveD1}
 }
 (async()=>{
  const {payload:pre,d1}=await run('pre');
  const key=pre.participantCode;
+ const formatted=key.slice(0,5).toLowerCase()+'-'+key.slice(5);
+ assert.equal((await run('pre',formatted,'123')).payload,undefined);
+ assert.equal((await run('pre','123')).payload,undefined);
+ const retry=(await run('pre',formatted,key)).payload;
+ assert.equal(retry.participantCode,key);
  const {payload:post}=await run('post',key.slice(0,5).toLowerCase()+'-'+key.slice(5));
  assert.equal(post.participantCode,key);
  assert.equal((await run('post','123')).payload,undefined);
@@ -39,7 +44,7 @@ async function run(phase,entered,confirm=entered,rejectCode=false) {
  const save=(r,n)=>insert.run(r.sessionId,r.phase,'code:'+r.participantCode,r.participantCode,n).changes;
  const rows=phase=>db.prepare('select participant_code participantCode,score scorePercent from responses where phase=?').all(phase);
  const report=()=>d1.pairs({pre:rows('pre'),post:rows('post')},true);
- assert.equal(save(pre,40),1);assert.equal(save(post,80),1);assert.equal(save(post,100),0);
+ assert.equal(save(pre,40),1);assert.equal(save(retry,100),0);assert.equal(rows('pre')[0].scorePercent,40);assert.equal(save(post,80),1);assert.equal(save(post,100),0);
  assert.equal(report().gain,40);assert.equal(report().n,1);
  console.log('PASS matched, duplicate ignored, gain',report().gain);
  db.close()
