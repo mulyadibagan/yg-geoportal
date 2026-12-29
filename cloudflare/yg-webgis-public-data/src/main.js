@@ -17,7 +17,7 @@ import baseWorker, { validStaffToken, rememberValidStaffToken } from './index.js
 import { staffLogin } from './staff-login.js';
 import { isDroneRoute, handleDroneRequest } from './drone.js';
 
-async function verifyResponseAdmin(token, env) {
+async function verifyResponseAdmin(token, env, reviewer=false) {
   try {
     const google = token.startsWith('yg-google-');
     const url = new URL(google ? 'https://staff.yayasangambut.org/api/webgis/introspect' : env.APPS_SCRIPT_BASE);
@@ -32,10 +32,11 @@ async function verifyResponseAdmin(token, env) {
     if (!result.ok) return false;
     const data = await result.json();
     const identity = google ? data : data.viewer;
-    if (String(identity?.email || '').trim().toLowerCase() !== 'mulyadi@yayasangambut.org') return false;
+    const email=String(identity?.email || '').trim().toLowerCase();
+    if(email!==(reviewer?'rafimerbamas':'mulyadi')+'@yayasangambut.org') return false;
     return google
       ? data.ok === true && data.scope === 'webgis-staff' && Number(data.expiresAt) > Date.now()
-      : data.ok !== false && !data.error && !data.requiresLogin && identity.username === 'mulyadi';
+      : data.ok !== false && !data.error && !data.requiresLogin && (reviewer ? !!identity.username : identity.username === 'mulyadi');
   } catch {
     return false;
   }
@@ -48,7 +49,7 @@ export default {
     if (env.ENVIRONMENT === 'staging' && url.hostname === 'lanskap.yayasangambut.org') return parallelSite(request,url);
     if(url.pathname==='/api/prepost/active-summary')return activeSummary(request,env,ctx,baseWorker);
     if(['/api/dayun-publication','/api/staff/dayun-publication'].includes(url.pathname))
-      return publication(request,env,validStaffToken,verifyResponseAdmin);
+      return publication(request,env,validStaffToken,(t,e)=>verifyResponseAdmin(t,e),(t,e)=>verifyResponseAdmin(t,e,true));
     if(['/api/harapan-jaya/informasi','/api/harapan-jaya/pemerintahan','/api/harapan-jaya/register','/api/harapan-jaya/fasilitas'].includes(url.pathname))return registerApi(request,env);
     if(['/api/harapan-jaya/sid','/api/harapan-jaya/statistik'].includes(url.pathname))return sid(request,env.PUBLIC_SNAPSHOTS,token=>verifyResponseAdmin(token,env));
     if(url.pathname==='/api/harapan-jaya/apb')return apb(request,env.PUBLIC_SNAPSHOTS,token=>verifyResponseAdmin(token,env));
