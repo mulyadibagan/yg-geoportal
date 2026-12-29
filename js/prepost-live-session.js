@@ -217,10 +217,11 @@
     const round = n => n == null ? '' : Number(n.toFixed(2));
     const label = n => round(n).toLocaleString('id-ID');
     const rows = data.rows, summary = data.summary || {};
+    const basis = d1.isNative(sessionId) ? 'email atau kode peserta' : 'email';
     const withoutPre = !rows.pre.length;
     const note = withoutPre ? 'Belum ada pre-test untuk perbandingan.' :
       !rows.post.length ? 'Menunggu respons post-test.' :
-      'Tidak ada pasangan nilai dengan email unik pada kedua tes.';
+      'Tidak ada pasangan nilai dengan ' + basis + ' unik pada kedua tes.';
     byId('live-gain-pct').textContent = pairs.n ? label(pairs.gain) : '—';
     byId('gain-basis').textContent = pairs.n ? pairs.n + ' pasangan nilai' : note;
     const actions = byId('report-actions');
@@ -229,7 +230,7 @@
       byId('progress-summary').hidden = byId('progress-counts').hidden = false;
       byId('progress-note').textContent = 'Rata-rata ' + pairs.n + ' peserta berpasangan berubah dari ' +
         label(pairs.pre) + '% menjadi ' + label(pairs.post) +
-        '%. Hanya email yang muncul satu kali pada tiap tes dihitung. Untuk seluruh respons, lihat rata-rata di atas.';
+        '%. Hanya ' + basis + ' yang muncul satu kali pada tiap tes dihitung. Untuk seluruh respons, lihat rata-rata di atas.';
       ['up','same','down'].forEach(key => byId('progress-' + key).textContent = pairs[key]);
     }
     actions.hidden = false;
@@ -246,7 +247,7 @@
         ['Perubahan berpasangan (poin persentase)',round(pairs.gain)],
         ['Meningkat',pairs.n ? pairs.up : ''],['Tetap',pairs.n ? pairs.same : ''],
         ['Menurun',pairs.n ? pairs.down : ''],
-        ['Dasar perbandingan',pairs.n ? 'Email unik pada setiap tahap dengan dua nilai valid' : note]
+        ['Dasar perbandingan',pairs.n ? basis + ' unik pada setiap tahap dengan dua nilai valid' : note]
       ];
       d1.download('Ringkasan-' + sessionId, values);
     };
@@ -259,10 +260,10 @@
     const exportBtn=document.createElement('button');
     exportBtn.textContent='Ekspor laporan CSV per peserta';
     exportBtn.onclick=function(){
-      const rows=[['Sesi','Tanggal','Tahap','Nama','Email','Gender','Umur','Utusan','Benar','Nilai (%)','Selisih (poin)','Waktu UTC']];
+      const rows=[['Sesi','Tanggal','Tahap','Nama','Email','Kode peserta','Gender','Umur','Utusan','Benar','Nilai (%)','Selisih (poin)','Waktu UTC']];
       for(const phase of ['pre','post'])for(const r of data.rows[phase]){
         const delta = pairs.delta.get(r);
-        rows.push([data.session.title,data.session.activityDate,phase,r.participantName,r.participantEmail,r.participantGender,r.participantAgeCategory,r.participantDelegate,r.totalScore,r.scorePercent,delta == null ? '' : Number(delta.toFixed(2)),r.submittedAt]);
+        rows.push([data.session.title,data.session.activityDate,phase,r.participantName,r.participantEmail,r.participantCode,r.participantGender,r.participantAgeCategory,r.participantDelegate,r.totalScore,r.scorePercent,delta == null ? '' : Number(delta.toFixed(2)),r.submittedAt]);
       }
       d1.download('Laporan-' + sessionId,rows);
     };
@@ -319,7 +320,7 @@
         document.getElementById('live-'+phase+'-count').textContent = original.length;
       }
       renderDemographics(data);
-      const pairs = d1.pairs(rows);
+      const pairs = d1.pairs(rows, d1.isNative(sessionId));
       if (!archive || directorView) showAnalysis(data,pairs);
       else document.getElementById('gain-basis').textContent = 'Perbandingan arsip tersedia untuk Direktur.';
       if (trainingQA) toolsD1(data,pairs);

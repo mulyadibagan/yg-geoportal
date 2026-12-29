@@ -131,14 +131,52 @@
     if(qaUrl){
       sessionDetail=await qaRequest();
       if(d1.closed(sessionDetail.session)){ unavailable(true); return; }
-      if(trainingQA){var mail=document.getElementById('participant-email');mail.required=true;mail.placeholder='Wajib · gunakan email yang sama di kedua tes';mail.insertAdjacentHTML('beforebegin','<p>Email wajib diisi untuk memasangkan nilai. Identitas dan jawaban tersimpan di D1 dan dapat dilihat staf YG.'+(isProdD1?'':' Gunakan data rekaan selama uji coba.')+'</p>');}
+      if (trainingQA) setupIdentity();
       renderMeta();renderQuestions();return;
     }
   }
 
+  let mode, codeField, savedCode;
+  function setupIdentity() {
+    const mail = document.getElementById('participant-email');
+    mail.required = true;
+    mail.placeholder = 'Email yang sama pada kedua tes';
+    if (!isProdD1 || mode) return;
+    const label = mail.closest('label');
+    label.insertAdjacentHTML('beforebegin',
+      '<label>Identitas untuk memasangkan nilai<select id="identity-mode"><option value="email">Email pribadi</option><option value="code">Kode peserta tanpa email</option></select></label>');
+    label.insertAdjacentHTML('afterend',
+      '<label id="code-wrap" style="display:none">Kode peserta<input id="pair-code" autocomplete="off" autocapitalize="characters" maxlength="11" placeholder="Kode dari pre-test"><small id="code-help"></small></label>');
+    mode = document.getElementById('identity-mode');
+    codeField = document.getElementById('pair-code');
+    mode.onchange = () => {
+      const useCode = mode.value === 'code';
+      label.style.display = useCode ? 'none' : '';
+      mail.disabled = useCode;
+      mail.required = !useCode;
+      document.getElementById('code-wrap').style.display = useCode ? '' : 'none';
+      codeField.disabled = !useCode;
+      if (useCode && phase === 'pre') {
+        savedCode ||= d1.newCode();
+        codeField.value = savedCode.slice(0,5) + '-' + savedCode.slice(5);
+        codeField.readOnly = true;
+      }
+      document.getElementById('code-help').textContent = phase === 'pre'
+        ? 'Catat atau foto kode ini sebelum mengirim. Gunakan lagi saat post-test. Jangan bagikan kepada orang lain.'
+        : 'Masukkan kode dari pre-test sesi ini. Jika hilang, hubungi fasilitator.';
+    };
+    mode.onchange();
+    mode.parentElement.insertAdjacentHTML('afterend','<p>Gunakan cara yang sama untuk kedua tes. Data dan jawaban tersimpan di D1 dan dapat dilihat staf YG.</p>');
+  }
   async function submitAnswers(){
     var name = text(document.getElementById('participant-name').value);
-    var email = text(document.getElementById('participant-email').value);
+    const useCode = mode?.value === 'code';
+    const code = useCode ? d1.cleanCode(codeField.value) : '';
+    var email = useCode ? '' : text(document.getElementById('participant-email').value);
+    if (useCode && !code) {
+      document.getElementById('submit-status').textContent = 'Periksa kode 10 karakter dari pre-test.';
+      return;
+    }
     var gender = text(document.getElementById('participant-gender') && document.getElementById('participant-gender').value);
     var ageCategory = text(document.getElementById('participant-age-category') && document.getElementById('participant-age-category').value);
     var delegateChoice = text(document.getElementById('participant-delegate') && document.getElementById('participant-delegate').value);
@@ -186,6 +224,7 @@
       phase: phase,
       participantName: name,
       participantEmail: email,
+      ...(useCode ? {participantCode:code} : {}),
       participantGender: gender,
       participantAgeCategory: ageCategory,
       participantDelegate: delegate,
@@ -198,13 +237,21 @@
 
     try{
       if(qaUrl){
-        if(trainingQA&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){button.disabled=false;status.textContent='Isi email yang sama pada kedua tes.';return;}
+        if(trainingQA&&!useCode&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){button.disabled=false;status.textContent='Isi email yang sama pada kedua tes.';return;}
+        if(mode) mode.disabled = true;
         var saved=await qaRequest(trainingQA?payload:{phase:phase,answers:sentAnswers});
+        if(useCode){
+          codeField.readOnly = true;
+          status.textContent = 'Pengiriman selesai. Hanya jawaban pertama per kode per tahap yang disimpan.' +
+            (phase === 'pre' ? ' Simpan kode untuk post-test: ' + codeField.value : '');
+          return;
+        }
         status.textContent=saved.duplicate?'Respons uji sudah ada.':'Respons diterima. Hanya jawaban pertama per email untuk tahap ini yang disimpan.';
         return;
       }
     }catch(error){
       if(error.closed){button.disabled=true;status.textContent='Sesi sudah ditutup. Jawaban ini tidak disimpan.';return;}
+      if(mode) mode.disabled = false;
       button.disabled = false;
       status.textContent = 'Gagal mengirim jawaban. Coba lagi.';
     }

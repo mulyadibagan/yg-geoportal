@@ -1,11 +1,11 @@
 <!doctype html><html lang="id"><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Pelatihan D1 | WebGIS YG</title>
 <style>body{font:16px/1.5 system-ui;background:#f1f6f5;color:#163e38;margin:30px auto;padding:0 16px;max-width:760px}form,article,fieldset{background:white;padding:18px;border:1px solid #c3d8d4;border-radius:12px;margin:12px 0}input,select,button{font:inherit;padding:10px;border:1px solid #aac5c2;border-radius:6px;box-sizing:border-box;width:100%;margin:4px 0 12px}button{background:#006255;color:white;cursor:pointer}a{color:#005e55;margin-right:15px}button:disabled{opacity:.45}</style>
 <main><a href="capacity-sessions.html">Live Session</a><a href="staff-login.html">Login staf</a>
-<h1>Pelatihan D1 · Produksi</h1><p>Bagikan tautan atau QR peserta dari Live Session. Peserta tidak perlu login. Laporan hanya untuk staf. Kedua tes memakai soal dan kunci yang sama. Gunakan email yang sama untuk memasangkan nilai.</p>
+<h1>Pelatihan D1 · Produksi</h1><p>Bagikan tautan atau QR peserta dari Live Session. Peserta tidak perlu login. Laporan hanya untuk staf. Kedua tes memakai soal dan kunci yang sama. Gunakan email pribadi atau simpan kode yang muncul saat pre-test untuk digunakan pada post-test.</p>
 <p id="msg" role=status></p><section id="list"></section>
 <form id="builder"><h2>Sesi baru</h2><p>Sesi langsung aktif setelah disimpan. Direktur dapat menutupnya di Live Session.</p><label>Judul pelatihan<input id="titleField" required maxlength=150></label><label>Tanggal<input type=date required id="dateField"></label><label>Target peserta<input type=number min=1 max=10000 value=1 required id="targetField"></label>
 <h2>Bank soal</h2><div id="bank"></div><button type=button id="add">Tambah soal</button><button id="save" disabled>Simpan sesi dan kedua tes</button><output id="notice"></output></form></main>
-<script src="js/live-d1.js?v=d1-reports-20261229a"></script><script src="js/auth.js?v=20260915-logout3"></script><script>
+<script src="js/live-d1.js?v=identity-20261229c"></script><script src="js/auth.js?v=20260915-logout3"></script><script>
 const el=id=>document.getElementById(id),url='https://yg-prepost-prod.yg-webgis-public-data-worker.workers.dev/v1/training';
 async function api(body){
 const token=window.YG_AUTH?.readStoredSession()?.token;if(!token)throw Error('Silakan login staf.');
