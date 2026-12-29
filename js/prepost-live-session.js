@@ -302,6 +302,18 @@
     });
   }
 
+  function dayunScoreRow(row) {
+    function validNumber(value, max) {
+      return (typeof value === 'number' ||
+        (typeof value === 'string' && /^\d+(\.\d+)?$/.test(value.trim()))) &&
+        Number.isFinite(Number(value)) && Number(value) >= 0 && Number(value) <= max;
+    }
+    const hasScore = (row.hasScore === undefined || row.hasScore === true) &&
+      validNumber(row.totalScore, 15) && Number.isInteger(Number(row.totalScore)) &&
+      validNumber(row.scorePercent, 100);
+    return Object.assign({}, row, {hasScore});
+  }
+
   function responseTableMarkup(rows, phase, canDelete){
     if(!rows.length){
       return '<p class="question-empty">Belum ada peserta ' + phase + '-test yang mengisi.</p>';
@@ -510,7 +522,9 @@
         applyMeta(qa);applySummary(qa);applyQuestions(qa);
         ['pre','post'].forEach(function(p){
           participants[p]=uniqueParticipants(qa.rows[p]);
-          document.getElementById('live-'+p+'-participants').innerHTML=responseTableMarkup(qa.rows[p],p,false);
+          const displayRows = dayCopy && archivedD1 && qa.authorized !== false
+            ? qa.rows[p].map(dayunScoreRow) : qa.rows[p];
+          document.getElementById('live-'+p+'-participants').innerHTML=responseTableMarkup(displayRows,p,false);
           document.getElementById('live-'+p+'-count').textContent=qa.rows[p].length;
         });
         renderDemographics(qa);if(trainingQA)toolsD1(qa);
