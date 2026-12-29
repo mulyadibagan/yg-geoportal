@@ -125,9 +125,6 @@
   }
 
   function applyMeta(detail){
-    if(sessionId===dayId && staffSession?.token && !params.has('d1')&&!document.getElementById('day-copy')){
-      let a=document.createElement('a');a.id='day-copy';a.href='?session='+dayId+'&d1=1';a.textContent='Lihat salinan D1 · 28 Des 19.42 WIB';document.getElementById('live-title').after(a)
-    }
     var titleNode = document.getElementById('live-title');
     var metaNode = document.getElementById('live-meta');
     var generatedNode = document.getElementById('live-generated');
@@ -512,7 +509,7 @@
       return;
     }
 
-    var dayCopy=sessionId===dayId&&params.get('d1')==='1';
+    var dayCopy=sessionId===dayId;
     var archivedD1=(dayCopy||['SESS-20261129-151604-954','SESS-20260725-100054-986','SESS-20260827-135540-314','SESS-20261017-021844-243','SESS-20261113-220555-969'].includes(sessionId))&&staffSession?.token;
     if(archivedD1)qaUrl='https://yg-prepost-prod.yg-webgis-public-data-worker.workers.dev/v1/training?id='+sessionId+'&report=1';
     if(qaUrl){
@@ -531,7 +528,7 @@
           document.getElementById('live-'+p+'-count').textContent=qa.rows[p].length;
         });
         renderDemographics(qa);if(trainingQA)toolsD1(qa);
-        if(archivedD1){document.getElementById('live-links').textContent=dayCopy?'Salinan D1 · 28 Des 19.42 WIB · '+qa.detailCount+' detail jawaban': 'Arsip D1 · Sesi ditutup · '+qa.rows.post.length+' respons post-test'+(qa.detailCount?' · '+qa.detailCount+' detail jawaban · '+qa.archiveCount+' arsip terpisah':'');}
+        if(archivedD1){document.getElementById('live-links').textContent=dayCopy?'Laporan utama D1 · '+qa.detailCount+' detail jawaban': 'Arsip D1 · Sesi ditutup · '+qa.rows.post.length+' respons post-test'+(qa.detailCount?' · '+qa.detailCount+' detail jawaban · '+qa.archiveCount+' arsip terpisah':'');}
         return;
       }catch(e){if(dayCopy||!archivedD1){applyError('D1 tidak tersedia. Periksa login staf.');return;}}
     }
