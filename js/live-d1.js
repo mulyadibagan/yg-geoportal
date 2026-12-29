@@ -26,11 +26,26 @@
     setTimeout(() => URL.revokeObjectURL(link.href), 30000);
   }
   // A shared address or a missing score is not a reliable match.
-  function pairs(rows) {
+  function cleanCode(value) {
+    const raw = String(value || '').trim();
+    return /^[A-HJ-NP-Z2-9]{5}[- ]?[A-HJ-NP-Z2-9]{5}$/i.test(raw)
+      ? raw.toUpperCase().replace(/[- ]/g,'') : '';
+  }
+  function newCode() {
+    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    return Array.from(crypto.getRandomValues(new Uint8Array(10)), n => alphabet[n % 32]).join('');
+  }
+  function pairs(rows, allowCodes = false) {
     function index(phase) {
       const byEmail = new Map();
       for (const row of rows[phase]) {
         const email = String(row.participantEmail || '').trim().toLowerCase();
+        const code = allowCodes && !email && cleanCode(row.participantCode);
+        if (code) {
+          const key = 'code:' + code;
+          byEmail.set(key, byEmail.has(key) ? null : row);
+          continue;
+        }
         if (!/^[^@\s*]+@[^@\s*]+\.[^@\s*]+$/.test(email)) continue;
         byEmail.set(email, byEmail.has(email) ? null : row);
       }
@@ -59,5 +74,5 @@
       post:n ? after/n : null, gain:n ? (after-before)/n : null};
   }
   window.YGLiveD1 = Object.freeze({production, simulation, migrated, isHistory,
-    isNative, isSimulation, closed, download, pairs});
+    isNative, isSimulation, closed, download, pairs, cleanCode, newCode});
 })();

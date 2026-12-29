@@ -1,0 +1,15 @@
+const assert = require('node:assert/strict'), vm = require('node:vm'), fs = require('node:fs');
+const ctx = {window:{},crypto:require('node:crypto').webcrypto};
+vm.runInNewContext(fs.readFileSync(__dirname+'/../js/live-d1.js','utf8'),ctx);
+const {newCode,cleanCode,pairs}=ctx.window.YGLiveD1;
+const code=newCode();
+assert.equal(code.length,10);
+assert.equal(cleanCode(code.slice(0,5).toLowerCase()+'-'+code.slice(5)),code);
+assert.equal(cleanCode('ABC0123'), '');
+const row=(participantCode,scorePercent)=>({participantCode,scorePercent,participantEmail:''});
+const rows={pre:[row(code,20)],post:[row(code,80)]};
+assert.equal(pairs(rows).n,0);
+assert.equal(pairs(rows,true).gain,60);
+rows.pre.push(row(code,40));
+assert.equal(pairs(rows,true).n,0);
+console.log('PASS code generation, normalization, pairing and duplicate exclusion');
