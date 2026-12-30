@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Live Session Pre/Post Test | YG GeoPortal</title>
-  <link rel="stylesheet" href="css/prepost-live-session.css?v=report-phone-301226">
+  <link rel="stylesheet" href="css/prepost-live-session.css?v=qr-full-301226">
   <link rel="stylesheet" href="css/navigation-v2.css?v=20260807-mobile-submenu-links1">
   <style>
     .live-shell [hidden]{display:none!important}
@@ -108,8 +108,14 @@
     </section>
   </main>
 
+  <dialog id="qr-view" aria-labelledby="qr-heading">
+    <h2 id="qr-heading" aria-live="polite"></h2>
+    <img alt="">
+    <div><button type="button" id="qr-switch"></button>
+      <button type="button" id="qr-close" autofocus>Tutup</button></div>
+  </dialog>
   <script src="js/auth.js?v=20260915-logout3"></script>
   <script src="js/live-d1.js?v=revoke5-20261230"></script>
-  <script src="js/prepost-live-session.js?v=revoke5-20261230"></script>
+  <script src="js/prepost-live-session.js?v=qr-full-301226"></script>
 </body>
 </html>
