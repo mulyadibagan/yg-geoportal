@@ -1,6 +1,6 @@
 {
   "type": "FeatureCollection",
-  "generatedAt": "2026-12-30T15:12:20.495Z",
+  "generatedAt": "2026-12-30T21:26:00.879Z",
   "periodDays": 30,
   "confidenceFilter": "high",
   "excludedSourceTypes": [
@@ -3896,13 +3896,7 @@
         "brightness": 322.18,
         "frp": 14.2,
         "daynight": "D",
-        "type": null,
-        "land_cover_class": 10,
-        "land_cover_label": "tree cover",
-        "land_cover_source": "ESA WorldCover 2021 v200 COG",
-        "land_cover_checked_at": "2026-12-30T15:12:23.884938+00:00",
-        "persistent_thermal_candidate": false,
-        "thermal_detection_days_30d": 1
+        "type": null
       }
     },
     {
@@ -3926,7 +3920,33 @@
         "land_cover_class": 10,
         "land_cover_label": "tree cover",
         "land_cover_source": "ESA WorldCover 2021 v200 COG",
-        "land_cover_checked_at": "2026-12-30T15:12:23.947267+00:00",
+        "land_cover_checked_at": "2026-12-30T21:26:04.421773+00:00",
+        "persistent_thermal_candidate": false,
+        "thermal_detection_days_30d": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          127.44443,
+          -1.45177
+        ]
+      },
+      "properties": {
+        "acq_date": "2026-12-30",
+        "acq_time": "1929",
+        "satellite": "Aqua",
+        "confidence": "high",
+        "brightness": 313.6,
+        "frp": 11.92,
+        "daynight": "N",
+        "type": null,
+        "land_cover_class": 10,
+        "land_cover_label": "tree cover",
+        "land_cover_source": "ESA WorldCover 2021 v200 COG",
+        "land_cover_checked_at": "2026-12-30T21:26:04.329616+00:00",
         "persistent_thermal_candidate": false,
         "thermal_detection_days_30d": 1
       }
@@ -7753,7 +7773,7 @@
     }
   ],
   "landCoverScreening": {
-    "generatedAt": "2026-12-30T15:12:23.947442+00:00",
+    "generatedAt": "2026-12-30T21:26:04.421991+00:00",
     "product": "ESA WorldCover 2021 v200",
     "access": "Direct public Cloud-Optimized GeoTIFF",
     "maxAgeHours": 36,
