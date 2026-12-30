@@ -1,0 +1,89 @@
+*{box-sizing:border-box}
+body{margin:0;background:#f3f7f5;color:#17392f;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.workspace{--green:#08684e;--line:#d6e3dd;--muted:#50695f;width:min(920px,calc(100% - 40px));margin:18px auto 0;padding-bottom:24px;overflow-wrap:anywhere}
+.workspace [hidden]{display:none!important}
+.workspace :is(h1,h2,h3,p,fieldset){margin:0}
+.workspace h1{font-size:clamp(26px,4vw,34px);line-height:1.2;letter-spacing:-.035em}
+.workspace h2{font-size:20px;line-height:1.35}
+.workspace :is(p,small){font-size:14px;color:var(--muted)}
+.workspace a{color:var(--green);text-decoration:none;font-weight:650}
+.workspace a:hover{text-decoration:underline}
+.workspace :focus-visible,#yg-staff-session button:focus-visible{outline:3px solid #ba790c;outline-offset:3px}
+.workspace :is(button,input,select,textarea){font:inherit;color:inherit}
+.workspace :is(button,.action,.back,summary,.tools label,#history-import,.session-nav a){
+ display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;font-size:15px;font-weight:650;cursor:pointer;line-height:1.35}
+.workspace :is(button,.action){border:1px solid #abc8bb;border-radius:11px;padding:10px 15px;background:white;color:var(--green)}
+.workspace :is(button,.action):hover:not(:disabled){background:#edf7f1;text-decoration:none}
+.workspace :is(button:disabled){opacity:.55;cursor:default}
+.workspace .primary,.workspace .primary:hover:not(:disabled),.session-nav a[aria-current]{background:var(--green);color:#fff;border-color:var(--green)}
+.workspace .primary:hover:not(:disabled){background:#06553f}
+.workspace .back{font-size:14px;min-height:44px}
+.session-nav{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#e1ece6;border-radius:14px;padding:4px;margin-bottom:22px}
+.session-nav a{border-radius:11px;text-align:center;padding:7px}
+.workspace svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.line,.tools{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.page-title{margin-bottom:16px}
+.page-title p,.panel h2+p{margin-top:5px}
+.panel,#bank fieldset,#d1-list article{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px;min-width:0;box-shadow:0 3px 8px #123d2e04}
+.panel+.panel,.workspace #bank fieldset{margin-top:16px}
+#builder label{display:grid;gap:6px;font-size:15px;font-weight:600;min-width:0}
+#builder :is(input,textarea,select){display:block;min-width:0;max-width:100%;width:100%;font-size:16px;font-weight:400;padding:11px 12px;background:#fff;border:1px solid #aec6bb;border-radius:10px;min-height:48px}
+#builder textarea{resize:vertical;line-height:1.4}
+#builder input[type=date]{appearance:none}
+.details-grid,.choices{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+.details-grid label:first-child{grid-column:1/-1}
+#builder .choices label{display:flex;align-items:center;gap:10px}
+.choices b,#session-count{background:#e5f3ec;color:#0b614a;font-size:14px;padding:5px 10px;border-radius:9px}
+#bank legend{font-size:16px;color:var(--green);font-weight:750;padding:0 7px}
+#bank fieldset{padding:14px 18px 18px}
+.answer{margin-top:16px;align-items:end}
+.answer label{flex:1;max-width:250px}
+.answer button{color:#97342e;border-color:transparent}
+#add{margin:16px 0;width:100%;border-style:dashed}
+#builder .save-area{text-align:center;padding-top:2px}
+#save{width:100%;min-height:52px;font-size:16px;margin-top:10px}
+#notice,#msg:not(:empty),#d1-message:not(:empty){display:block;color:#8d391e;font-weight:600;padding:8px 0}
+.workspace summary{display:list-item;line-height:46px}
+#list article{padding:12px 0;border-top:1px solid var(--line)}
+#list h3{font-size:16px}
+#list a{display:inline-flex;align-items:center;min-height:44px;margin-right:18px}
+#session-groups{display:flex;gap:20px;border-bottom:1px solid var(--line)}
+#session-groups button{border:0;border-bottom:3px solid transparent;padding:8px 2px;border-radius:0;color:var(--muted);background:transparent}
+#session-groups button[aria-pressed=true]{border-color:var(--green);color:var(--green)}
+#session-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0}
+#session-stats article{background:#f0f6f3;padding:13px 15px;border-radius:12px;display:flex;flex-direction:column-reverse;justify-content:end}
+#session-stats strong{font-size:26px;font-variant-numeric:tabular-nums;line-height:1.3}
+#session-stats span,.tools label{font-size:14px;color:var(--muted);font-weight:500}
+.tools input{height:20px;width:20px;accent-color:var(--green);margin:0}
+#d1-list{display:grid;gap:12px;margin-top:14px}
+#d1-list article{display:grid;grid-template-columns:1fr auto;gap:7px 12px;align-items:center;padding:18px}
+#d1-list article a:not(.action){font-size:17px;grid-column:1/-1}
+#d1-list article a:not(.action):after{content:' ↗';white-space:nowrap}
+#d1-list article :is(small,p){grid-column:1}
+#d1-list article :is(button,.action){justify-self:start}
+#d1-list .empty{text-align:center;background:#fff;border:1px dashed #b3cfc1;border-radius:16px;padding:30px 16px}
+.empty strong{display:block;font-size:18px;margin-bottom:6px}
+.empty .action{margin-top:16px}
+#history-import{font-size:14px;margin-top:10px}
+#yg-staff-session.yg-staff-session{position:static;width:fit-content;margin:0 auto max(26px,env(safe-area-inset-bottom));box-shadow:none}
+#yg-staff-session.yg-staff-session button{min-height:44px;padding:10px 16px}
+@media(max-width:640px){
+ .workspace{width:calc(100% - 24px);margin-top:4px}
+ .session-nav{margin-bottom:16px}
+ .session-nav a{font-size:14px;gap:5px;padding:5px}
+ .panel,#d1-list article{padding:15px;border-radius:14px}
+ .workspace #bank fieldset{padding:10px 12px 14px}
+ .choices,#d1-list article{grid-template-columns:minmax(0,1fr)}
+ .choices,.details-grid{gap:10px}
+ .details-grid{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+ .tools{gap:2px}
+ .tools button,#d1-list article :is(button,.action){width:100%}
+ #session-stats{grid-template-columns:1fr 1fr;gap:7px;margin:14px 0 8px}
+ #session-stats article{padding:10px 12px}
+ #session-stats strong{font-size:23px}
+ #session-groups{gap:16px}
+ #session-groups button{font-size:14px}
+ .page-title button{font-size:14px;padding:10px}
+ .workspace .page-title p{font-size:13px}
+}
+@media(max-width:390px){.details-grid{grid-template-columns:minmax(0,1fr)}.session-nav svg{display:none}.workspace .page-title h1{font-size:24px}}

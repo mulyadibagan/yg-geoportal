@@ -121,15 +121,26 @@
     ['sessions','target','pre','post'].forEach((key,i) => {
       el('prepost-stat-' + key).textContent = stats[i].toLocaleString('id-ID');
     });
-    el('session-count-label').textContent = closed ? 'Sesi program selesai' : 'Sesi program aktif';
+    el('session-count-label').textContent = closed ? 'Sesi selesai' : 'Sesi aktif';
     el('session-stats').hidden = false;
-    meta.textContent = [failed ? 'Data parsial. ' + failed + ' laporan belum terbaca. Tekan Refresh data.' : 'Sumber D1',
+    meta.textContent = [failed ? 'Data parsial. ' + failed + ' laporan belum terbaca. Tekan Perbarui.' : 'D1 · ' + (closed ? 'Riwayat pelatihan' : 'Sesi aktif'),
       rows.some(isTest) ? 'Sesi uji tidak dihitung' : '', data.qaUnavailable ? 'Simulasi tidak tersedia' : ''].filter(Boolean).join(' · ');
     el('session-export').disabled = !!failed || !real.length;
     el('session-export').onclick = () => d1.download('Ringkasan-D1-' + mode,
       [['ID sesi','Tanggal','Pelatihan','Status','Target','Pre-test','Post-test'],
         ...real.map(s => [s.id,s.activity_date,s.title,s.status,s.target,s.pre,s.post])]);
-    if (!rows.length) list.append(element('p',closed ? 'Belum ada riwayat pelatihan.' : 'Belum ada sesi aktif.'));
+    if (!rows.length) {
+      const empty = element('div','');
+      empty.className = 'empty';
+      empty.append(element('strong',closed ? 'Belum ada riwayat pelatihan' : 'Belum ada sesi aktif'));
+      if (!closed) {
+        const create = element('a','Buat sesi baru');
+        create.className = 'action primary';
+        create.href = 'training-d1.html';
+        empty.append(element('p','Buat sesi untuk membagikan tautan dan QR tes kepada peserta.'), create);
+      }
+      list.append(empty);
+    }
     for (const row of rows) {
       const card = document.createElement('article');
       const link = element('a',(row.qa ? '[Simulasi] ' : '') + (row.title || row.id));
@@ -140,6 +151,12 @@
       } else {
         card.append(element('p',[row.activity_date,'Target ' + (row.target ?? '—'),
           'Pre-test ' + row.pre,'Post-test ' + row.post].filter(Boolean).join(' · ')));
+        if (!closed) {
+          const share = element('a','Buka laporan dan QR');
+          share.href = link.href;
+          share.className = 'action primary';
+          card.append(share);
+        }
         if (isTest(row)) card.append(element('small','Di luar rekap program'));
         if (d1.isHistory(row.id)) card.append(element('small','Arsip D1 · Hanya baca'));
         else if (row.qa ? data.qaDirector : data.director) statusControl(card,row,closed);
