@@ -3,21 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>Sesi Pre/Post Test | YG GeoPortal</title>
+  <title>Live Session | YG GeoPortal</title>
   <link rel="icon" href="assets/logo-yayasan-gambut.png">
   <link rel="stylesheet" href="css/site-brand.css?v=20260720-program-dashboard1">
-  <link rel="stylesheet" href="css/monitoring.css?v=20260721-object-id1">
-  <link rel="stylesheet" href="css/capacity-building.css?v=20261227-active4">
   <link rel="stylesheet" href="css/language-switcher.css?v=20260721-all-pages1">
   <link rel="stylesheet" href="css/navigation-v2.css?v=20260807-mobile-submenu-links1">
   <meta name="theme-color" content="#087653">
-<style>
-    #session-groups{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 18px}
-    #session-groups button,[data-session-op]{border:1px solid #98bbae;background:white;color:#125440;border-radius:10px;padding:10px 14px;font:inherit;font-size:14px;font-weight:650;cursor:pointer}
-    #session-groups button[aria-pressed=true]{background:#125440;color:white;border-color:#125440}
-    #session-groups button:focus-visible,[data-session-op]:focus-visible{outline:3px solid #d28c22;outline-offset:3px}
-    [data-session-op]:disabled{opacity:.55;cursor:wait}
-  </style>
+  <link rel="stylesheet" href="css/session-workspace.css?v=mobile-301226">
 </head>
 <body data-live-staff-login>
   <header class="yg-page-header">
@@ -37,59 +29,41 @@
     </div>
   </header>
 
-  <main class="capacity-sessions-shell" data-staff-protected hidden>
-    <section class="capacity-sessions-intro">
-      <div><span class="eyebrow">CAPACITY BUILDING</span><h1>Live Session</h1><p>Sesi, respons peserta, dan laporan menggunakan D1 produksi. Enam sesi lama tersedia di Riwayat pelatihan dalam mode baca saja.</p></div>
-      <a href="capacity-building.html">← Peningkatan Kapasitas</a>
-    </section>
-    <nav class="staff-workflow" aria-label="Alur kerja staf capacity building">
-      <a href="capacity-building.html">Data Peningkatan Kapasitas</a>
-      <a href="training-d1.html">Pembuatan Sesi</a>
-      
-      <a class="active" href="capacity-sessions.html" aria-current="page">Live Session</a>
+  <main class="workspace" data-staff-protected hidden>
+    <a class="back" href="capacity-building.html">← Peningkatan Kapasitas</a>
+    <nav class="session-nav" aria-label="Pelatihan">
+      <a href="training-d1.html"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8M8 12h8"/></svg>Pembuatan Sesi</a>
+      <a href="capacity-sessions.html" aria-current="page"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M7.7 7.7a6 6 0 0 0 0 8.6M16.3 7.7a6 6 0 0 1 0 8.6M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/></svg>Live Session</a>
     </nav>
-
-    <section class="capacity-prepost" aria-label="Evaluasi pre dan post test">
-      <div class="capacity-prepost__head">
-        <div><span class="eyebrow">EVALUASI LIVE</span><h3>Laporan Pre/Post Test Capacity Building</h3><p id="prepost-live-meta" class="capacity-prepost__meta">Memuat pembaruan terakhir...</p></div>
-        <button id="prepost-refresh" type="button" class="capacity-prepost__refresh">Refresh data</button>
-      </div>
-      <label style="display:block;margin:12px 0"><input type="checkbox" id="include-tests" autocomplete="off"> Tampilkan juga sesi uji dan simulasi</label>
+    <div class="line page-title">
+      <div><h1>Live Session</h1><p id="prepost-live-meta" role="status">Memuat sesi…</p></div>
+      <button id="prepost-refresh" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0 0 5M20 4v6h-6"/></svg>Perbarui</button>
+    </div>
+    <section class="panel" aria-label="Ringkasan pelatihan">
       <div id="session-groups" role="group" aria-label="Status pelatihan">
-        <button type="button" data-group="active" aria-pressed="true">Sedang berlangsung</button>
+        <button type="button" data-group="active" aria-pressed="true">Sesi aktif</button>
         <button type="button" data-group="closed" aria-pressed="false">Riwayat pelatihan</button>
       </div>
-      <style>#d1-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px}#d1-list article{padding:16px;background:white;border:1px solid #c9dcd6;border-radius:12px;overflow-wrap:anywhere}#d1-list a{color:#125747;font-weight:700}#d1-list button{cursor:pointer;padding:9px 14px;background:#14544b;color:white;border:0;border-radius:8px;margin-right:6px}</style>
-      <style>
-        #session-stats[hidden]{display:none}
-        #d1-list{margin:14px 0}
-        #d1-list article{display:flex;align-items:flex-start;flex-wrap:wrap;align-content:flex-start;gap:6px}
-        #d1-list a,#d1-list p{width:100%;margin:0;line-height:1.55}
-        #d1-list p,#d1-list small{color:#46655c}
-        #session-export:disabled{opacity:.5;cursor:default}
-        #d1-message:empty{display:none}
-        @media(max-width:640px){#session-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
-      </style>
-      <div id="session-stats" class="capacity-prepost__stats" hidden>
+      <div id="session-stats" hidden>
         <article><span id="session-count-label">Sesi aktif</span><strong id="prepost-stat-sessions"></strong></article>
-        <article><span>Total target</span><strong id="prepost-stat-target"></strong></article>
-        <article><span>Respons pre-test</span><strong id="prepost-stat-pre"></strong></article>
-        <article><span>Respons post-test</span><strong id="prepost-stat-post"></strong></article>
+        <article><span>Target peserta</span><strong id="prepost-stat-target"></strong></article>
+        <article><span>Pre-test</span><strong id="prepost-stat-pre"></strong></article>
+        <article><span>Post-test</span><strong id="prepost-stat-post"></strong></article>
       </div>
-      <button type="button" id="session-export" data-session-op disabled>Unduh ringkasan CSV</button>
+      <div class="tools">
+        <label><input type="checkbox" id="include-tests" autocomplete="off"> Sertakan sesi uji dan simulasi</label>
+        <button type="button" id="session-export" disabled>Unduh ringkasan CSV</button>
+      </div>
       <p id="d1-message" role="status"></p>
-      <div id="d1-list"></div>
-      <a id="history-import" href="import-history.html" hidden>Impor arsip D1 · Direktur</a>
     </section>
-
-
+    <section id="d1-list" aria-label="Daftar sesi"></section>
+    <a id="history-import" href="import-history.html" hidden>Impor arsip D1 · Direktur</a>
   </main>
-
   <script src="js/auth.js?v=20260915-logout3"></script>
   <script src="js/live-d1.js?v=primary-20261230"></script>
   <script src="js/i18n.js?v=20260810-global-public1"></script>
   <script src="js/navigation-v2.js?v=20260807-mobile-menu-fix2"></script>
   <script src="js/pwa.js?v=20260723-edge-photo-fix1"></script>
-  <script src="js/live-dashboard.js?v=primary-20261230"></script>
+  <script src="js/live-dashboard.js?v=mobile-301226"></script>
 </body>
 </html>
