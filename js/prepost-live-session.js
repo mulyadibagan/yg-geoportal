@@ -258,6 +258,53 @@
       d1.download('Ringkasan-' + sessionId, values);
     };
   }
+  function manageFacilitators(panel) {
+    const box=document.createElement('details');
+    box.style.cssText='width:100%;margin:16px 0;text-align:left;background:#f1f8f5;border:1px solid #bdd8ce;border-radius:12px;padding:14px;box-sizing:border-box';
+    box.innerHTML=`<summary style="font-weight:700;cursor:pointer">Kelola fasilitator · Direktur</summary>
+      <p>Akses hanya untuk sesi ini. Staf yang ditunjuk dapat memulihkan kode serta melihatnya di tabel dan CSV. Pencabutan berlaku pada permintaan berikutnya. Salinan yang sudah diunduh tetap ada.</p>
+      <label>Email staf YG <input type="email" autocomplete="off" placeholder="nama@yayasangambut.org" style="width:min(300px,100%);box-sizing:border-box;font:inherit;padding:10px;border:1px solid #87aa9b;border-radius:6px"></label>
+      <button type="button">Tunjuk fasilitator</button>
+      <p role="status" aria-live="polite"></p><ul></ul>`;
+    const input=box.querySelector('input'),add=box.querySelector('button'),status=box.querySelector('p[role]'),list=box.querySelector('ul');
+    let busy=false;
+    async function sync(action,email) {
+      if(busy)return;
+      busy=true;add.disabled=input.disabled=true;
+      list.replaceChildren();
+      status.textContent='Memeriksa izin sesi…';
+      try {
+        const user=window.YG_AUTH.readStoredSession();
+        if(!user?.token)throw Error();
+        const res=await fetch(d1.production+'?id='+encodeURIComponent(sessionId)+'&facilitators=1',{
+          method:action?'POST':'GET',redirect:'error',cache:'no-store',credentials:'omit',
+          headers:{Authorization:'Bearer '+user.token,'Content-Type':'application/json'},
+          body:action?JSON.stringify({action,email}):undefined,signal:AbortSignal.timeout(15000)});
+        if(!res.ok)throw Error();
+        const result=await res.json();
+        if(!result.ok||result.sessionId!==sessionId||!Array.isArray(result.list))throw Error();
+        if(action&&result.list.includes(email)!==(action==='grant'))throw Error();
+        if(action)input.value='';
+        status.textContent=(action==='grant'?'Penunjukan tersimpan. ':action==='revoke'?'Akses dicabut. ':'')+
+          (result.list.length?'Fasilitator aktif ('+result.list.length+')':'Belum ada fasilitator yang ditunjuk.');
+        for(const account of result.list){
+          const li=document.createElement('li'),remove=document.createElement('button');
+          remove.type='button';remove.textContent='Cabut akses';
+          remove.onclick=()=>{if(confirm('Cabut akses '+account+' untuk sesi ini?'))sync('revoke',account)};
+          li.append(account+' ',remove);list.append(li);
+        }
+      }catch{
+        status.textContent='Daftar belum terverifikasi. Periksa email dan akses Direktur, lalu buka ulang menu untuk memeriksa status.';
+      }finally{busy=false;add.disabled=input.disabled=false}
+    }
+    add.onclick=()=>{
+      const email=input.value.trim().toLowerCase();
+      if(!email||!input.checkValidity()){status.textContent='Masukkan email yang valid.';return}
+      if(confirm('Izinkan '+email+' mengakses kode peserta hanya untuk sesi ini?'))sync('grant',email);
+    };
+    box.ontoggle=()=>{if(box.open)sync()};
+    panel.append(box);
+  }
   function recoveryPanel(panel) {
     const box=document.createElement('details');
     box.style.cssText='margin-top:16px;width:100%;text-align:left';
@@ -339,6 +386,7 @@
     };
     panel.append(exportBtn);
     if (d1.isNative(sessionId) && data.authorized !== false && data.canRecoverCode===true) {
+      if (!preview && data.canManageFacilitators===true) manageFacilitators(panel);
       recoveryPanel(panel);
       const link=document.createElement('a');
       link.href='prepost-live-session.html?session='+encodeURIComponent(sessionId)+'&view=staff';
