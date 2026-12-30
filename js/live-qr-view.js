@@ -1,5 +1,6 @@
 'use strict';
-window.YGPresentQR=function(grid,phase,sessionId,retireQR,request=window.fetch.bind(window)){
+window.YGWatchQR=function(grid,render,sessionId,retireQR,request=window.fetch.bind(window)){
+    let phase='pre',visible=false,native=false;
     const d1=window.YGLiveD1;
     const dialog=document.getElementById('qr-view');
     const image=dialog.querySelector('img');
@@ -14,8 +15,12 @@ window.YGPresentQR=function(grid,phase,sessionId,retireQR,request=window.fetch.b
     }
     const heading=document.getElementById('qr-heading');
     let deadline=0,expiry,disposed=false;
-    const current=()=>!disposed && dialog.open && grid.isConnected && dialog.onclose===cleanup;
+    const current=()=>!disposed && grid.isConnected;
     function hide(message='QR disembunyikan. Menunggu verifikasi sesi…'){
+      if(!visible && grid.textContent===message)return;
+      visible=false;
+      grid.querySelectorAll('a[download]').forEach(a=>URL.revokeObjectURL(a.href));
+      grid.textContent=message;
       if(!image.hidden)image.hidden=true;
       image.removeAttribute('src');
       change.disabled=true;
@@ -32,8 +37,16 @@ window.YGPresentQR=function(grid,phase,sessionId,retireQR,request=window.fetch.b
       deadline=Date.now()+10000;
       clearTimeout(expiry);
       expiry=setTimeout(expire,10000);
-      display(phase);
-      if(image.hidden)image.hidden=false;
+      if(!visible){
+        grid.textContent='';
+        render(openQR);
+        visible=true;
+      }
+      if(dialog.open)showImage();
+    }
+    function showImage(){
+      if(image.hidden)display(phase);
+      image.hidden=false;
       change.disabled=false;
     }
     heading.style.marginBlock='auto';
@@ -41,10 +54,22 @@ window.YGPresentQR=function(grid,phase,sessionId,retireQR,request=window.fetch.b
     change.onclick=()=>Date.now()<deadline ? display(phase==='pre'?'post':'pre') : hide();
     document.getElementById('qr-close').onclick=()=>dialog.close();
     const root=document.documentElement;
-    const native=window.top===window && document.fullscreenEnabled && !document.fullscreenElement;
+    function openQR(p){
+      if(!current() || !visible || Date.now()>=deadline){hide();return}
+      phase=p;
+      display(phase);
+      image.hidden=false;
+      change.disabled=false;
+      native=window.top===window && document.fullscreenEnabled && !document.fullscreenElement;
+      dialog.showModal();
+      if(native && root.requestFullscreen)root.requestFullscreen().catch(()=>{});
+    }
+    grid.addEventListener('click',event=>{
+      if(!visible || Date.now()>=deadline){event.preventDefault();event.stopPropagation();hide()}
+    },true);
     let busy=false;
     async function checkSession(){
-      if(!current())return;
+      if(!current()){cleanup();return}
       if(deadline && Date.now()>=deadline)hide();
       if(busy)return;
       const started=Date.now();
@@ -74,18 +99,22 @@ window.YGPresentQR=function(grid,phase,sessionId,retireQR,request=window.fetch.b
       finally{busy=false}
     }
     const timer=setInterval(checkSession,4000);
+    grid.stopQR=cleanup;
     function cleanup(){
       disposed=true;
       clearTimeout(expiry);
       document.removeEventListener('visibilitychange',checkSession);
       window.removeEventListener('online',checkSession);
       clearInterval(timer);
+    }
+    dialog.onclose=()=>{
+      if(dialog.open)return;
+      image.hidden=true;
+      image.removeAttribute('src');
       if(native && document.fullscreenElement===root) document.exitFullscreen().catch(()=>{});
     };
-    dialog.onclose=cleanup;
+
     document.addEventListener('visibilitychange',checkSession);
     window.addEventListener('online',checkSession);
-    dialog.showModal();
     checkSession();
-    if(native && root.requestFullscreen) root.requestFullscreen().catch(()=>{});
   }

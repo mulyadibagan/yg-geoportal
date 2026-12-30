@@ -10,14 +10,16 @@ test('Late status cannot restore an expired QR. Require a new verification.', as
     setTimeout(cb,ms){expire=cb;assert.equal(ms,10000)},setInterval(cb){tick=cb},Date:{now:()=>now},AbortSignal};
   vm.runInNewContext(source,env);
   const reply=(status='open',sessionId='trial')=>resolve({status:200,ok:true,json:async()=>({ok:true,session:{sessionId,status}})});
-  env.window.YGPresentQR({isConnected:true,querySelector:()=>({src:'test'})},'pre','trial',()=>retired=true,()=>new Promise(r=>resolve=r));
+  let open,cards=0;
+  const grid={isConnected:true,querySelector:()=>({src:'test'}),querySelectorAll:()=>[],addEventListener:noop,set textContent(s){cards=0}};
+  env.window.YGWatchQR(grid,fn=>{open=fn;cards=2},'trial',()=>retired=true,()=>new Promise(r=>resolve=r));
   assert(image.hidden);
-  reply();await new Promise(setImmediate);assert(!image.hidden);
-  now+=8000;const late=tick();now+=2001;expire();assert(image.hidden);
-  reply();await late;assert(image.hidden,'old reply restored the QR');
+  reply();await new Promise(setImmediate);assert.equal(cards,2);open("pre");assert(!image.hidden);
+  now+=8000;const late=tick();now+=2001;expire();assert(image.hidden);assert.equal(cards,0);
+  reply();await late;assert.equal(cards,0);assert(image.hidden,'old reply restored the QR');
   for(const args of [['pending'],['open','other'],[undefined,'other']]){
     const pending=tick();reply(...args);await pending;assert(image.hidden);
   }
-  const fresh=tick();reply();await fresh;assert(!image.hidden);
+  const fresh=tick();reply();await fresh;assert.equal(cards,2);assert(!image.hidden);
   const closed=tick();reply('closed');await closed;assert(retired);
 });
