@@ -87,3 +87,12 @@ body{margin:0;background:#f3f7f5;color:#17392f;font:16px/1.5 system-ui,-apple-sy
  .workspace .page-title p{font-size:13px}
 }
 @media(max-width:390px){.details-grid{grid-template-columns:minmax(0,1fr)}.session-nav svg{display:none}.workspace .page-title h1{font-size:24px}}
+
+@media(max-width:640px){
+ #d1-list article a:not(.action){min-height:44px;align-content:center}
+}
+@media(max-width:360px){
+ #builder .answer{display:grid;grid-template-columns:minmax(0,1fr)}
+ #builder .answer label{max-width:none}
+ #builder .answer button{justify-self:end}
+}
