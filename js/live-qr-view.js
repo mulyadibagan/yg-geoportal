@@ -13,14 +13,27 @@ window.YGWatchQR=function(grid,render,sessionId,retireQR,request=window.fetch.bi
       document.getElementById('qr-heading').textContent='Pindai untuk '+label;
       change.textContent=p==='pre'?'Tampilkan post-test':'Tampilkan pre-test';
     }
+    const links=document.getElementById('live-links');
+    function showLinks(){
+      for(const stage of ['pre','post']){
+        const link=document.createElement('a');
+        link.href='/prepost-test.html?session='+encodeURIComponent(sessionId)+'&phase='+stage;
+        link.target='_blank';
+        link.rel='noopener noreferrer';
+        link.textContent='Link '+stage+'-test';
+        links.append(link);
+      }
+    }
     const heading=document.getElementById('qr-heading');
     let deadline=0,expiry,disposed=false;
     const current=()=>!disposed && grid.isConnected;
     function hide(message='QR disembunyikan. Menunggu verifikasi sesi…'){
-      if(!visible && grid.textContent===message)return;
+      const notice=message.replace('QR disembunyikan','QR dan tautan tes disembunyikan');
+      if(!visible && !links.childElementCount && grid.textContent===notice)return;
       visible=false;
+      links.replaceChildren();
       grid.querySelectorAll('a[download]').forEach(a=>URL.revokeObjectURL(a.href));
-      grid.textContent=message;
+      grid.textContent=notice;
       if(!image.hidden)image.hidden=true;
       image.removeAttribute('src');
       change.disabled=true;
@@ -40,6 +53,7 @@ window.YGWatchQR=function(grid,render,sessionId,retireQR,request=window.fetch.bi
       if(!visible){
         grid.textContent='';
         render(openQR);
+        showLinks();
         visible=true;
       }
       if(dialog.open)showImage();
@@ -64,7 +78,7 @@ window.YGWatchQR=function(grid,render,sessionId,retireQR,request=window.fetch.bi
       dialog.showModal();
       if(native && root.requestFullscreen)root.requestFullscreen().catch(()=>{});
     }
-    grid.addEventListener('click',event=>{
+    for(const node of [grid,links])for(const eventName of ['click','auxclick','contextmenu'])node.addEventListener(eventName,event=>{
       if(!visible || Date.now()>=deadline){event.preventDefault();event.stopPropagation();hide()}
     },true);
     let busy=false;
