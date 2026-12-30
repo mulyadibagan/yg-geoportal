@@ -3,10 +3,11 @@
   const d1 = window.YGLiveD1;
   // This production test was explicitly recorded as a non-program activity.
   // Match only its ID. Keep its original API and Director controls.
-  const isTest = row => row.qa || row.id === 'D1P-315c0e5c-7510-43f2-8639-57d4da01cb77';
+  const isTest = row => row.qa || d1.isTrial(row.id);
   const el = id => document.getElementById(id);
   const nav = el('session-groups'), list = el('d1-list'), msg = el('d1-message');
   const meta = el('prepost-live-meta'), refreshButton = el('prepost-refresh');
+  const tests = el('include-tests');
   const staff = () => window.YG_AUTH?.readStoredSession()?.token;
   if (!staff()) {
     location.replace('staff-login.html?return=' + encodeURIComponent('capacity-sessions.html' + location.search));
@@ -43,7 +44,7 @@
       const cancel = button('Batal', render);
       const confirm = button(closed ? 'Ya, buka sesi' : 'Ya, tutup sesi', async () => {
         if (busy || !(row.qa ? d1.isSimulation(row.id) : d1.isNative(row.id))) return;
-        busy = true;
+        busy = tests.disabled = true;
         refreshButton.disabled = confirm.disabled = cancel.disabled = true;
         const status = closed ? 'open' : 'closed';
         msg.textContent = 'Memeriksa status D1…';
@@ -68,13 +69,13 @@
   async function load() {
     revision++;
     history = historyPending = null;
-    const [primary, qa] = await Promise.all([api(d1.production), api(d1.simulation).catch(() => null)]);
+    const [primary, qa] = await Promise.all([api(d1.production), tests.checked ? api(d1.simulation).catch(() => null) : null]);
     if (!Array.isArray(primary.list)) throw Error('Daftar sesi D1 belum tersedia.');
     const list = primary.list.filter(s => d1.isNative(s.id)).map(s => ({...s,qa:false}));
     if (Array.isArray(qa?.list)) {
       for (const s of qa.list) if (d1.isSimulation(s.id)) list.push({...s,qa:true});
     }
-    data = {list, director:primary.director, qaDirector:qa?.director, qaUnavailable:!Array.isArray(qa?.list)};
+    data = {list, director:primary.director, qaDirector:qa?.director, qaUnavailable:tests.checked && !Array.isArray(qa?.list)};
   }
   // The list endpoint can omit migrated sessions. Read the authorized reports
   // only when history is opened, retaining only aggregate counts on this page.
@@ -97,13 +98,14 @@
     if (version === revision) { history = result; render(); }
   }
   function render() {
+    tests.disabled = busy;
     list.replaceChildren();
     el('session-stats').hidden = true;
     el('session-export').disabled = true;
     el('history-import').hidden = !data?.director;
     if (!data) { meta.textContent = busy ? 'Memuat daftar D1…' : 'Daftar D1 belum tersedia.'; return; }
     const closed = mode === 'closed';
-    const rows = data.list.filter(s => closed ? d1.closed(s) : s.status === 'open');
+    const rows = data.list.filter(s => (tests.checked || !isTest(s)) && (closed ? d1.closed(s) : s.status === 'open'));
     if (closed && !history) {
       meta.textContent = 'Memeriksa enam laporan historis di D1…';
       historyPending ||= loadHistory(revision);
@@ -163,6 +165,8 @@
     msg.textContent = '';
     render();
   };
+  tests.checked = false;
+  tests.onchange = refresh;
   refreshButton.onclick = refresh;
   refresh();
 })();
