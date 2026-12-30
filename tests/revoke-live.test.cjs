@@ -6,6 +6,13 @@ const window={location:{search:'?session='+sid},YG_AUTH:{readStoredSession:()=>(
 const tables={};
 const document={getElementById:id=>tables[id]??={after:x=>panel=x},addEventListener(){},createElement:t=>{if(t==='details')return box;let el={style:{},children:[],append(...x){this.children.push(...x)}};if(t==='input')inputs.push(el);return el}};
 const ctx={window,document,URLSearchParams,AbortSignal,setTimeout:()=>1,clearTimeout(){},setInterval(fn,ms){tick=fn;assert.equal(ms,15000)},fetch:async(u,o)=>{
+  if(o.method==='POST'){
+    assert(u.includes('&audit=1'));
+    const event=JSON.parse(o.body);
+    assert.deepEqual(Object.keys(event),['action','withCodes']);
+    assert(['csv','recover'].includes(event.action));
+    return {ok:true,json:async()=>({ok:true,sessionId:sid})};
+  }
   assert.equal(o.method,'GET');assert.equal(o.cache,'no-store');calls++;
   if(offline)throw Error('offline');
   return {ok:true,json:async()=>({ok:true,session:{sessionId:sid,status:'closed'},canRecoverCode:active,canManageFacilitators:false,rows:{pre:[{participantCode:code,participantName:'Sim',participantGender:'P',participantAgeCategory:'26',participantDelegate:'YG'}],post:[]}})}
