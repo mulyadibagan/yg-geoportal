@@ -1,0 +1,36 @@
+<!doctype html><html lang="id"><meta charset="utf-8"><meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Uji pengiriman terputus 7190</title>
+<style>body{font:16px system-ui;color:#163d34}iframe{width:47%;height:215px}pre{white-space:pre-wrap}</style>
+<body><h1>Uji formulir 7190</h1>
+<p>Hanya simulasi 7190. Pengiriman selalu diblokir di halaman ini.</p><pre role="status"></pre>
+<script>
+(async()=>{
+ const params=new URLSearchParams(location.search), id=params.get('session');
+ const valid=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),v=>v.toString(16).padStart(2,'0')).join('')==='b8f63823bd6549a836677022925a934b7c72b01dd700ead3976e6e1b181f673b';
+ const phase=params.get('phase');
+ if(!await valid(id)||!['pre','post'].includes(phase))return;
+ document.querySelector('h1').textContent=phase+' · Simulasi putus saat kirim';
+ const html=await (await fetch('../prepost-test.html',{cache:'no-store'})).text();
+ const doc=new DOMParser().parseFromString(html,'text/html');
+ const base=new URL('../',location.href);
+ const css=doc.querySelector('link[rel=stylesheet]');
+ css.href=new URL(css.getAttribute('href'),base);
+ document.head.append(css);
+ const main=doc.querySelector('main');
+ 
+ main.querySelector('img').src=new URL(main.querySelector('img').getAttribute('src'),base);
+ document.body.append(main);
+ const real=window.fetch.bind(window);
+ window.fetch=async(url,options)=>{
+   if(options?.method==='GET' && url===window.YGLiveD1.production+'?id='+id+'&phase='+phase)return real(url,options);
+   document.querySelector('pre').textContent='Koneksi pengiriman diputus sebelum mencapai D1.';
+   throw new TypeError('Failed to fetch');
+ };
+ for(const item of doc.querySelectorAll('script[src]')){
+   const src=new URL(item.getAttribute('src'),base);
+   if(src.origin!==location.origin||!['/js/live-d1.js','/js/prepost-test.js'].includes(src.pathname))continue;
+   await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=reject;document.body.append(s)});
+ }
+})();
+</script></body></html>
