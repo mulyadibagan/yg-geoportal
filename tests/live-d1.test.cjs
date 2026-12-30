@@ -75,6 +75,10 @@ async function dashboard() {
   const settle = () => new Promise(resolve => setImmediate(resolve));
   await settle();
   assert.equal(el('prepost-stat-pre').textContent,'3');
+  assert.equal(el('d1-list').children.length,1);
+  assert.deepEqual(requests,[d1.production]);
+  el('include-tests').checked=true;
+  await el('include-tests').onchange();
   assert.equal(el('d1-list').children.length,2);
   el('session-groups').onclick({target:{closest:()=>({dataset:{group:'closed'}})}});
   await settle();
@@ -101,3 +105,38 @@ async function dashboard() {
   console.log('PASS dashboard, simulations, read-only history, CSV sanitization, partial failure and refresh');
 }
 dashboard().catch(err=>{console.error(err);process.exitCode=1});
+
+async function primaryRoutes(){
+  const native='D1P-00000000-0000-0000-0000-000000000001';
+  const trial='D1P-315c0e5c-7510-43f2-8639-57d4da01cb77';
+  for(const [id,dest] of [['','training-d1.html'],['bad','capacity-sessions.html'],
+     ...[native,...d1.migrated].map(id=>[id,'prepost-live-session.html?session='+id])]){
+    let target;
+    vm.runInNewContext(read('js/posttest-builder.js'),{URLSearchParams,window:{YGLiveD1:d1},
+      location:{search:'?phase=post&session='+id,replace:url=>target=url}});
+    assert.equal(target,dest);
+  }
+  for(const file of ['js/report-v6.js','js/capacity-building.js','js/posttest-builder.js',
+      'capacity-session-create.html','posttest-builder.html','training-d1.html']){
+    assert.doesNotMatch(read(file),/page=prepost-|prepost-(create|update|submit)-|api\/prepost\//);
+  }
+  const opts=[], select={appendChild:o=>opts.push(o.value)};
+  const r=read('js/report-v6.js');
+  const ctx={window:{YGLiveD1:d1,YG_AUTH:{readStoredSession:()=>({token:'fixture'})}},
+    capacitySessionSelect:select,capacitySessionOptionsLoaded:false,AbortSignal,
+    Option:function(label,value){this.value=value},fetch:async(url,o)=>{
+      assert.equal(o.method,'GET');assert(url.startsWith(d1.production));
+      return {ok:true,json:async()=>({ok:true,director:true,list:[{id:native},{id:trial},{id:'QA3-'+native.slice(4)}]})};
+    }};
+  vm.runInNewContext(r.slice(r.indexOf('  let capacityRevision'),r.indexOf('  function makeLegacyObjectId')),ctx);
+  await ctx.loadCapacityEvidenceSessions();
+  assert.deepEqual(opts,[native,...d1.migrated]);
+  await assert.rejects(ctx.readTrainingD1(trial));
+  const detail={session:{sessionId:native,targetParticipants:1},summary:{preAvgPercent:0,postAvgPercent:100},
+    questions:[{phase:'pre'},{phase:'post'}],rows:{pre:[{totalScore:0,participantCode:'PRIVATE'}],post:[{totalScore:1}]}};
+  const sum=ctx.capacityAggregate(detail);
+  assert.equal(sum.gainScore,1);assert(!JSON.stringify(sum).includes('PRIVATE'));
+  detail.rows.pre[0].totalScore=null;assert.throws(()=>ctx.capacityAggregate(detail));
+  console.log('PASS old bookmarks and D1 evidence routing, trial exclusion and aggregate privacy');
+}
+primaryRoutes().catch(err=>{console.error(err);process.exitCode=1});
