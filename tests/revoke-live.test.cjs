@@ -5,7 +5,8 @@ const box={style:{},open:true,querySelectorAll:()=>[show,reset],querySelector:k=
 const window={location:{search:'?session='+sid},YG_AUTH:{readStoredSession:()=>({token:'mock'})},addEventListener(){},alert(){alerts++}};
 const tables={};
 const document={getElementById:id=>tables[id]??={after:x=>panel=x},addEventListener(){},createElement:t=>{if(t==='details')return box;let el={style:{},children:[],append(...x){this.children.push(...x)}};if(t==='input')inputs.push(el);return el}};
-const ctx={window,document,URLSearchParams,AbortSignal,setTimeout:()=>1,clearTimeout(){},setInterval(fn,ms){tick=fn;assert.equal(ms,15000)},fetch:async(u,o)=>{
+let now=10000,expire,delay,release;
+const ctx={Date:class extends Date{static now(){return now}},window,document,URLSearchParams,AbortSignal,setTimeout(fn,ms){if(ms<=4500){expire=fn;delay=ms}return 1},clearTimeout(){},setInterval(fn,ms){tick=fn;assert.equal(ms,2000)},fetch:async(u,o)=>{
   if(o.method==='POST'){
     assert(u.includes('&audit=1'));
     const event=JSON.parse(o.body);
@@ -13,7 +14,7 @@ const ctx={window,document,URLSearchParams,AbortSignal,setTimeout:()=>1,clearTim
     assert(['csv','recover'].includes(event.action));
     return {ok:true,json:async()=>({ok:true,sessionId:sid})};
   }
-  assert.equal(o.method,'GET');assert.equal(o.cache,'no-store');calls++;
+  assert.equal(o.method,'GET');assert.equal(o.cache,'no-store');calls++;if(release===true)await new Promise(resolve=>release=resolve);
   if(offline)throw Error('offline');
   return {ok:true,json:async()=>({ok:true,session:{sessionId:sid,status:'closed'},canRecoverCode:active,canManageFacilitators:false,rows:{pre:[{participantCode:code,participantName:'Sim',participantGender:'P',participantAgeCategory:'26',participantDelegate:'YG'}],post:[]}})}
 }};
@@ -23,13 +24,21 @@ vm.runInContext(src('live-d1'),ctx);
 window.YGLiveD1={...window.YGLiveD1,download:(n,r)=>exported=r};
 vm.runInContext(src('prepost-live-session').replace('  init();','  window.api={readReport,toolsD1};'),ctx);
 (async()=>{
- const data=await window.api.readReport();window.api.toolsD1(data);
+ const data=await window.api.readReport();now+=600;window.api.toolsD1(data);
+ assert.equal(delay,3900);
  const csv=async expected=>{
    const n=calls;exported=null;await panel.children[0].onclick();assert.equal(calls,n+1);
    if(expected===null)return assert.equal(exported,null);
    assert.equal(exported[0].includes('Kode peserta'),expected);
    assert.equal(JSON.stringify(exported).includes(code),expected);
  };
+ inputs.forEach((e,i)=>e.value=['Sim','P','26','YG'][i]);await show.onclick();assert(status.textContent.includes('ABCDE'));
+ assert.equal(delay,4500);
+ release=true;const pending=tick();now+=4500;expire();
+ assert.equal(status.textContent,'');assert(box.hidden);assert(inputs.every(i=>!i.value));
+ assert(!tables['live-pre-participants'].innerHTML.includes(code));
+ release();release=false;await pending;assert(box.hidden);
+ await tick();assert(!box.hidden);
  inputs.forEach((e,i)=>e.value=['Sim','P','26','YG'][i]);await show.onclick();assert(status.textContent.includes('ABCDE'));
  await csv(true);active=false;await tick();
  assert.equal(status.textContent,'');assert(box.hidden);assert(!tables['live-pre-participants'].innerHTML.includes(code));
