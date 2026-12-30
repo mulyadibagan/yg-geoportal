@@ -558,7 +558,7 @@
       expand.type='button';
       expand.textContent='Layar penuh · '+p+'-test';
       expand.setAttribute('aria-haspopup','dialog');
-      expand.onclick=()=>presentQR(grid,p);
+      expand.onclick=()=>window.YGPresentQR(grid,p,sessionId,retireQR);
       card.append(link,expand);
       grid.append(card);
     }};document.head.append(script);
