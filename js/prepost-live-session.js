@@ -19,7 +19,10 @@
   }
   let preview=d1.isNative(sessionId)&&params.get('view')==='staff';
   if(preview)qaUrl+='&view=staff';
+  // Count network time against the facilitator's display window.
+  const codeWindowMs=4500;
   async function readReport(){
+    const started=Date.now();
     var user=window.YG_AUTH.readStoredSession();
     if(!user || !user.token) throw Error('Login staf diperlukan');
     var response=await fetch(qaUrl,{method:'GET',redirect:'error',cache:'no-store',
@@ -32,6 +35,7 @@
       data.canRecoverCode=false;
       for(const phase of ['pre','post'])for(const row of data.rows?.[phase]||[])delete row.participantCode;
     }
+    data.codeDeadline=started+codeWindowMs;
     return data;
   }
   let permissionEpoch=0,maskCodes=()=>{},onVerified=()=>{};
@@ -50,13 +54,16 @@
     }
   }
   function monitorCodes(data,recovery){
-    let masked=false,running=false;
+    const limited=data.canManageFacilitators!==true;
+    let masked=false,running=false,expiryTimer,deadline=0;
     function render(rows){
       for(const phase of ['pre','post']){
         document.getElementById('live-'+phase+'-participants').innerHTML=responseTableMarkup(rows[phase],phase);
       }
     }
     maskCodes=()=>{
+      clearTimeout(expiryTimer);
+      deadline=0;
       permissionEpoch++;
       recovery.clear();
       recovery.box.hidden=true;
@@ -65,6 +72,14 @@
       masked=true;
     };
     onVerified=fresh=>{
+      if(limited){
+        if(fresh.codeDeadline<=Date.now()||document.hidden||preview){maskCodes();throw Error('Izin kedaluwarsa')}
+        if(fresh.codeDeadline>deadline){
+          deadline=fresh.codeDeadline;
+          clearTimeout(expiryTimer);
+          expiryTimer=setTimeout(maskCodes,Math.max(0,deadline-Date.now()));
+        }
+      }
       if(masked && !preview){
         render(fresh.rows);
         recovery.box.hidden=false;
@@ -81,7 +96,11 @@
     document.addEventListener('visibilitychange',()=>document.hidden?maskCodes():refresh());
     window.addEventListener('offline',maskCodes);
     window.addEventListener('online',refresh);
-    setInterval(refresh,15000);
+    if(limited){
+      if(document.hidden||data.codeDeadline<=Date.now())maskCodes();
+      else onVerified(data);
+    }
+    setInterval(refresh,limited?2000:15000);
   }
   function text(v){ return v === null || v === undefined ? '' : String(v).trim(); }
   function esc(v){ return text(v).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
