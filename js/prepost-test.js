@@ -12,7 +12,87 @@
   var isProdD1 = d1.isNative(sessionId);
   var trainingQA = isProdD1 || d1.isSimulation(sessionId);
   if (trainingQA) qaUrl = (isProdD1 ? d1.production : d1.simulation) + '?id=' + sessionId;
+  const draftPrefix = 'yg.draft.v1.' + sessionId + '.';
+  const draftKey = draftPrefix + phase;
+  const byId = id => document.getElementById(id);
+  let pendingDraft = false, draftBox;
+  function clearDraft(all = false) {
+    try {
+      for (const part of all ? ['pre','post'] : [phase]) localStorage.removeItem(draftPrefix + part);
+    } catch {}
+  }
+  function setupDraft() {
+    if (!document.createElement || document.querySelector('main').inert) return;
+    try {
+      for (const key of Object.keys(localStorage).filter(k=>k.startsWith('yg.draft.v1.'))) {
+        if (JSON.parse(localStorage.getItem(key))?.until <= Date.now()) localStorage.removeItem(key);
+      }
+    } catch {}
+    const fields = ['name','email','gender','age-category','delegate','delegate-custom'];
+    const radios = () => [...byId('question-list').querySelectorAll('input[type=radio]')];
+    const signature = () => JSON.stringify([byId('question-list').textContent,radios().map(r=>[r.name,r.value])])
+      .split('').reduce((h,c)=>Math.imul(h ^ c.charCodeAt(0),16777619)>>>0,2166136261);
+    draftBox = document.createElement('section');
+    draftBox.className = 'test-card';
+    draftBox.innerHTML = '<label style="display:block"><input style="width:auto" type="checkbox"> Simpan otomatis di perangkat pribadi ini</label><small role="status">Hindari di HP bersama. Draf berlaku 2 jam sejak perubahan terakhir. Kode peserta tidak disimpan.</small>';
+    document.querySelector('.test-card').before(draftBox);
+    const opt = draftBox.querySelector('input'), note = draftBox.querySelector('small');
+    let restoring = false;
+    function save() {
+      if (restoring || pendingDraft || !opt.checked || !fresh() || savedOnce) return;
+      const values = fields.map(k=>byId('participant-'+k).value);
+      if (mode.value !== 'email') values[1] = '';
+      const checked = radios().flatMap((r,i)=>r.checked?[i]:[]);
+      try {
+        localStorage.setItem(draftKey, JSON.stringify({until:Date.now()+7200000,values,method:mode.value,checked,signature:signature()}));
+        note.textContent = 'Draf tersimpan selama 2 jam di perangkat ini. Kode tidak disimpan. Hilangkan centang untuk menghapus draf.';
+      } catch { note.textContent = 'Draf gagal disimpan. Jangan tutup halaman.'; }
+    }
+    opt.onchange = () => {
+      if (opt.checked) save();
+      else { clearDraft(); note.textContent = 'Penyimpanan otomatis dimatikan. Draf lokal dihapus.'; }
+    };
+    for (const event of ['input','change']) document.addEventListener(event,e=>{
+      if (e.target.closest('.test-card') && !draftBox.contains(e.target)) save();
+    });
+    let draft;
+    try { draft = JSON.parse(localStorage.getItem(draftKey)); }
+    catch { note.textContent = 'Penyimpanan lokal tidak tersedia.'; return; }
+    if (!draft) return;
+    if (!(draft.until > Date.now()) || !Array.isArray(draft.values) || !Array.isArray(draft.checked)) return clearDraft();
+    pendingDraft = true;
+    const prompt = document.createElement('div');
+    prompt.innerHTML = '<p>Ada draf '+phase+'-test di perangkat ini. Lanjutkan hanya jika draf ini milik Anda.</p><button type="button">Lanjutkan draf</button> <button type="button">Buang draf dan mulai baru</button>';
+    draftBox.prepend(prompt);
+    opt.disabled = true;
+    const [resume,discard] = prompt.querySelectorAll('button');
+    const finish = () => { pendingDraft=false; opt.disabled=false; prompt.remove(); syncAccess(); };
+    discard.onclick = () => { clearDraft(); finish(); };
+    resume.onclick = () => {
+      if (!fresh() || ended) return;
+      try { draft=JSON.parse(localStorage.getItem(draftKey)); } catch { return; }
+      if (!draft || !(draft.until>Date.now())) { discard.click(); note.textContent='Draf sudah tidak tersedia.'; return; }
+      restoring=true;
+      mode.value=draft.method==='email'?'email':phase==='pre'?'reuse':'code';
+      mode.onchange();
+      fields.forEach((k,i)=>{byId('participant-'+k).value=draft.values[i] || '';});
+      syncDelegateCustomField();
+      const same=draft.signature===signature();
+      if (same) for (const [index,r] of radios().entries()) {
+        if (draft.checked.includes(index)) {
+          r.checked=true;
+          r.dispatchEvent(new Event('change',{bubbles:true}));
+        }
+      }
+      restoring=false;
+      opt.checked=true;
+      finish();
+      note.textContent=(same?'Draf dipulihkan. ':'Soal berubah. Silakan jawab kembali. ')+(mode.value==='email'?'':'Ketik ulang kode yang Anda catat. ');
+    };
+  }
+
   function unavailable(closed) {
+    if (closed && isProdD1) clearDraft(true);
     document.getElementById('session-title').textContent = closed ? 'Sesi sudah ditutup' : 'Sesi tidak ditemukan';
     document.getElementById('session-meta').textContent = closed ?
       'Penerimaan jawaban telah berakhir.' : 'Periksa tautan tes dengan fasilitator.';
@@ -145,7 +225,7 @@
       if(d1.closed(sessionDetail.session)){ unavailable(true); return; }
       if (trainingQA) setupIdentity();
       renderMeta();renderQuestions();
-      if (isProdD1 && !document.getElementById('submit-test').disabled) watchSession(started);
+      if (isProdD1 && !document.getElementById('submit-test').disabled) { setupDraft(); watchSession(started); }
       return;
     }
   }
@@ -157,10 +237,10 @@
     if (!isProdD1) return;
     const locked = !fresh();
     document.querySelectorAll('.test-card:not(.test-actions), #question-jump').forEach(el => {
-      el.style.display = locked ? 'none' : '';
+      el.style.display = locked || (pendingDraft && el !== draftBox) ? 'none' : '';
     });
     const button = document.getElementById('submit-test');
-    button.disabled = locked || sending || savedOnce;
+    button.disabled = pendingDraft || locked || sending || savedOnce;
     button.style.display = locked ? 'none' : '';
     if (locked) {
       document.getElementById('session-title').textContent = ended ? 'Sesi sudah ditutup' : 'Memeriksa status sesi…';
@@ -171,6 +251,8 @@
   }
   function stopTest() {
     ended = true;
+    clearDraft(true);
+    draftBox?.remove();
     clearInterval(poll);
     clearTimeout(expiry);
     syncAccess();
@@ -278,7 +360,7 @@
     return window.navigator?.locks ? window.navigator.locks.request(key, reserve) : reserve();
   }
   async function submitAnswers(){
-    if (!fresh() || sending || savedOnce) return syncAccess();
+    if (pendingDraft || !fresh() || sending || savedOnce) return syncAccess();
     var name = text(document.getElementById('participant-name').value);
     const useCode = mode?.value === 'code' || mode?.value === 'reuse';
     const confirmCode = useCode && (phase === 'post' || mode.value === 'reuse');
@@ -374,6 +456,7 @@
         if (!fresh()) return;
         var saved=await qaRequest(trainingQA?payload:{phase:phase,answers:sentAnswers});
         savedOnce = true;
+        if (isProdD1) { clearDraft(); draftBox?.remove(); }
         if(useCode){
           codeField.readOnly = true;
           if (confirmCode) document.getElementById('confirm-code').readOnly = true;
