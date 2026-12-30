@@ -42,3 +42,27 @@ body{margin:0;background:#f2f8f5;color:#183b31;font-family:"Segoe UI",Tahoma,Ari
 .participant-group td[data-label=Gender]::before,.participant-group td[data-label=Nilai]::before{content:attr(data-label) ' ';color:#50655c}
 .participant-group td:has(.response-remove){grid-column:1/-1;margin-top:5px}
 }
+
+@media screen and (max-width:680px){
+ .live-shell{padding:10px;line-height:1.45}
+ .live-header,.live-card{padding:14px}
+ .live-header h1{font-size:24px;line-height:1.25}
+ .live-card h2{font-size:20px}
+ .live-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .live-stats article{padding:10px 8px}
+ .live-stats span,.live-generated,.breakdown-chips span{font-size:13px}
+ .live-stats strong{font-size:21px}
+ .live-shell :is(button,select,input,a,summary),#yg-staff-session button{box-sizing:border-box;max-width:100%;min-height:46px;font-size:15px}
+ .live-shell :is(input,select){width:100%;font-size:16px;padding:9px;border:1px solid #abc7ba;border-radius:9px;background:white;color:inherit}
+ .live-shell :is(.live-back,.live-links a,#native-tools>a){display:inline-flex;align-items:center;margin-bottom:0}
+ .live-links a{flex:1;justify-content:center;text-align:center}
+ .live-participant-toggle,.live-participant-toggle>*,.live-participant-toggle button{width:100%;box-sizing:border-box;min-width:0}
+ #native-tools details{padding:10px!important;margin:0!important}
+ #native-tools summary{padding:10px 0;cursor:pointer}
+ #native-tools>div:has(a[download]){order:-1;justify-content:center;margin:4px 0!important}
+ #native-tools a[download]{display:block;text-align:center;width:100%;padding:8px 4px 14px;border:1px solid #bbd8cb;border-radius:14px;background:white;color:#08684e;font-weight:700}
+ #native-tools a[download] img{width:min(100%,270px);height:auto;margin:0 auto 4px;image-rendering:pixelated}
+ .live-shell :focus-visible{outline:3px solid #ad6900;outline-offset:2px}
+ .question-option,.participant-group td{font-size:14px}
+ #yg-staff-session.yg-staff-session{position:static;width:fit-content;margin:0 auto max(24px,env(safe-area-inset-bottom))}
+}
