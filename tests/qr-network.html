@@ -6,6 +6,7 @@
 <label>Kondisi <select id="mode"><option value="late">Balasan melewati batas</option><option value="slow" selected>Tunda 4 detik</option><option value="offline">Terputus</option></select></label>
 <button id="start">Periksa sesi</button>
 <div id="live-links"></div><div id="native-tools" class="live-participant-toggle"></div>
+<button id="pause-grid">Putuskan koneksi QR</button><button id="resume-grid">Pulihkan koneksi QR</button>
 <pre id="log"></pre></main>
 <dialog id="qr-view" aria-labelledby="qr-heading">
     <output id="state"></output><h2 id="qr-heading" aria-live="polite"></h2>
@@ -14,7 +15,7 @@
       <button type="button" id="qr-close" autofocus>Tutup</button><button id="cut">Putuskan</button><button id="resume">Pulihkan jaringan</button></div>
   </dialog>
 <script src="../js/live-d1.js?v=revoke5-20261230"></script>
-<script src="../js/live-qr-view.js?v=deadline2"></script>
+<script src="../js/live-qr-view.js?v=grid1"></script>
 <script>
 'use strict';
 // Only public GETs. Uses the production viewer.
@@ -24,6 +25,9 @@ function log(s){byId('state').textContent=s;byId('log').textContent+=new Date().
 byId('cut').onclick=()=>{mode='offline';log('Putus')};
 new MutationObserver(()=>log(byId('qr-view').querySelector('img').hidden?'Tersembunyi':'Terlihat')).observe(byId('qr-view').querySelector('img'),{attributes:true,attributeFilter:['hidden']});
 byId('resume').onclick=()=>{mode='online';log('Jaringan pulih')};
+byId('pause-grid').onclick=byId('cut').onclick;
+byId('resume-grid').onclick=byId('resume').onclick;
+new MutationObserver(()=>log(byId('qr-grid')?.querySelector('a[download]')?'Kartu terlihat':'Kartu tersembunyi')).observe(byId('native-tools'),{childList:true,subtree:true});
 byId('start').onclick=async()=>{
  const id=byId('sid').value.trim();
  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(id))),x=>x.toString(16).padStart(2,'0')).join('');
@@ -39,7 +43,9 @@ function render(){
     const grid=document.createElement('div');grid.id='qr-grid';grid.style='display:flex;flex-wrap:wrap;gap:12px;margin:16px 0';panel.append(grid);
     const script=document.createElement('script');script.src='../js/vendor/yg-qrcode-1.4.4.js';
     script.onerror=()=>grid.textContent='QR gagal dimuat. Gunakan tautan tes di atas.';
-    script.onload=()=>{if(!grid.isConnected)return;for(const p of ['pre','post']){
+    script.onload=()=>{if(!grid.isConnected)return;
+      watchTrial(grid,renderCards);
+      function renderCards(openQR){for(const p of ['pre','post']){
       const url=new URL('../prepost-test.html',location.href);url.searchParams.set('session',sessionId);url.searchParams.set('phase',p);
       const qr=qrcode(0,'M');qr.addData(url.href);qr.make();
       const link=document.createElement('a');link.download=p+'-'+sessionId+'.gif';const imageData=qr.createDataURL(8,32);
@@ -53,22 +59,23 @@ function render(){
       expand.type='button';
       expand.textContent='Layar penuh · '+p+'-test';
       expand.setAttribute('aria-haspopup','dialog');
-      expand.onclick=()=>presentQR(grid,p);
+      expand.onclick=()=>openQR(p);
       card.append(link,expand);
       grid.append(card);
-    }};document.head.append(script);
+    }}};document.head.append(script);
   }
   function retireQR(){
     const grid=document.getElementById('qr-grid');
     if(!grid || !grid.isConnected) return;
     const dialog=document.getElementById('qr-view');
+    grid.stopQR?.();
     if(dialog.open)dialog.close();
     dialog.querySelector('img').removeAttribute('src');
     grid.querySelectorAll('a[download]').forEach(a=>URL.revokeObjectURL(a.href));
     grid.remove();
     document.getElementById('live-links').textContent='D1 · Sesi ditutup';
   }
-  function presentQR(grid,phase){
+  function watchTrial(grid,renderCards){
     let attempt=0;
     const fetch=async (url,options)=>{
       const late=mode==='late';
@@ -92,6 +99,6 @@ function render(){
       log((slow?'Tunda 4 detik':late && attempt===3?'Balasan lama':'Normal')+' · D1 '+response.status);
       return response;
     };
-    window.YGPresentQR(grid,phase,sessionId,retireQR,fetch);
+    window.YGWatchQR(grid,renderCards,sessionId,retireQR,fetch);
   }
 </script></html>
