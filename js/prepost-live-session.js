@@ -17,6 +17,8 @@
     const endpoint = d1.isSimulation(sessionId) ? d1.simulation : d1.production;
     qaUrl = endpoint + '?id=' + sessionId + '&report=1';
   }
+  const preview=d1.isNative(sessionId)&&params.get('view')==='staff';
+  if(preview)qaUrl+='&view=staff';
   async function readReport(){
     var user=window.YG_AUTH.readStoredSession();
     if(!user || !user.token) throw Error('Login staf diperlukan');
@@ -26,6 +28,10 @@
     if(!response.ok) throw Error('D1 '+response.status);
     var data=await response.json();
     if(!data.ok || data.session.sessionId!==sessionId) throw Error('Sesi D1 tidak cocok');
+    if (d1.isNative(sessionId) && (preview || data.canRecoverCode!==true)) {
+      data.canRecoverCode=false;
+      for(const phase of ['pre','post'])for(const row of data.rows?.[phase]||[])delete row.participantCode;
+    }
     return data;
   }
   function text(v){ return v === null || v === undefined ? '' : String(v).trim(); }
@@ -296,7 +302,7 @@
       try {
         const fresh=await readReport();
         if(version!==revision || !box.open || document.hidden)return;
-        if(fresh.authorized===false || !Array.isArray(fresh.rows?.pre))throw Error();
+        if(fresh.canRecoverCode!==true || fresh.authorized===false || !Array.isArray(fresh.rows?.pre))throw Error();
         const rows=fresh.rows.pre;
         const matches=rows.filter(r=>fields.every((key,i)=>norm(r[key])===values[i]));
         const row=matches.length===1?matches[0]:null;
@@ -328,10 +334,17 @@
         const delta = pairs.delta.get(r);
         rows.push([data.session.title,data.session.activityDate,phase,r.participantName,r.participantEmail,r.participantCode,r.participantGender,r.participantAgeCategory,r.participantDelegate,r.totalScore,r.scorePercent,delta == null ? '' : Number(delta.toFixed(2)),r.submittedAt]);
       }
+      if(data.canRecoverCode!==true)for(const cells of rows)cells.splice(5,1);
       d1.download('Laporan-' + sessionId,rows);
     };
     panel.append(exportBtn);
-    if (d1.isNative(sessionId) && data.authorized !== false) recoveryPanel(panel);
+    if (d1.isNative(sessionId) && data.authorized !== false && data.canRecoverCode===true) {
+      recoveryPanel(panel);
+      const link=document.createElement('a');
+      link.href='prepost-live-session.html?session='+encodeURIComponent(sessionId)+'&view=staff';
+      link.textContent='Pratinjau staf tanpa akses kode';
+      panel.append(link);
+    } else if(preview) panel.append('Pratinjau staf tanpa akses kode');
     if (d1.closed(data.session)) return;
     const grid=document.createElement('div');grid.style='display:flex;flex-wrap:wrap;gap:12px;margin:16px 0';panel.append(grid);
     const script=document.createElement('script');script.src='js/vendor/yg-qrcode-1.4.4.js';
