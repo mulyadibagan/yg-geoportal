@@ -1,0 +1,44 @@
+<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Uji akses 7190</title>
+<style>body{max-width:48rem;margin:4vh auto;padding:16px;font:16px/1.55 system-ui;color:#123b34}button{background:#075d50;color:white;border:0;padding:12px;margin:6px;border-radius:10px;font:inherit}button:disabled{opacity:.5}pre{white-space:pre-wrap}</style>
+<h1>Uji akses 7190</h1><p>Khusus Direktur di Lanskap. Uji laporan sesi tertutup selama maksimal lima menit. Tidak menampilkan identitas atau kode peserta.</p>
+<button id="start">Mulai uji</button><button id="check" disabled>Periksa akses</button><button id="end" disabled>Akhiri uji</button><pre role="status"></pre>
+<script src="../js/auth.js?v=20260915-logout3"></script><script src="../js/live-d1.js?v=primary-20261230"></script>
+<script>
+(()=>{
+ const sid='D1P-315c0e5c-7510-43f2-8639-57d4da01cb77',base=window.YGLiveD1.production+'?id='+sid+'&';
+ const [start,check,end]=document.querySelectorAll('button'),log=t=>document.querySelector('pre').textContent+=t+'\n';
+ let trial,expires=0;
+ const call=async(key,query,body)=>{
+   if(!key||location.origin!=='https://lanskap.yayasangambut.org')throw Error();
+   const r=await fetch(base+query,{method:body?'POST':'GET',credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(12000),headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+   return {status:r.status,data:r.ok?await r.json():null};
+ };
+ const admin=()=>window.YG_AUTH.readStoredSession()?.token;
+ const run=async fn=>{start.disabled=check.disabled=end.disabled=true;try{await fn()}catch{log('Pemeriksaan tidak selesai. Periksa login dan koneksi.')}finally{start.disabled=!!trial;check.disabled=end.disabled=!trial}};
+ start.onclick=()=>run(async()=>{
+   const result=await call(admin(),'trial7190=1',{action:'issue'});
+   if(!result.data?.key||result.data.sessionId!==sid)return log('Akses uji tidak diterbitkan · '+result.status);
+   trial=result.data.key;expires=result.data.until;
+   log('Akses uji aktif · 7190 · maksimal 5 menit');
+ });
+ check.onclick=()=>run(async()=>{
+   const k=trial;
+   const report=await call(k,'report=1');
+   if(report.data?.session?.sessionId!==sid)return log('Laporan ditolak · '+report.status);
+   const data=report.data, n=Object.values(data.rows).flat().filter(x=>!!x.participantCode).length;
+   const audit=await call(k,'audit=1'),manage=await call(k,'facilitators=1');
+   const recovery=await call(k,'audit=1',{action:'recover',withCodes:true});
+   const csv=await call(k,'audit=1',{action:'csv',withCodes:true});
+   const limited=await call(k,'audit=1',{action:'csv',withCodes:false});
+   log('Laporan '+report.status+' · '+data.rows.pre.length+' pre / '+data.rows.post.length+' post · kode '+(n?'tersedia':'tersembunyi')+' · izin pemulihan '+data.canRecoverCode+' · kelola '+data.canManageFacilitators);
+   log('Audit '+audit.status+' · daftar fasilitator '+manage.status+' · pemulihan '+recovery.status+' · CSV lengkap '+csv.status+' · CSV terbatas '+limited.status);
+ });
+ end.onclick=()=>run(async()=>{
+   const r=await call(admin(),'trial7190=1',{action:'end'});
+   if(!r.data?.ok)return log('Periksa penghentian · '+r.status);
+   const after=await call(trial,'report=1');
+   log('Akses uji setelah dihentikan · '+after.status);
+   if(after.status===401||after.status===403)trial=null;
+ });
+})();
+</script></html>
