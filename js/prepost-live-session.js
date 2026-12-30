@@ -544,7 +544,9 @@
     const grid=document.createElement('div');grid.id='qr-grid';grid.style='display:flex;flex-wrap:wrap;gap:12px;margin:16px 0';panel.append(grid);
     const script=document.createElement('script');script.src='js/vendor/yg-qrcode-1.4.4.js';
     script.onerror=()=>grid.textContent='QR gagal dimuat. Gunakan tautan tes di atas.';
-    script.onload=()=>{if(!grid.isConnected)return;for(const p of ['pre','post']){
+    script.onload=()=>{if(!grid.isConnected)return;
+      window.YGWatchQR(grid,renderCards,sessionId,retireQR);
+      function renderCards(openQR){for(const p of ['pre','post']){
       const url=new URL('prepost-test.html',location.href);url.searchParams.set('session',sessionId);url.searchParams.set('phase',p);
       const qr=qrcode(0,'M');qr.addData(url.href);qr.make();
       const link=document.createElement('a');link.download=p+'-'+sessionId+'.gif';const imageData=qr.createDataURL(8,32);
@@ -558,62 +560,21 @@
       expand.type='button';
       expand.textContent='Layar penuh · '+p+'-test';
       expand.setAttribute('aria-haspopup','dialog');
-      expand.onclick=()=>window.YGPresentQR(grid,p,sessionId,retireQR);
+      expand.onclick=()=>openQR(p);
       card.append(link,expand);
       grid.append(card);
-    }};document.head.append(script);
+    }}};document.head.append(script);
   }
   function retireQR(){
     const grid=document.getElementById('qr-grid');
     if(!grid || !grid.isConnected) return;
     const dialog=document.getElementById('qr-view');
+    grid.stopQR?.();
     if(dialog.open)dialog.close();
     dialog.querySelector('img').removeAttribute('src');
     grid.querySelectorAll('a[download]').forEach(a=>URL.revokeObjectURL(a.href));
     grid.remove();
     document.getElementById('live-links').textContent='D1 · Sesi ditutup';
-  }
-  function presentQR(grid,phase){
-    const dialog=document.getElementById('qr-view');
-    const image=dialog.querySelector('img');
-    const change=document.getElementById('qr-switch');
-    function display(p){
-      phase=p;
-      const label=p==='pre'?'Pre-test':'Post-test';
-      image.src=grid.querySelector('a[download^="'+p+'-"] img').src;
-      image.alt='QR '+label;
-      document.getElementById('qr-heading').textContent='Pindai untuk '+label;
-      change.textContent=p==='pre'?'Tampilkan post-test':'Tampilkan pre-test';
-    }
-    display(phase);
-    change.onclick=()=>display(phase==='pre'?'post':'pre');
-    document.getElementById('qr-close').onclick=()=>dialog.close();
-    const root=document.documentElement;
-    const native=window.top===window && document.fullscreenEnabled && !document.fullscreenElement;
-    let busy=false;
-    async function checkSession(){
-      if(!dialog.open || busy || !grid.isConnected)return;
-      busy=true;
-      try{
-        const base=d1.isNative(sessionId)?d1.production:d1.simulation;
-        const res=await fetch(base+'?id='+encodeURIComponent(sessionId)+'&phase='+phase,
-          {credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(6000)});
-        if(res.status===410)retireQR();
-        else if(res.ok){
-          const payload=await res.json();
-          if(payload.ok && payload.session?.sessionId===sessionId && d1.closed(payload.session))retireQR();
-        }
-      }catch{/* A network failure does not confirm closure. */}
-      finally{busy=false}
-    }
-    const timer=setInterval(checkSession,5000);
-    dialog.onclose=()=>{
-      clearInterval(timer);
-      if(native && document.fullscreenElement===root) document.exitFullscreen().catch(()=>{});
-    };
-    dialog.showModal();
-    checkSession();
-    if(native && root.requestFullscreen) root.requestFullscreen().catch(()=>{});
   }
   async function init(){
     if (!qaUrl) {
