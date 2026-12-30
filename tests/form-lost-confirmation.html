@@ -22,11 +22,16 @@
  main.querySelector('img').src=new URL(main.querySelector('img').getAttribute('src'),base);
  document.body.append(main);
  const real=window.fetch.bind(window);
+ function synthetic({participantName,participantEmail,participantCode}){
+   return /^ack7190-[0-9]+@example\.invalid$/.test(participantEmail) ||
+     (participantEmail==='' && /^Simulasi Kode Konfirmasi [0-9]{13}$/.test(participantName) &&
+      /^[A-Z0-9]{10}$/.test(participantCode));
+ }
  let sent=false;
  window.fetch=async(url,options)=>{
    if(options?.method==='GET' && url===window.YGLiveD1.production+'?id='+id+'&phase='+phase)return real(url,options);
    if(!sent && options?.method==='POST' && url===window.YGLiveD1.production+'?id='+id+'&phase='+phase &&
-      /^ack7190-[0-9]+@example\.invalid$/.test(JSON.parse(options.body).participantEmail)){
+      synthetic(JSON.parse(options.body))){
      sent=true;
      const response=await real(url,options);
      if(!response.ok)return response;
