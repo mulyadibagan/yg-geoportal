@@ -47,6 +47,8 @@ window.YGPresentQR=function(grid,phase,sessionId,retireQR,request=window.fetch.b
       if(!current())return;
       if(deadline && Date.now()>=deadline)hide();
       if(busy)return;
+      const started=Date.now();
+      const previousDeadline=deadline;
       busy=true;
       try{
         const base=d1.isNative(sessionId)?d1.production:d1.simulation;
@@ -59,6 +61,12 @@ window.YGPresentQR=function(grid,phase,sessionId,retireQR,request=window.fetch.b
           if(!current() || !payload.ok || payload.session?.sessionId!==sessionId)return;
           const status=payload.session.status ?? payload.session.sessionStatus;
           if(d1.closed(payload.session))retireQR();
+          else if(Date.now()-started>=6000 ||
+            (previousDeadline && started<previousDeadline && Date.now()>=previousDeadline)){
+            // An in-flight request cannot renew an expired display.
+            if(deadline && Date.now()>=deadline)hide();
+            return;
+          }
           else if(status==='open' || status==='active' ||
             (status==null && res.status===200 && Array.isArray(payload.questions) && payload.questions.length>0))confirmActive();
         }
