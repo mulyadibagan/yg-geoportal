@@ -693,11 +693,12 @@
 
   function capacityEvidenceText(summary){
     if(!summary) return '';
+    const score = value => value == null ? '—' : Number(value).toLocaleString('id-ID');
     return 'Pre: ' + Number(summary.preRespondents || 0).toLocaleString('id-ID') +
       ' | Post: ' + Number(summary.postRespondents || 0).toLocaleString('id-ID') +
-      ' | Rata-rata pre: ' + Number(summary.preAvgScore || 0).toLocaleString('id-ID') +
-      ' | Rata-rata post: ' + Number(summary.postAvgScore || 0).toLocaleString('id-ID') +
-      ' | Gain: ' + Number(summary.gainScore || 0).toLocaleString('id-ID');
+      ' | Rata-rata pre: ' + score(summary.preAvgScore) +
+      ' | Rata-rata post: ' + score(summary.postAvgScore) +
+      ' | Gain: ' + score(summary.gainScore);
   }
 
   function renderCapacitySessionSummary(summary){
@@ -731,7 +732,9 @@
     const pre=detail.rows.pre, post=detail.rows.post;
     function average(rows,phase){
       const max=detail.questions.filter(q=>q.phase===phase).length;
-      if(!Array.isArray(rows)||!rows.length||!max) throw Error();
+      if(!Array.isArray(rows)) throw Error();
+      if(!rows.length) return null;
+      if(!max) throw Error();
       return rows.reduce((sum,row)=>{
         const v=row.totalScore;
         if(row.hasScore===false || !/^[0-9]+$/.test(String(v)) || Number(v)>max) throw Error();
@@ -740,11 +743,13 @@
     }
     const preAvgScore=average(pre,'pre'), postAvgScore=average(post,'post');
     const target=Number(detail.session.targetParticipants);
-    const gainPercent=Number(detail.summary.postAvgPercent)-Number(detail.summary.preAvgPercent);
-    if(!Number.isFinite(gainPercent)) throw Error();
+    if(!pre.length && !post.length) throw Error();
+    const both=pre.length>0 && post.length>0;
+    const gainPercent=both ? Number(detail.summary.postAvgPercent)-Number(detail.summary.preAvgPercent) : null;
+    if(both && !Number.isFinite(gainPercent)) throw Error();
     return {sessionId:detail.session.sessionId,preRespondents:pre.length,postRespondents:post.length,
-      preAvgScore,postAvgScore,gainScore:postAvgScore-preAvgScore,gainPercent,
-      completionRate:target>0 ? 100*pre.length/target : 0};
+      preAvgScore,postAvgScore,gainScore:both ? postAvgScore-preAvgScore : null,gainPercent,
+      completionRate:target>0 && pre.length ? 100*pre.length/target : null};
   }
 
   async function loadCapacitySessionDetail(sessionId){
@@ -4107,20 +4112,12 @@
       supportPostRespondents:capacityEvidence
         ? Number(capacityEvidence.postRespondents || 0)
         : '',
-      supportPreAvg:capacityEvidence
-        ? Number(capacityEvidence.preAvgScore || 0)
-        : '',
-      supportPostAvg:capacityEvidence
-        ? Number(capacityEvidence.postAvgScore || 0)
-        : '',
-      supportGain:capacityEvidence
-        ? Number(capacityEvidence.gainScore || 0)
-        : '',
-      supportGainPercent:capacityEvidence
-        ? Number(capacityEvidence.gainPercent || 0)
-        : '',
+      supportPreAvg:capacityEvidence?.preAvgScore ?? '',
+      supportPostAvg:capacityEvidence?.postAvgScore ?? '',
+      supportGain:capacityEvidence?.gainScore ?? '',
+      supportGainPercent:capacityEvidence?.gainPercent ?? '',
       supportEvidenceStatus:selectedType === 'Capacity Building'
-        ? (capacityEvidence ? 'Lengkap' : 'Belum Lengkap')
+        ? (capacityEvidence?.gainScore != null ? 'Lengkap' : 'Belum Lengkap')
         : '',
       images:compressedImages,
       documents:selectedType === 'Capacity Building' ? capacityDocuments : []
