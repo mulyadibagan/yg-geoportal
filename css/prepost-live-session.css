@@ -79,3 +79,6 @@ html:has(#qr-view[open]){overflow:hidden}
 #qr-view div{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 #qr-view #qr-close{background:white;color:#08684e}
 @media print{#qr-view[open]{display:none}}
+
+#qr-view img[hidden],#qr-view #qr-switch:disabled{display:none!important}
+#qr-view h2{max-width:32ch;overflow-wrap:anywhere}
