@@ -115,6 +115,7 @@
       if(result.status===410){const err=Error('Sesi ditutup');err.closed=true;throw err;}
       if (!result.ok) {
         const failure = new Error('D1 ' + result.status);
+        failure.httpStatus = result.status;
         if (isProdD1 && phase === 'pre' && body?.participantCode) {
           const detail = await result.json().catch(() => null);
           failure.codeConflict = detail?.code === 'YG_PRE_CODE_CONFLICT' ||
@@ -246,7 +247,7 @@
       document.getElementById('session-title').textContent = ended ? 'Sesi sudah ditutup' : 'Memeriksa status sesi…';
       document.getElementById('session-meta').textContent = ended ?
         'Penerimaan jawaban telah berakhir.' : 'Soal disembunyikan sementara hingga sesi terkonfirmasi aktif.';
-      if (!sending && !savedOnce) document.getElementById('submit-status').textContent = '';
+      if (!sending && !savedOnce && (ended || !byId('submit-status').dataset?.uncertain)) byId('submit-status').textContent = '';
     } else renderMeta();
   }
   function stopTest() {
@@ -432,6 +433,7 @@
 
     sending = true;
     button.disabled = true;
+    if (status.dataset) delete status.dataset.uncertain;
     status.textContent = 'Mengirim jawaban...';
 
     try{
@@ -474,6 +476,15 @@
       if (error.unmatched) {
         status.textContent = 'Jawaban belum disimpan. Periksa kode pre-test dan tautan sesi. Jika sudah benar, hubungi fasilitator.';
         codeField.focus();
+        return;
+      }
+      if (isProdD1 && !error.codeConflict && (!error.httpStatus || error.httpStatus >= 500 || error.httpStatus === 408)) {
+        if (status.dataset) status.dataset.uncertain = 'yes';
+        const identity = useCode ? 'kode peserta yang sama' : 'email yang sama';
+        status.textContent = 'Konfirmasi belum diterima. Jawaban Anda mungkin sudah tersimpan. ' +
+          'Saat koneksi pulih, aman untuk mengirim ulang dengan ' + identity +
+          '. Hanya jawaban pertama untuk tes ini yang disimpan.' +
+          (useCode ? ' Jangan membuat kode baru. Jika penyimpanan belum dapat dipastikan, hubungi fasilitator.' : '');
         return;
       }
       if (useCode && phase === 'pre') {
