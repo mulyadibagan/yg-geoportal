@@ -252,6 +252,69 @@
       d1.download('Ringkasan-' + sessionId, values);
     };
   }
+  function recoveryPanel(panel) {
+    const box=document.createElement('details');
+    box.style.cssText='margin-top:16px;width:100%;text-align:left';
+    box.innerHTML = `<summary style="cursor:pointer;font-weight:700">Pulihkan kode peserta</summary>
+      <p>Fasilitator, cocokkan data pre-test secara langsung dengan peserta. Tunjukkan kode hanya kepada peserta tersebut. Kode otomatis disembunyikan setelah 30 detik.</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px"></div>
+      <p><button type="button">Tampilkan kode pertama</button> <button type="button">Bersihkan</button></p>
+      <strong role="status" style="font-size:1.2rem"></strong>`;
+    const [show,reset]=box.querySelectorAll('button');
+    const result=box.querySelector('strong');
+    const fields=['participantName','participantGender','participantAgeCategory','participantDelegate'];
+    const inputs=['Nama lengkap','Jenis kelamin','Kategori umur','Utusan lembaga'].map(title=>{
+      const label=document.createElement('label'),input=document.createElement('input');
+      input.autocomplete='off';
+      input.style.cssText='display:block;box-sizing:border-box;width:100%;font:inherit;padding:10px;border:1px solid #87aa9b;border-radius:6px;margin-top:5px';
+      label.append(title,input);
+      box.querySelector('div').append(label);
+      return input;
+    });
+    const norm=v=>String(v??'').normalize('NFKC').toLowerCase().replace(/\s+/g,'');
+    let revision=0,timer;
+    function hide(){
+      revision++;
+      clearTimeout(timer);
+      result.textContent='';
+      show.disabled=false;
+    }
+    function clear(){
+      hide();
+      inputs.forEach(input=>input.value='');
+    }
+    box.oninput=hide;
+    reset.onclick=clear;
+    box.ontoggle=()=>{if(!box.open)clear()};
+    window.addEventListener('pagehide',clear);
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)clear()});
+    show.onclick=async()=>{
+      hide();
+      const version=revision,values=inputs.map(input=>norm(input.value));
+      if(values.includes('')){result.textContent='Lengkapi empat data pre-test.';return}
+      show.disabled=true;
+      try {
+        const fresh=await readReport();
+        if(version!==revision || !box.open || document.hidden)return;
+        if(fresh.authorized===false || !Array.isArray(fresh.rows?.pre))throw Error();
+        const rows=fresh.rows.pre;
+        const matches=rows.filter(r=>fields.every((key,i)=>norm(r[key])===values[i]));
+        const row=matches.length===1?matches[0]:null;
+        const code=row && !text(row.participantEmail) && d1.cleanCode(row.participantCode);
+        if(!code || rows.filter(r=>d1.cleanCode(r.participantCode)===code).length!==1){
+          result.textContent='Tidak ada satu kode yang dapat dipastikan. Periksa data bersama peserta atau hubungi Direktur.';
+          return;
+        }
+        result.textContent='Kode pre-test '+code.slice(0,5)+'-'+code.slice(5);
+        timer=setTimeout(clear,30000);
+      } catch {
+        if(version===revision)result.textContent='Akses laporan belum terverifikasi. Periksa login staf.';
+      } finally {
+        if(version===revision)show.disabled=false;
+      }
+    };
+    panel.append(box);
+  }
   function toolsD1(data, pairs){
     const panel=document.createElement('section');
     panel.id='native-tools';
@@ -268,6 +331,7 @@
       d1.download('Laporan-' + sessionId,rows);
     };
     panel.append(exportBtn);
+    if (d1.isNative(sessionId) && data.authorized !== false) recoveryPanel(panel);
     if (d1.closed(data.session)) return;
     const grid=document.createElement('div');grid.style='display:flex;flex-wrap:wrap;gap:12px;margin:16px 0';panel.append(grid);
     const script=document.createElement('script');script.src='js/vendor/yg-qrcode-1.4.4.js';
