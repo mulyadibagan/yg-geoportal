@@ -26,7 +26,10 @@ vm.runInContext(src('prepost-live-session').replace('  init();','  window.api={r
  inputs.forEach((e,i)=>e.value=['Sim','P','26','YG'][i]);await show.onclick();assert(status.textContent.includes('ABCDE'));
  await csv(true);active=false;await tick();
  assert.equal(status.textContent,'');assert(box.hidden);assert(!tables['live-pre-participants'].innerHTML.includes(code));
- await csv(false);active=true;await tick();assert(!box.hidden);
+ await csv(false);
+ await Promise.all([tick(),panel.children[0].onclick()]);
+ assert.equal(alerts,0);assert(!JSON.stringify(exported).includes(code));
+ active=true;await tick();assert(!box.hidden);
  active=false;await csv(false);assert(box.hidden);
  offline=true;await csv(null);assert.equal(alerts,1);
  console.log('PASS revoke on timer, revoke before export, fresh GET, offline cancellation');
