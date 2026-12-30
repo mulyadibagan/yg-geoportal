@@ -3,7 +3,7 @@
 <title>Uji koneksi QR 7190</title><link rel="stylesheet" href="../css/prepost-live-session.css?v=qr-hide-301226">
 <main class="live-shell"><h1>Uji koneksi QR 7190</h1>
 <label>ID sesi khusus <input id="sid" autocomplete="off"></label>
-<label>Kondisi <select id="mode"><option value="slow">Tunda 4 detik</option><option value="offline">Terputus</option></select></label>
+<label>Kondisi <select id="mode"><option value="late">Balasan melewati batas</option><option value="slow" selected>Tunda 4 detik</option><option value="offline">Terputus</option></select></label>
 <button id="start">Periksa sesi</button>
 <div id="live-links"></div><div id="native-tools" class="live-participant-toggle"></div>
 <pre id="log"></pre></main>
@@ -69,16 +69,27 @@ function render(){
     document.getElementById('live-links').textContent='D1 · Sesi ditutup';
   }
   function presentQR(grid,phase){
+    let attempt=0;
     const fetch=async (url,options)=>{
-      if(mode==='offline'){log('Terputus · GET gagal');throw new TypeError('offline')}
+      const late=mode==='late';
+      if(late){
+        attempt++;
+        log('Permintaan '+attempt);
+        if(attempt===2)throw new TypeError('offline');
+      }
+      if(mode==='offline'||mode==='hold'){log('Terputus · GET gagal');throw new TypeError('offline')}
       const slow=mode==='slow';
       const response=await window.fetch(url,options);
       if(mode==='offline')throw Error('offline');
+      if(late && attempt===3){
+        await new Promise(resolve=>setTimeout(resolve,3500));
+        if(mode==='late')mode='hold';
+      }
       if(slow)await new Promise(resolve=>setTimeout(resolve,4000));
       if(mode==='offline')throw Error('offline');
       options.signal.throwIfAborted();
-      if(response.ok)log('Status '+(await response.clone().json()).session.status);
-      log((slow?'Tunda 4 detik':'Normal')+' · D1 '+response.status);
+      if(response.ok)log('Sesi cocok: '+((await response.clone().json()).session.sessionId===sessionId));
+      log((slow?'Tunda 4 detik':late && attempt===3?'Balasan lama':'Normal')+' · D1 '+response.status);
       return response;
     };
     window.YGPresentQR(grid,phase,sessionId,retireQR,fetch);
