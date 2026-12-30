@@ -41,8 +41,8 @@
       for (const row of rows[phase]) {
         const email = String(row.participantEmail || '').trim().toLowerCase();
         const code = allowCodes && !email && cleanCode(row.participantCode);
-        if (code) {
-          const key = 'code:' + code;
+        if (code || (allowCodes && !email && /^[a-f0-9-]{36}$/.test(row.pairRef))) {
+          const key = code ? 'code:' + code : 'ref:' + row.pairRef;
           byEmail.set(key, byEmail.has(key) ? null : row);
           continue;
         }
