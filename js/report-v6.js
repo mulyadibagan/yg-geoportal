@@ -56,7 +56,7 @@
   var COMMUNITY_API = 'https://script.google.com/macros/s/AKfycbxUe4QyBvSiL9UJsL-nsJ5XrohDabwqhYYR9q5CTgLYiW1ZCfVy429iMlpU-lCDUSvvRg/exec?page=public-reports';
   var OBJECTS_API = 'https://script.google.com/macros/s/AKfycbxUe4QyBvSiL9UJsL-nsJ5XrohDabwqhYYR9q5CTgLYiW1ZCfVy429iMlpU-lCDUSvvRg/exec?page=objects';
   var DUPLICATE_CANDIDATES_API = 'https://script.google.com/macros/s/AKfycbxUe4QyBvSiL9UJsL-nsJ5XrohDabwqhYYR9q5CTgLYiW1ZCfVy429iMlpU-lCDUSvvRg/exec?page=duplicate-candidates';
-  var PREPOST_API = 'https://script.google.com/macros/s/AKfycbxUe4QyBvSiL9UJsL-nsJ5XrohDabwqhYYR9q5CTgLYiW1ZCfVy429iMlpU-lCDUSvvRg/exec';
+  var REPORT_STATUS_API = 'https://script.google.com/macros/s/AKfycbxUe4QyBvSiL9UJsL-nsJ5XrohDabwqhYYR9q5CTgLYiW1ZCfVy429iMlpU-lCDUSvvRg/exec';
   var communityDataCache = null;
   var communityDataPromise = null;
   var mangroveHistorySequence = 0;
@@ -657,7 +657,7 @@
   }
 
   async function readSubmissionStatus(clientSubmissionId){
-    var url = PREPOST_API + '?page=report-submission-status&clientSubmissionId=' +
+    var url = REPORT_STATUS_API + '?page=report-submission-status&clientSubmissionId=' +
       encodeURIComponent(clientSubmissionId);
     var controller = new AbortController();
     var timer = setTimeout(function(){ controller.abort(); },12000);
@@ -713,73 +713,79 @@
       capacityEvidenceText(summary);
   }
 
-  async function loadCapacitySessionDetail(sessionId){
-    if(!sessionId){
-      selectedCapacitySessionSummary = null;
-      renderCapacitySessionSummary(null);
-      return;
-    }
+  let capacityRevision = 0;
+  async function readTrainingD1(id){
+    const d1 = window.YGLiveD1;
+    const token = window.YG_AUTH?.readStoredSession()?.token;
+    if(!token || !d1 || (id && (!(d1.isNative(id) || d1.isHistory(id)) || d1.isTrial(id)))) throw Error();
+    const url = d1.production + (id ? '?id=' + encodeURIComponent(id) + '&report=1&view=staff' : '');
+    const response = await fetch(url, {method:'GET', headers:{Authorization:'Bearer '+token},
+      credentials:'omit', redirect:'error', cache:'no-store', signal:AbortSignal.timeout(15000)});
+    if(!response.ok) throw Error();
+    const result = await response.json();
+    if(!result.ok || result.authorized===false || (id && result.session?.sessionId!==id)) throw Error();
+    return result;
+  }
 
+  function capacityAggregate(detail){
+    const pre=detail.rows.pre, post=detail.rows.post;
+    function average(rows,phase){
+      const max=detail.questions.filter(q=>q.phase===phase).length;
+      if(!Array.isArray(rows)||!rows.length||!max) throw Error();
+      return rows.reduce((sum,row)=>{
+        const v=row.totalScore;
+        if(row.hasScore===false || !/^[0-9]+$/.test(String(v)) || Number(v)>max) throw Error();
+        return sum+Number(v);
+      },0)/rows.length;
+    }
+    const preAvgScore=average(pre,'pre'), postAvgScore=average(post,'post');
+    const target=Number(detail.session.targetParticipants);
+    const gainPercent=Number(detail.summary.postAvgPercent)-Number(detail.summary.preAvgPercent);
+    if(!Number.isFinite(gainPercent)) throw Error();
+    return {sessionId:detail.session.sessionId,preRespondents:pre.length,postRespondents:post.length,
+      preAvgScore,postAvgScore,gainScore:postAvgScore-preAvgScore,gainPercent,
+      completionRate:target>0 ? 100*pre.length/target : 0};
+  }
+
+  async function loadCapacitySessionDetail(sessionId){
+    const revision=++capacityRevision;
+    selectedCapacitySessionSummary=null;
+    renderCapacitySessionSummary(null);
+    if(!sessionId) return;
     try{
-      var detail = await jsonpRequest(
-        PREPOST_API + '?page=prepost-session-detail&sessionId=' +
-          encodeURIComponent(sessionId),
-        'ygCapacitySessionDetail_'
-      );
-      if(!detail || detail.ok === false){
-        selectedCapacitySessionSummary = null;
-        renderCapacitySessionSummary(null);
-        return;
-      }
-      selectedCapacitySessionSummary = {
-        sessionId: sessionId,
-        preRespondents: Number((detail.summary || {}).preRespondents || 0),
-        postRespondents: Number((detail.summary || {}).postRespondents || 0),
-        preAvgScore: Number((detail.summary || {}).preAvgScore || 0),
-        postAvgScore: Number((detail.summary || {}).postAvgScore || 0),
-        gainScore: Number((detail.summary || {}).gainScore || 0),
-        gainPercent: Number((detail.summary || {}).gainPercent || 0),
-        completionRate: Number((detail.summary || {}).completionRate || 0)
-      };
+      const detail=await readTrainingD1(sessionId);
+      if(revision!==capacityRevision || capacitySessionSelect.value!==sessionId) return;
+      selectedCapacitySessionSummary=capacityAggregate(detail);
       renderCapacitySessionSummary(selectedCapacitySessionSummary);
     }catch(error){
-      selectedCapacitySessionSummary = null;
-      renderCapacitySessionSummary(null);
+      if(revision!==capacityRevision || capacitySessionSelect.value!==sessionId) return;
+      capacitySessionSelect.value='';
+      capacitySessionSummaryNode.style.display='block';
+      capacitySessionSummaryNode.textContent='Ringkasan D1 belum lengkap atau akses terbatas. Sesi tidak ditautkan.';
     }
   }
 
   async function loadCapacityEvidenceSessions(){
-    if(!capacitySessionSelect) return;
-    if(capacitySessionOptionsLoaded) return;
-
-    capacitySessionSelect.innerHTML =
-      '<option value="">Memuat sesi...</option>';
-
+    if(!capacitySessionSelect || capacitySessionOptionsLoaded) return;
+    if(!window.YG_AUTH?.readStoredSession()?.token){
+      capacitySessionSelect.innerHTML='<option value="">Login staf untuk memilih sesi D1 (opsional)</option>';
+      return;
+    }
+    capacitySessionOptionsLoaded=true;
+    capacitySessionSelect.innerHTML='<option value="">Memuat sesi D1…</option>';
     try{
-      var data = await jsonpRequest(
-        PREPOST_API + '?page=prepost-sessions&status=active',
-        'ygCapacitySessions_'
-      );
-      var sessions = Array.isArray(data && data.sessions) ? data.sessions : [];
-      capacitySessionSelect.innerHTML =
-        '<option value="">Pilih sesi (opsional)</option>';
-
-      sessions.forEach(function(item){
-        var session = item.session || {};
-        var summary = item.summary || {};
-        var option = document.createElement('option');
-        option.value = session.sessionId || '';
-        option.textContent =
-          (session.title || session.sessionId || 'Sesi') +
-          ' | Post ' + Number(summary.postRespondents || 0).toLocaleString('id-ID');
-        capacitySessionSelect.appendChild(option);
-      });
-
-      capacitySessionOptionsLoaded = true;
+      const data=await readTrainingD1();
+      const d1=window.YGLiveD1;
+      if(!Array.isArray(data.list)) throw Error();
+      capacitySessionSelect.innerHTML='<option value="">Pilih sesi D1 (opsional)</option>';
+      const add=(id,title)=>capacitySessionSelect.appendChild(new Option(title,id));
+      for(const row of data.list){
+        if(d1.isNative(row.id) && !d1.isTrial(row.id)) add(row.id,(row.title||row.id)+' · '+row.activity_date);
+      }
+      if(data.director===true) for(const id of d1.migrated) add(id,'Arsip D1 · '+id);
     }catch(error){
-      capacitySessionSelect.innerHTML =
-        '<option value="">Sesi tidak tersedia</option>';
-      capacitySessionOptionsLoaded = false;
+      capacitySessionSelect.innerHTML='<option value="">Daftar sesi D1 belum tersedia</option>';
+      capacitySessionOptionsLoaded=false;
     }
   }
 
@@ -3910,6 +3916,10 @@
     }
 
     if(selectedType === 'Capacity Building'){
+      if(capacitySessionSelect?.value && selectedCapacitySessionSummary?.sessionId!==capacitySessionSelect.value){
+        alert('Tunggu verifikasi ringkasan D1 atau kosongkan pilihan sesi.');
+        return;
+      }
       var capacityDataValidation = collectCapacityBuildingData();
       if(!value('activity-date')){
         alert('Isi tanggal kegiatan peningkatan kapasitas.');
@@ -4245,6 +4255,7 @@
     geometryType = '';
     compressedImages = [];
     capacityDocuments = [];
+    capacityRevision++;
     selectedCapacitySessionSummary = null;
     capacitySessionOptionsLoaded = false;
     if(capacitySessionSelect){
