@@ -140,11 +140,72 @@
       return;
     }
     if(qaUrl){
+      const started = Date.now();
       sessionDetail=await qaRequest();
       if(d1.closed(sessionDetail.session)){ unavailable(true); return; }
       if (trainingQA) setupIdentity();
-      renderMeta();renderQuestions();return;
+      renderMeta();renderQuestions();
+      if (isProdD1 && !document.getElementById('submit-test').disabled) watchSession(started);
+      return;
     }
+  }
+
+  // Expire from request start so delayed responses cannot extend access.
+  let deadline = 0, expiry, poll, ended = false, sending = false, savedOnce = false;
+  const fresh = () => !isProdD1 || (!ended && Date.now() < deadline);
+  function syncAccess() {
+    if (!isProdD1) return;
+    const locked = !fresh();
+    document.querySelectorAll('.test-card:not(.test-actions), #question-jump').forEach(el => {
+      el.style.display = locked ? 'none' : '';
+    });
+    const button = document.getElementById('submit-test');
+    button.disabled = locked || sending || savedOnce;
+    button.style.display = locked ? 'none' : '';
+    if (locked) {
+      document.getElementById('session-title').textContent = ended ? 'Sesi sudah ditutup' : 'Memeriksa status sesi…';
+      document.getElementById('session-meta').textContent = ended ?
+        'Penerimaan jawaban telah berakhir.' : 'Soal disembunyikan sementara hingga sesi terkonfirmasi aktif.';
+      if (!sending && !savedOnce) document.getElementById('submit-status').textContent = '';
+    } else renderMeta();
+  }
+  function stopTest() {
+    ended = true;
+    clearInterval(poll);
+    clearTimeout(expiry);
+    syncAccess();
+    document.getElementById('question-list').replaceChildren();
+  }
+  function renew(start) {
+    deadline = start + 9500;
+    clearTimeout(expiry);
+    syncAccess();
+    if (fresh()) expiry = setTimeout(syncAccess, Math.max(0, deadline - Date.now()));
+  }
+  async function checkSession() {
+    if (ended) return;
+    const start = Date.now();
+    try {
+      const data = await qaRequest();
+      if (d1.closed(data.session)) return stopTest();
+      const state = data.session.status || data.session.sessionStatus;
+      if (!ended && (!state || /^active$/i.test(state)) && start + 9500 > deadline) renew(start);
+    } catch (error) {
+      if (error.closed) stopTest();
+      // Transport errors never renew the independent deadline.
+    }
+  }
+  function watchSession(start) {
+    renew(start);
+    poll = setInterval(checkSession, 4000);
+    function resume() {
+      if (ended) return;
+      syncAccess();
+      if (!document.hidden) checkSession();
+    }
+    document.addEventListener('visibilitychange', resume);
+    window.addEventListener('pageshow', resume);
+    window.addEventListener('online', resume);
   }
 
   let mode, codeField, savedCode;
@@ -217,6 +278,7 @@
     return window.navigator?.locks ? window.navigator.locks.request(key, reserve) : reserve();
   }
   async function submitAnswers(){
+    if (!fresh() || sending || savedOnce) return syncAccess();
     var name = text(document.getElementById('participant-name').value);
     const useCode = mode?.value === 'code' || mode?.value === 'reuse';
     const confirmCode = useCode && (phase === 'post' || mode.value === 'reuse');
@@ -286,6 +348,7 @@
       answers: sentAnswers
     };
 
+    sending = true;
     button.disabled = true;
     status.textContent = 'Mengirim jawaban...';
 
@@ -308,7 +371,9 @@
             return;
           }
         }
+        if (!fresh()) return;
         var saved=await qaRequest(trainingQA?payload:{phase:phase,answers:sentAnswers});
+        savedOnce = true;
         if(useCode){
           codeField.readOnly = true;
           if (confirmCode) document.getElementById('confirm-code').readOnly = true;
@@ -320,7 +385,7 @@
         return;
       }
     }catch(error){
-      if(error.closed){button.disabled=true;status.textContent='Sesi sudah ditutup. Jawaban ini tidak disimpan.';return;}
+      if(error.closed){if(isProdD1) stopTest();button.disabled=true;status.textContent='Sesi sudah ditutup. Jawaban ini tidak disimpan.';return;}
       if(mode) mode.disabled = false;
       button.disabled = false;
       if (error.unmatched) {
@@ -336,6 +401,9 @@
         return;
       }
       status.textContent = 'Gagal mengirim jawaban. Coba lagi.';
+    } finally {
+      sending = false;
+      if (!fresh()) syncAccess();
     }
   }
 
