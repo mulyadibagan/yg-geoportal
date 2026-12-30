@@ -42,7 +42,7 @@ async function start(){session=auth();if(!session){lock();return;}await refresh(
 async function submit(form,fn){if(busy)return;busy=true;const buttons=[...form.querySelectorAll('button')];buttons.forEach(b=>b.disabled=true);try{await fn();await refresh();}catch(e){status(e.message+' Jika koneksi terputus, gunakan nomor nota/bukti yang sama untuk mencoba kembali.');}finally{busy=false;buttons.forEach(b=>b.disabled=false);}}
 function saleTotal(){const f=$('hs-sale-form');$('hs-total').textContent=fmt(Number(f.quantity.value)*Number(f.price.value));}
 function openPayment(id){paying=sales().find(d=>d.id===id);if(!paying)return;const f=$('hs-payment-form');f.reset();f.date.value=today();f.amount.max=remaining(paying);f.amount.value=remaining(paying);$('hs-payment-title').textContent='Terima pembayaran · '+paying.counterparty+' · '+nota(paying);$('hs-payment').hidden=false;f.date.focus();}
-window.addEventListener('dayun-harvest-ready',e=>{harvest=e.detail.rows;batches();render();});
+window.addEventListener('dayun-harvest-ready',e=>{harvest=e.detail.rows;showMonthly();batches();render();});
 document.addEventListener('change',e=>{if(e.target.closest('.hp-filters'))render();});
 document.addEventListener('click',e=>{if(e.target.closest('[data-range],#hp-reset,[data-month]'))setTimeout(render,0);});
 $('hs-batch').onchange=plots;$('hs-sale-form').addEventListener('input',saleTotal);
@@ -52,5 +52,74 @@ $('hs-payment-close').onclick=()=>{$('hs-payment').hidden=true;paying=null;};$('
 $('hs-login').onclick=()=>sessionStorage.setItem('ygKupsReturn','dayun-panen.html');
 $('hs-export').onclick=()=>{const rows=[['Tanggal jual','Nota','Panen / mutu','Pembeli','Gawangan','Buah','Harga satuan','Nilai','Diterima','Piutang'],...sales().filter(selected).map(d=>[d.date,d.source_ref,d.activity,d.counterparty,d.object_id,d.quantity,d.unit_price,d.total_amount,d.total_amount-remaining(d),remaining(d)])],csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""').replace(/^[=+@-]/,"'")+'"').join(';')).join('\r\n'),a=document.createElement('a'),url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.href=url;a.download='penjualan-nanas-kups.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 window.addEventListener('storage',e=>{if(e.key===KEY)start();});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&session&&!auth())lock();});
+
+/* Internal monthly harvest reconciliation. Never add monthly figures to sale batches. */
+function monthlyHarvest(records, reports){
+ const ledger=new Map(), disputed=new Set();
+ for(const r of records){
+  const k=r.date.slice(0,7);
+  if(!r.exact||k<'2026-10')continue;
+  const v=ledger.get(k)||[0,0,0,'Register'];
+  v[0]+=r.good+(r.reject||0);v[1]+=r.good;v[2]+=r.reject||0;
+  if(r.reject===null)v[3]='Afkir belum lengkap';
+  ledger.set(k,v);
+ }
+ const summaries=new Map();
+ for(const doc of reports){
+  const match=/\[CBA-PANEN (\d{4}-(?:0[1-9]|1[0-2])) bruto=(\d+) baik=(\d+) afkir=(\d+) terjual=(?:\d+|\?)(?: sementara=(\d+))?\]/.exec(doc.notes||'');
+  if(!match||doc.state==='withdrawn'||match[1]<'2026-10')continue;
+  const [,k,a,b,c,d]=match,values=[+a,+b,+c,d?'Selisih rincian '+Number(d)+' buah':k==='2026-11'?'Afkir 3 dan 12 Nov belum lengkap':'Rekap internal'];
+  if(+a!==+b + +c||!Number.isSafeInteger(+a)){disputed.add(k);continue}
+  const prev=summaries.get(k)||ledger.get(k);
+  if(prev&&values.slice(0,3).some((x,i)=>x!==prev[i]))disputed.add(k);
+  summaries.set(k,values);
+ }
+ if(!summaries.size)return [];
+ for(const [k,v] of summaries)if(!ledger.has(k))ledger.set(k,v);
+ for(const k of disputed)ledger.set(k,[null,null,null,'Perlu verifikasi']);
+ return [...ledger].sort(([a],[b])=>a.localeCompare(b));
+}
+let monthlyRequest=0;
+function clearMonthly(){
+ ++monthlyRequest;
+ $('internal-monthly-harvest')?.remove();
+}
+async function showMonthly(){
+ clearMonthly();
+ const user=auth(),request=monthlyRequest;
+ if(!user||!harvest.length||document.hidden)return;
+ try{
+ const res=await fetch('https://webgis-api.yayasangambut.org/api/staff/dayun-publication',{cache:'no-store',headers:{Authorization:'Bearer '+user.token}});
+ if(!res.ok)return;
+ const data=monthlyHarvest(harvest,(await res.json()).rows);
+ if(!data.length||request!==monthlyRequest||auth()?.token!==user.token||document.hidden)return;
+ const box=document.createElement('section');box.id='internal-monthly-harvest';box.className='hp-card';box.style.overflowX='auto';
+ function add(parent,tag,value){const e=document.createElement(tag);e.textContent=value;parent.append(e);return e}
+ add(box,'h2','Panen nanas · rekap internal APRIL Dayun');
+ add(box,'p','Rekap seluruh kebun sejak Oktober 2026. Angka sementara mengikuti catatan lapangan. Filter dan unduhan di bawah hanya mencakup register per gawangan.');
+ const table=add(box,'table','');table.style.width='100%';
+ const head=add(table,'tr','');
+ for(const h of ['Periode','Dipetik','Lolos sortasi','Afkir tercatat','Sumber / status'])add(head,'th',h);
+ const sum=[0,0,0];
+ function row(label,v){
+ const tr=add(table,'tr','');add(tr,'th',label);
+ for(const x of v.slice(0,3)){const td=add(tr,'td',x===null?'—':x.toLocaleString('id-ID'));td.style.textAlign='right'}
+ add(tr,'td',v[3]);
+ }
+ for(const [k,v] of data){
+ row((k==='2026-12'&&v[3].startsWith('Selisih')?'2–21 ':'')+new Date(k+'-01T12:00:00').toLocaleDateString('id-ID',{month:'long',year:'numeric'}),v);
+ for(let i=0;i<3;i++)sum[i]+=v[i];
+ }
+ if(sum[0]&&data.every(([,v])=>v[0]!==null))row('Total',[...sum,(100*sum[1]/sum[0]).toLocaleString('id-ID',{maximumFractionDigits:1})+'% lolos sortasi']);
+ const link=add(box,'a','Rincian periode dan sumber data →');link.href='dayun.html#dayun-internal';
+ $('hp-view').closest('section').before(box);
+ }catch{if(request===monthlyRequest)clearMonthly()}
+}
+window.addEventListener('storage',showMonthly);
+window.addEventListener('pagehide',clearMonthly);
+window.addEventListener('pageshow',showMonthly);
+document.addEventListener('visibilitychange',showMonthly);
+setInterval(()=>{if($('internal-monthly-harvest')&&(!auth()||auth().token!==session?.token))clearMonthly()},2000);
+
 $('hs-sale-form').date.value=today();start();
 })();
