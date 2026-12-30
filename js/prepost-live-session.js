@@ -39,9 +39,9 @@
     const epoch=permissionEpoch;
     try{
       const fresh=await readReport();
-      if(epoch!==permissionEpoch || document.hidden)throw Error();
+      if(document.hidden || (epoch!==permissionEpoch && fresh.canRecoverCode===true))throw Error();
       if(fresh.authorized===false)throw Error();
-      if(fresh.canRecoverCode!==true)maskCodes();
+      if(fresh.canRecoverCode!==true){if(epoch===permissionEpoch)maskCodes();}
       else onVerified(fresh);
       return fresh;
     }catch(error){
@@ -72,7 +72,7 @@
       }
     };
     async function refresh(){
-      if(document.hidden||running)return;
+      if(document.hidden||running||preview)return;
       running=true;
       try{await verifiedReport()}catch{}finally{running=false}
     }
