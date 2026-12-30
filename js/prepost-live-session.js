@@ -17,7 +17,7 @@
     const endpoint = d1.isSimulation(sessionId) ? d1.simulation : d1.production;
     qaUrl = endpoint + '?id=' + sessionId + '&report=1';
   }
-  const preview=d1.isNative(sessionId)&&params.get('view')==='staff';
+  let preview=d1.isNative(sessionId)&&params.get('view')==='staff';
   if(preview)qaUrl+='&view=staff';
   async function readReport(){
     var user=window.YG_AUTH.readStoredSession();
@@ -33,6 +33,55 @@
       for(const phase of ['pre','post'])for(const row of data.rows?.[phase]||[])delete row.participantCode;
     }
     return data;
+  }
+  let permissionEpoch=0,maskCodes=()=>{},onVerified=()=>{};
+  async function verifiedReport(){
+    const epoch=permissionEpoch;
+    try{
+      const fresh=await readReport();
+      if(epoch!==permissionEpoch || document.hidden)throw Error();
+      if(fresh.authorized===false)throw Error();
+      if(fresh.canRecoverCode!==true)maskCodes();
+      else onVerified(fresh);
+      return fresh;
+    }catch(error){
+      if(epoch===permissionEpoch)maskCodes();
+      throw error;
+    }
+  }
+  function monitorCodes(data,recovery){
+    let masked=false,running=false;
+    function render(rows){
+      for(const phase of ['pre','post']){
+        document.getElementById('live-'+phase+'-participants').innerHTML=responseTableMarkup(rows[phase],phase);
+      }
+    }
+    maskCodes=()=>{
+      permissionEpoch++;
+      recovery.clear();
+      recovery.box.hidden=true;
+      for(const phase of ['pre','post'])for(const row of data.rows[phase])delete row.participantCode;
+      render(data.rows);
+      masked=true;
+    };
+    onVerified=fresh=>{
+      if(masked && !preview){
+        render(fresh.rows);
+        recovery.box.hidden=false;
+        masked=false;
+      }
+    };
+    async function refresh(){
+      if(document.hidden||running)return;
+      running=true;
+      try{await verifiedReport()}catch{}finally{running=false}
+    }
+    window.addEventListener('pagehide',maskCodes);
+    window.addEventListener('pageshow',e=>{if(e.persisted)refresh()});
+    document.addEventListener('visibilitychange',()=>document.hidden?maskCodes():refresh());
+    window.addEventListener('offline',maskCodes);
+    window.addEventListener('online',refresh);
+    setInterval(refresh,15000);
   }
   function text(v){ return v === null || v === undefined ? '' : String(v).trim(); }
   function esc(v){ return text(v).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
@@ -241,7 +290,11 @@
     }
     actions.hidden = false;
     byId('report-print').onclick = () => window.print();
-    byId('report-summary').onclick = () => {
+    byId('report-summary').onclick = async () => {
+      try{
+        await verifiedReport();
+        if(archive && !(text(window.YG_AUTH.readStoredSession()?.email).toLowerCase()==='mulyadi@yayasangambut.org'))throw Error();
+      }catch{window.alert('Izin laporan belum terverifikasi. Ekspor dibatalkan.');return}
       const values = [
         ['Indikator','Hasil'],['ID sesi',sessionId],['Pelatihan',data.session.title],
         ['Tanggal',data.session.activityDate],['Target',data.session.targetParticipants],
@@ -347,7 +400,7 @@
       if(values.includes('')){result.textContent='Lengkapi empat data pre-test.';return}
       show.disabled=true;
       try {
-        const fresh=await readReport();
+        const fresh=await verifiedReport();
         if(version!==revision || !box.open || document.hidden)return;
         if(fresh.canRecoverCode!==true || fresh.authorized===false || !Array.isArray(fresh.rows?.pre))throw Error();
         const rows=fresh.rows.pre;
@@ -367,6 +420,7 @@
       }
     };
     panel.append(box);
+    return {box,clear};
   }
   function toolsD1(data, pairs){
     const panel=document.createElement('section');
@@ -375,7 +429,11 @@
     document.getElementById('live-links').after(panel);
     const exportBtn=document.createElement('button');
     exportBtn.textContent='Ekspor laporan CSV per peserta';
-    exportBtn.onclick=function(){
+    exportBtn.onclick=async function(){
+      exportBtn.disabled=true;
+      try{
+      const data=await verifiedReport();
+      const pairs=d1.pairs(data.rows,d1.isNative(sessionId));
       const rows=[['Sesi','Tanggal','Tahap','Nama','Email','Kode peserta','Gender','Umur','Utusan','Benar','Nilai (%)','Selisih (poin)','Waktu UTC']];
       for(const phase of ['pre','post'])for(const r of data.rows[phase]){
         const delta = pairs.delta.get(r);
@@ -383,14 +441,26 @@
       }
       if(data.canRecoverCode!==true)for(const cells of rows)cells.splice(5,1);
       d1.download('Laporan-' + sessionId,rows);
+      }catch{window.alert('Izin laporan belum terverifikasi. Ekspor dibatalkan.')}
+      finally{exportBtn.disabled=false}
     };
     panel.append(exportBtn);
     if (d1.isNative(sessionId) && data.authorized !== false && data.canRecoverCode===true) {
       if (!preview && data.canManageFacilitators===true) manageFacilitators(panel);
-      recoveryPanel(panel);
+      monitorCodes(data,recoveryPanel(panel));
       const link=document.createElement('a');
       link.href='prepost-live-session.html?session='+encodeURIComponent(sessionId)+'&view=staff';
       link.textContent='Pratinjau staf tanpa akses kode';
+      link.onclick=async event=>{
+        event.preventDefault();
+        preview=true;
+        qaUrl+='&view=staff';
+        window.history.replaceState(null,'',link.href);
+        maskCodes();
+        panel.querySelectorAll('details').forEach(el=>el.hidden=true);
+        link.replaceWith('Pratinjau staf tanpa akses kode');
+        try{await verifiedReport()}catch{}
+      };
       panel.append(link);
     } else if(preview) panel.append('Pratinjau staf tanpa akses kode');
     if (d1.closed(data.session)) return;
