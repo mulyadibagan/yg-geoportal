@@ -293,6 +293,7 @@
     byId('report-summary').onclick = async () => {
       try{
         await verifiedReport();
+        await auditRequest('summary');
         if(archive && !(text(window.YG_AUTH.readStoredSession()?.email).toLowerCase()==='mulyadi@yayasangambut.org'))throw Error();
       }catch{window.alert('Izin laporan belum terverifikasi. Ekspor dibatalkan.');return}
       const values = [
@@ -310,6 +311,59 @@
       ];
       d1.download('Ringkasan-' + sessionId, values);
     };
+  }
+  async function auditRequest(action,withCodes=false,before=0){
+    if(!d1.isNative(sessionId))return;
+    const user=window.YG_AUTH.readStoredSession(), epoch=permissionEpoch;
+    try{
+      if(!user?.token || (!action&&preview))throw Error();
+      const url=d1.production+'?id='+encodeURIComponent(sessionId)+'&audit=1'+(before?'&before='+before:'')+(preview?'&view=staff':'');
+      const res=await fetch(url,{method:action?'POST':'GET',credentials:'omit',cache:'no-store',redirect:'error',
+        headers:{Authorization:'Bearer '+user.token,'Content-Type':'application/json'},
+        body:action?JSON.stringify({action,withCodes}):undefined,signal:AbortSignal.timeout(10000)});
+      if(!res.ok)throw Error();
+      const result=await res.json();
+      if(!result.ok||result.sessionId!==sessionId||document.hidden||((withCodes||!action)&&epoch!==permissionEpoch))throw Error();
+      return result;
+    }catch(error){if(withCodes)maskCodes();throw error}
+  }
+  function auditPanel(panel){
+    const box=document.createElement('details');
+    box.style.cssText='width:100%;margin:12px 0;padding:14px;box-sizing:border-box;text-align:left;border:1px solid #bdd8ce;border-radius:12px';
+    box.innerHTML=`<summary style="font-weight:700;cursor:pointer">Riwayat audit · Direktur</summary>
+      <p></p><button type="button">Perbarui riwayat</button>
+      <p role="status"></p><div style="overflow:auto"><table class="live-table"><thead><tr><th>Waktu (WIB)</th><th>Tindakan</th><th>Pelaksana</th><th>Peran</th><th>Fasilitator terkait</th></tr></thead><tbody></tbody></table></div>
+      <button type="button" hidden>Lebih lama</button>`;
+    box.querySelector('p').textContent='Sesi '+sessionId+' · Waktu persetujuan server untuk pemulihan dan ekspor. Riwayat dimulai sejak fitur diaktifkan.';
+    const [reload,more]=box.querySelectorAll('button'),body=box.querySelector('tbody'),status=box.querySelector('[role=status]');
+    const labels={grant:'Penunjukan',revoke:'Pencabutan',recover:'Pemulihan kode',csv:'CSV peserta',summary:'CSV ringkasan'};
+    const when=new Intl.DateTimeFormat('id-ID',{timeZone:'Asia/Jakarta',dateStyle:'medium',timeStyle:'medium'});
+    let cursor=0,revision=0;
+    function clear(){revision++;body.replaceChildren();cursor=0;more.hidden=true;status.textContent=''}
+    async function load(older=false){
+      if(!older)clear();
+      const request=++revision;
+      more.hidden=true;status.textContent='Memeriksa akses Direktur…';
+      try{
+        const data=await auditRequest(null,false,cursor);
+        if(request!==revision||!box.open||preview)return;
+        for(const item of data.events){
+          if(item.session_id!==sessionId)throw Error();
+          const tr=document.createElement('tr');
+          [when.format(new Date(item.at_utc)),labels[item.action],item.actor,({director:'Direktur',staff:'Staf',facilitator:'Fasilitator'})[item.actor_role],item.target||'—'].forEach((value,i)=>{
+            const td=document.createElement('td');td.textContent=value;td.dataset.label=box.querySelectorAll('th')[i].textContent;tr.append(td);
+          });
+          body.append(tr);cursor=item.seq;
+        }
+        more.hidden=!data.more;
+        status.textContent=cursor?body.children.length+' catatan · terbaru dahulu':'Belum ada catatan.';
+      }catch{if(request===revision){clear();status.textContent='Riwayat tidak tersedia. Periksa akses Direktur.'}}
+    }
+    reload.onclick=()=>load();more.onclick=()=>load(true);
+    box.ontoggle=()=>box.open?load():clear();
+    window.addEventListener('pagehide',clear);
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)clear();else if(box.open&&!preview)load()});
+    panel.append(box);
   }
   function manageFacilitators(panel) {
     const box=document.createElement('details');
@@ -411,6 +465,8 @@
           result.textContent='Tidak ada satu kode yang dapat dipastikan. Periksa data bersama peserta atau hubungi Direktur.';
           return;
         }
+        await auditRequest('recover',true);
+        if(version!==revision||!box.open||document.hidden)return;
         result.textContent='Kode pre-test '+code.slice(0,5)+'-'+code.slice(5);
         timer=setTimeout(clear,30000);
       } catch {
@@ -440,13 +496,14 @@
         rows.push([data.session.title,data.session.activityDate,phase,r.participantName,r.participantEmail,r.participantCode,r.participantGender,r.participantAgeCategory,r.participantDelegate,r.totalScore,r.scorePercent,delta == null ? '' : Number(delta.toFixed(2)),r.submittedAt]);
       }
       if(data.canRecoverCode!==true)for(const cells of rows)cells.splice(5,1);
+      await auditRequest('csv',data.canRecoverCode===true);
       d1.download('Laporan-' + sessionId,rows);
       }catch{window.alert('Izin laporan belum terverifikasi. Ekspor dibatalkan.')}
       finally{exportBtn.disabled=false}
     };
     panel.append(exportBtn);
     if (d1.isNative(sessionId) && data.authorized !== false && data.canRecoverCode===true) {
-      if (!preview && data.canManageFacilitators===true) manageFacilitators(panel);
+      if (!preview && data.canManageFacilitators===true){manageFacilitators(panel);auditPanel(panel);}
       monitorCodes(data,recoveryPanel(panel));
       const link=document.createElement('a');
       link.href='prepost-live-session.html?session='+encodeURIComponent(sessionId)+'&view=staff';
