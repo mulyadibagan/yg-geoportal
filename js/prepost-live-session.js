@@ -163,7 +163,7 @@
     var target = num(session.targetParticipants);
     document.getElementById('target-value').textContent = target + ' orang';
     var links = document.getElementById('live-links');
-    if(links && !d1.closed(session)) links.innerHTML = ['pre','post'].map(function(phase){
+    if(links && !trainingQA && !d1.closed(session)) links.innerHTML = ['pre','post'].map(function(phase){
       var url = 'prepost-test.html?session=' + encodeURIComponent(sessionId) + '&phase=' + phase;
       var qr = session[phase + 'QrUrl'];
       return '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">Link ' + phase + '-test</a>' +
@@ -543,7 +543,7 @@
     if (d1.closed(data.session)) return;
     const grid=document.createElement('div');grid.id='qr-grid';grid.style='display:flex;flex-wrap:wrap;gap:12px;margin:16px 0';panel.append(grid);
     const script=document.createElement('script');script.src='js/vendor/yg-qrcode-1.4.4.js';
-    script.onerror=()=>grid.textContent='QR gagal dimuat. Gunakan tautan tes di atas.';
+    script.onerror=()=>{if(grid.isConnected)window.YGWatchQR(grid,()=>{grid.textContent="QR gagal dimuat. Gunakan tautan tes di atas."},sessionId,retireQR)};
     script.onload=()=>{if(!grid.isConnected)return;
       window.YGWatchQR(grid,renderCards,sessionId,retireQR);
       function renderCards(openQR){for(const p of ['pre','post']){
