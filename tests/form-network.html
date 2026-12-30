@@ -1,0 +1,72 @@
+<!doctype html><html lang="id"><meta charset="utf-8"><meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Uji formulir 7190</title>
+<style>body{font:16px system-ui;color:#163d34}iframe{width:47%;height:215px}pre{white-space:pre-wrap}</style>
+<body><h1>Uji formulir 7190</h1>
+<form><label>ID simulasi <input required autocomplete="off"></label><button>Uji empat kondisi</button></form>
+<pre></pre>
+<script>
+(async()=>{
+ const params=new URLSearchParams(location.search), id=params.get('session');
+ const valid=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),v=>v.toString(16).padStart(2,'0')).join('')==='b8f63823bd6549a836677022925a934b7c72b01dd700ead3976e6e1b181f673b';
+ const log=document.querySelector('pre'),form=document.querySelector('form');
+ if(!id){
+   form.onsubmit=async e=>{
+     e.preventDefault();
+     const session=form.querySelector('input').value.trim();
+     if(!await valid(session))return log.textContent='ID tidak sesuai';
+     form.querySelector('button').disabled=true;
+     for(const mode of ['lambat','terputus'])for(const phase of ['pre','post']){
+       const frame=document.createElement('iframe');
+       frame.title=phase+' '+mode;
+       frame.src='?'+new URLSearchParams({session,phase,mode});
+       document.body.append(frame);
+     }
+   };
+   return;
+ }
+ const phase=params.get('phase'),mode=params.get('mode');
+ if(!await valid(id)||!['pre','post'].includes(phase)||!['lambat','terputus'].includes(mode))return;
+ form.remove();
+ document.querySelector('h1').textContent=phase+' · '+mode;
+ const html=await (await fetch('../prepost-test.html',{cache:'no-store'})).text();
+ const doc=new DOMParser().parseFromString(html,'text/html');
+ const base=new URL('../',location.href);
+ const css=doc.querySelector('link[rel=stylesheet]');
+ css.href=new URL(css.getAttribute('href'),base);
+ document.head.append(css);
+ const main=doc.querySelector('main');
+ main.inert=true;
+ main.querySelector('img').src=new URL(main.querySelector('img').getAttribute('src'),base);
+ document.body.append(main);
+ const send=main.querySelector('#submit-test'),questions=main.querySelector('#question-list');
+ const real=window.fetch.bind(window);
+ let start,initial=false,locked=false,reported=false;
+ const line=s=>log.textContent+=s+'\n';
+ window.fetch=async(url,options)=>{
+   if(options?.method!=='GET'||url!==window.YGLiveD1.production+'?id='+id+'&phase='+phase)throw Error('Hanya GET simulasi');
+   if(start===undefined){start=performance.now();return real(url,options)}
+   if(mode==='terputus'){if(!reported)line('GET berikutnya diputus');reported=true;throw TypeError('offline')}
+   const response=await real(url,options);
+   if(!reported){line('GET '+response.status+' ditahan 12 detik');reported=true}
+   await new Promise(resolve=>setTimeout(resolve,12000));
+   return response;
+ };
+ function observe(){
+   const visible=questions.getClientRects().length>0&&!!questions.querySelector('input');
+   if(!initial&&visible&&!send.disabled){initial=true;line('Soal terlihat, tombol aktif')}
+   if(initial&&!locked&&!visible&&send.disabled){
+     locked=true;
+     line('Soal tersembunyi, tombol nonaktif '+Math.round(performance.now()-start)+' ms');
+   }
+   if(locked&&(visible||!send.disabled))line('GAGAL: akses kembali');
+ }
+ new MutationObserver(observe).observe(main,{subtree:true,childList:true,attributes:true});
+ for(const item of doc.querySelectorAll('script[src]')){
+   const src=new URL(item.getAttribute('src'),base);
+   if(src.origin!==location.origin||!['/js/live-d1.js','/js/prepost-test.js'].includes(src.pathname))continue;
+   await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=reject;document.body.append(s)});
+ }
+ setTimeout(()=>{observe();line(locked&&send.disabled&&!questions.getClientRects().length?'Detik 18 tetap terkunci':'Periksa ulang')},18000);
+})();
+</script></body></html>
