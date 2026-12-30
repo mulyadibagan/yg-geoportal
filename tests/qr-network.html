@@ -11,15 +11,18 @@
     <output id="state"></output><h2 id="qr-heading" aria-live="polite"></h2>
     <img alt="">
     <div><button type="button" id="qr-switch"></button>
-      <button type="button" id="qr-close" autofocus>Tutup</button><button id="resume">Pulihkan jaringan</button></div>
+      <button type="button" id="qr-close" autofocus>Tutup</button><button id="cut">Putuskan</button><button id="resume">Pulihkan jaringan</button></div>
   </dialog>
 <script src="../js/live-d1.js?v=revoke5-20261230"></script>
+<script src="../js/live-qr-view.js?v=deadline1"></script>
 <script>
 'use strict';
-// Only public GETs. The QR functions below are copied from release 715.
+// Only public GETs. Uses the production viewer.
 const d1=window.YGLiveD1,byId=id=>document.getElementById(id),panel=byId('native-tools');
 let sessionId,mode;
 function log(s){byId('state').textContent=s;byId('log').textContent+=new Date().toISOString()+' '+s+'\n'}
+byId('cut').onclick=()=>{mode='offline';log('Putus')};
+new MutationObserver(()=>log(byId('qr-view').querySelector('img').hidden?'Tersembunyi':'Terlihat')).observe(byId('qr-view').querySelector('img'),{attributes:true,attributeFilter:['hidden']});
 byId('resume').onclick=()=>{mode='online';log('Jaringan pulih')};
 byId('start').onclick=async()=>{
  const id=byId('sid').value.trim();
@@ -70,51 +73,14 @@ function render(){
       if(mode==='offline'){log('Terputus · GET gagal');throw new TypeError('offline')}
       const slow=mode==='slow';
       const response=await window.fetch(url,options);
+      if(mode==='offline')throw Error('offline');
       if(slow)await new Promise(resolve=>setTimeout(resolve,4000));
+      if(mode==='offline')throw Error('offline');
       options.signal.throwIfAborted();
+      if(response.ok)log('Status '+(await response.clone().json()).session.status);
       log((slow?'Tunda 4 detik':'Normal')+' · D1 '+response.status);
       return response;
     };
-    const dialog=document.getElementById('qr-view');
-    const image=dialog.querySelector('img');
-    const change=document.getElementById('qr-switch');
-    function display(p){
-      phase=p;
-      const label=p==='pre'?'Pre-test':'Post-test';
-      image.src=grid.querySelector('a[download^="'+p+'-"] img').src;
-      image.alt='QR '+label;
-      document.getElementById('qr-heading').textContent='Pindai untuk '+label;
-      change.textContent=p==='pre'?'Tampilkan post-test':'Tampilkan pre-test';
-    }
-    display(phase);
-    change.onclick=()=>display(phase==='pre'?'post':'pre');
-    document.getElementById('qr-close').onclick=()=>dialog.close();
-    const root=document.documentElement;
-    const native=window.top===window && document.fullscreenEnabled && !document.fullscreenElement;
-    let busy=false;
-    async function checkSession(){
-      if(!dialog.open || busy || !grid.isConnected)return;
-      busy=true;
-      try{
-        const base=d1.isNative(sessionId)?d1.production:d1.simulation;
-        const res=await fetch(base+'?id='+encodeURIComponent(sessionId)+'&phase='+phase,
-          {credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(6000)});
-        if(res.status===410)retireQR();
-        else if(res.ok){
-          const payload=await res.json();
-          if(payload.ok && payload.session?.sessionId===sessionId && d1.closed(payload.session))retireQR();
-        }
-      }catch{/* A network failure does not confirm closure. */}
-      finally{busy=false}
-    }
-    const timer=setInterval(checkSession,5000);
-    dialog.onclose=()=>{
-      clearInterval(timer);
-      if(native && document.fullscreenElement===root) document.exitFullscreen().catch(()=>{});
-    };
-    dialog.showModal();
-    checkSession();
-    if(native && root.requestFullscreen) root.requestFullscreen().catch(()=>{});
+    window.YGPresentQR(grid,phase,sessionId,retireQR,fetch);
   }
-
 </script></html>
