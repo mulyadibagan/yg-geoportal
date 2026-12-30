@@ -9,6 +9,7 @@
   const simulation = 'https://yg-prepost-qa.yg-webgis-public-data-worker.workers.dev/qa/training';
   const isNative = id => /^D1P-[a-f0-9-]{36}$/.test(id);
   const isSimulation = id => /^QA3-[a-f0-9-]{36}$/.test(id);
+  const isTrial = id => id === 'D1P-315c0e5c-7510-43f2-8639-57d4da01cb77';
   const isHistory = id => migrated.includes(id);
   const closed = session => isHistory(session.sessionId || session.id) ||
     /^(closed|archived)$/i.test(session.status || session.sessionStatus);
@@ -73,6 +74,6 @@
     return {n, delta, up, down, same:n-up-down, pre:n ? before/n : null,
       post:n ? after/n : null, gain:n ? (after-before)/n : null};
   }
-  window.YGLiveD1 = Object.freeze({production, simulation, migrated, isHistory,
+  window.YGLiveD1 = Object.freeze({production, simulation, migrated, isHistory, isTrial,
     isNative, isSimulation, closed, download, pairs, cleanCode, newCode});
 })();
