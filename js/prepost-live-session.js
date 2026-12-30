@@ -550,8 +550,40 @@
       const bytes=Uint8Array.from(atob(imageData.split(',')[1]),c=>c.charCodeAt(0));
       link.href=URL.createObjectURL(new Blob([bytes],{type:'image/gif'}));
       const img=new Image();img.src=link.href;img.alt='QR '+p+'-test';img.width=196;img.style='display:block;max-width:100%';
-      link.append(img,'Unduh QR '+p+'-test');grid.append(link);
+      link.append(img,'Unduh QR '+p+'-test');
+      const card=document.createElement('div');
+      card.className='qr-card';
+      const expand=document.createElement('button');
+      expand.type='button';
+      expand.textContent='Layar penuh · '+p+'-test';
+      expand.setAttribute('aria-haspopup','dialog');
+      expand.onclick=()=>presentQR(grid,p);
+      card.append(link,expand);
+      grid.append(card);
     }};document.head.append(script);
+  }
+  function presentQR(grid,phase){
+    const dialog=document.getElementById('qr-view');
+    const image=dialog.querySelector('img');
+    const change=document.getElementById('qr-switch');
+    function display(p){
+      phase=p;
+      const label=p==='pre'?'Pre-test':'Post-test';
+      image.src=grid.querySelector('a[download^="'+p+'-"] img').src;
+      image.alt='QR '+label;
+      document.getElementById('qr-heading').textContent='Pindai untuk '+label;
+      change.textContent=p==='pre'?'Tampilkan post-test':'Tampilkan pre-test';
+    }
+    display(phase);
+    change.onclick=()=>display(phase==='pre'?'post':'pre');
+    document.getElementById('qr-close').onclick=()=>dialog.close();
+    const root=document.documentElement;
+    const native=window.top===window && document.fullscreenEnabled && !document.fullscreenElement;
+    dialog.onclose=()=>{
+      if(native && document.fullscreenElement===root) document.exitFullscreen().catch(()=>{});
+    };
+    dialog.showModal();
+    if(native && root.requestFullscreen) root.requestFullscreen().catch(()=>{});
   }
   async function init(){
     if (!qaUrl) {
