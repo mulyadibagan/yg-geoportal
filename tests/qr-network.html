@@ -15,7 +15,7 @@
       <button type="button" id="qr-close" autofocus>Tutup</button><button id="cut">Putuskan</button><button id="resume">Pulihkan jaringan</button></div>
   </dialog>
 <script src="../js/live-d1.js?v=revoke5-20261230"></script>
-<script src="../js/live-qr-view.js?v=grid1"></script>
+<script src="../js/live-qr-view.js?v=links1"></script>
 <script>
 'use strict';
 // Only public GETs. Uses the production viewer.
@@ -28,6 +28,7 @@ byId('resume').onclick=()=>{mode='online';log('Jaringan pulih')};
 byId('pause-grid').onclick=byId('cut').onclick;
 byId('resume-grid').onclick=byId('resume').onclick;
 new MutationObserver(()=>log(byId('qr-grid')?.querySelector('a[download]')?'Kartu terlihat':'Kartu tersembunyi')).observe(byId('native-tools'),{childList:true,subtree:true});
+new MutationObserver(()=>log('Tautan tes: '+byId('live-links').querySelectorAll('a').length)).observe(byId('live-links'),{childList:true});
 byId('start').onclick=async()=>{
  const id=byId('sid').value.trim();
  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(id))),x=>x.toString(16).padStart(2,'0')).join('');
@@ -42,7 +43,7 @@ byId('start').onclick=async()=>{
 function render(){
     const grid=document.createElement('div');grid.id='qr-grid';grid.style='display:flex;flex-wrap:wrap;gap:12px;margin:16px 0';panel.append(grid);
     const script=document.createElement('script');script.src='../js/vendor/yg-qrcode-1.4.4.js';
-    script.onerror=()=>grid.textContent='QR gagal dimuat. Gunakan tautan tes di atas.';
+    script.onerror=()=>{if(grid.isConnected)watchTrial(grid,()=>{grid.textContent="QR gagal dimuat"})};
     script.onload=()=>{if(!grid.isConnected)return;
       watchTrial(grid,renderCards);
       function renderCards(openQR){for(const p of ['pre','post']){
