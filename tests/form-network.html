@@ -3,7 +3,7 @@
 <title>Uji formulir 7190</title>
 <style>body{font:16px system-ui;color:#163d34}iframe{width:47%;height:215px}pre{white-space:pre-wrap}</style>
 <body><h1>Uji formulir 7190</h1>
-<form><label>ID simulasi <input required autocomplete="off"></label><button>Uji empat kondisi</button></form>
+<form><label>ID simulasi <input required autocomplete="off"></label><button>Uji empat kondisi</button><button type="submit" value="recover">Uji pemulihan</button></form>
 <pre></pre>
 <script>
 (async()=>{
@@ -15,8 +15,14 @@
      e.preventDefault();
      const session=form.querySelector('input').value.trim();
      if(!await valid(session))return log.textContent='ID tidak sesuai';
-     form.querySelector('button').disabled=true;
-     for(const mode of ['lambat','terputus'])for(const phase of ['pre','post']){
+     const recover=e.submitter.value==='recover';
+     form.querySelectorAll('button').forEach(b=>b.disabled=true);
+     if(recover)for(const name of ['Pulihkan','Putuskan']){
+       const b=document.createElement('button');b.textContent=name;
+       b.onclick=()=>document.querySelectorAll('iframe').forEach(frame=>frame.contentWindow.postMessage(name,location.origin));
+       log.before(b);
+     }
+     for(const mode of (recover?['pulih']:['lambat','terputus']))for(const phase of ['pre','post']){
        const frame=document.createElement('iframe');
        frame.title=phase+' '+mode;
        frame.src='?'+new URLSearchParams({session,phase,mode});
@@ -26,7 +32,7 @@
    return;
  }
  const phase=params.get('phase'),mode=params.get('mode');
- if(!await valid(id)||!['pre','post'].includes(phase)||!['lambat','terputus'].includes(mode))return;
+ if(!await valid(id)||!['pre','post'].includes(phase)||!['lambat','terputus','pulih'].includes(mode))return;
  form.remove();
  document.querySelector('h1').textContent=phase+' · '+mode;
  const html=await (await fetch('../prepost-test.html',{cache:'no-store'})).text();
@@ -43,9 +49,21 @@
  const real=window.fetch.bind(window);
  let start,initial=false,locked=false,reported=false;
  const line=s=>log.textContent+=s+'\n';
+ let online=false,selected,last='',since;
+ if(mode==='pulih')window.addEventListener('message',e=>{
+   if(e.origin!==location.origin||e.source!==parent||!['Pulihkan','Putuskan'].includes(e.data))return;
+   online=e.data==='Pulihkan';since=performance.now();line(e.data);
+   if(online)window.dispatchEvent(new Event('online'));
+ });
  window.fetch=async(url,options)=>{
    if(options?.method!=='GET'||url!==window.YGLiveD1.production+'?id='+id+'&phase='+phase)throw Error('Hanya GET simulasi');
    if(start===undefined){start=performance.now();return real(url,options)}
+   if(mode==='pulih'){
+     if(!online)throw TypeError('offline');
+     const r=await real(url,options);
+     if(since){line('GET '+r.status);since=null}
+     return r;
+   }
    if(mode==='terputus'){if(!reported)line('GET berikutnya diputus');reported=true;throw TypeError('offline')}
    const response=await real(url,options);
    if(!reported){line('GET '+response.status+' ditahan 12 detik');reported=true}
@@ -54,6 +72,18 @@
  };
  function observe(){
    const visible=questions.getClientRects().length>0&&!!questions.querySelector('input');
+   if(mode==='pulih'){
+     if(!selected&&visible&&!send.disabled){
+       selected=questions.querySelector('input[type=radio]');
+       selected.checked=true;
+       selected.dispatchEvent(new Event('change',{bubbles:true}));
+     }
+     if(!selected)return;
+     const state=visible&&!send.disabled?(questions.contains(selected)&&selected.checked?'Soal tampil, pilihan sama, tombol aktif':'Pilihan hilang'):
+       !visible&&send.disabled?(questions.querySelector('input')?'Terkunci sementara':'Ditutup, soal kosong, tombol nonaktif'):'Tidak konsisten';
+     if(state!==last){line(state);last=state}
+     return;
+   }
    if(!initial&&visible&&!send.disabled){initial=true;line('Soal terlihat, tombol aktif')}
    if(initial&&!locked&&!visible&&send.disabled){
      locked=true;
@@ -67,6 +97,6 @@
    if(src.origin!==location.origin||!['/js/live-d1.js','/js/prepost-test.js'].includes(src.pathname))continue;
    await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=reject;document.body.append(s)});
  }
- setTimeout(()=>{observe();line(locked&&send.disabled&&!questions.getClientRects().length?'Detik 18 tetap terkunci':'Periksa ulang')},18000);
+ if(mode!=="pulih")setTimeout(()=>{observe();line(locked&&send.disabled&&!questions.getClientRects().length?'Detik 18 tetap terkunci':'Periksa ulang')},18000);
 })();
 </script></body></html>
