@@ -1,0 +1,120 @@
+<!doctype html><html lang="id"><meta charset="utf-8"><meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Uji koneksi QR 7190</title><link rel="stylesheet" href="../css/prepost-live-session.css?v=qr-full-301226">
+<main class="live-shell"><h1>Uji koneksi QR 7190</h1>
+<label>ID sesi khusus <input id="sid" autocomplete="off"></label>
+<label>Kondisi <select id="mode"><option value="slow">Tunda 4 detik</option><option value="offline">Terputus</option></select></label>
+<button id="start">Periksa sesi</button>
+<div id="live-links"></div><div id="native-tools" class="live-participant-toggle"></div>
+<pre id="log"></pre></main>
+<dialog id="qr-view" aria-labelledby="qr-heading">
+    <output id="state"></output><h2 id="qr-heading" aria-live="polite"></h2>
+    <img alt="">
+    <div><button type="button" id="qr-switch"></button>
+      <button type="button" id="qr-close" autofocus>Tutup</button><button id="resume">Pulihkan jaringan</button></div>
+  </dialog>
+<script src="../js/live-d1.js?v=revoke5-20261230"></script>
+<script>
+'use strict';
+// Only public GETs. The QR functions below are copied from release 715.
+const d1=window.YGLiveD1,byId=id=>document.getElementById(id),panel=byId('native-tools');
+let sessionId,mode;
+function log(s){byId('state').textContent=s;byId('log').textContent+=new Date().toISOString()+' '+s+'\n'}
+byId('resume').onclick=()=>{mode='online';log('Jaringan pulih')};
+byId('start').onclick=async()=>{
+ const id=byId('sid').value.trim();
+ const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(id))),x=>x.toString(16).padStart(2,'0')).join('');
+ if(hash!=='b8f63823bd6549a836677022925a934b7c72b01dd700ead3976e6e1b181f673b')return log('ID tidak sesuai');
+ sessionId=id;mode=byId('mode').value;
+ const res=await window.fetch(d1.production+'?id='+id+'&phase=pre',{credentials:'omit',cache:'no-store',redirect:'error'});
+ if(!res.ok)return log('D1 '+res.status);
+ const data=await res.json();
+ if(!data.ok||data.session.sessionId!==id||d1.closed(data.session))return log('Sesi tidak aktif');
+ byId('start').disabled=byId('mode').disabled=byId('sid').disabled=true;log('Aktif · '+mode);render();
+};
+function render(){
+    const grid=document.createElement('div');grid.id='qr-grid';grid.style='display:flex;flex-wrap:wrap;gap:12px;margin:16px 0';panel.append(grid);
+    const script=document.createElement('script');script.src='../js/vendor/yg-qrcode-1.4.4.js';
+    script.onerror=()=>grid.textContent='QR gagal dimuat. Gunakan tautan tes di atas.';
+    script.onload=()=>{if(!grid.isConnected)return;for(const p of ['pre','post']){
+      const url=new URL('../prepost-test.html',location.href);url.searchParams.set('session',sessionId);url.searchParams.set('phase',p);
+      const qr=qrcode(0,'M');qr.addData(url.href);qr.make();
+      const link=document.createElement('a');link.download=p+'-'+sessionId+'.gif';const imageData=qr.createDataURL(8,32);
+      const bytes=Uint8Array.from(atob(imageData.split(',')[1]),c=>c.charCodeAt(0));
+      link.href=URL.createObjectURL(new Blob([bytes],{type:'image/gif'}));
+      const img=new Image();img.src=link.href;img.alt='QR '+p+'-test';img.width=196;img.style='display:block;max-width:100%';
+      link.append(img,'Unduh QR '+p+'-test');
+      const card=document.createElement('div');
+      card.className='qr-card';
+      const expand=document.createElement('button');
+      expand.type='button';
+      expand.textContent='Layar penuh · '+p+'-test';
+      expand.setAttribute('aria-haspopup','dialog');
+      expand.onclick=()=>presentQR(grid,p);
+      card.append(link,expand);
+      grid.append(card);
+    }};document.head.append(script);
+  }
+  function retireQR(){
+    const grid=document.getElementById('qr-grid');
+    if(!grid || !grid.isConnected) return;
+    const dialog=document.getElementById('qr-view');
+    if(dialog.open)dialog.close();
+    dialog.querySelector('img').removeAttribute('src');
+    grid.querySelectorAll('a[download]').forEach(a=>URL.revokeObjectURL(a.href));
+    grid.remove();
+    document.getElementById('live-links').textContent='D1 · Sesi ditutup';
+  }
+  function presentQR(grid,phase){
+    const fetch=async (url,options)=>{
+      if(mode==='offline'){log('Terputus · GET gagal');throw new TypeError('offline')}
+      const slow=mode==='slow';
+      const response=await window.fetch(url,options);
+      if(slow)await new Promise(resolve=>setTimeout(resolve,4000));
+      options.signal.throwIfAborted();
+      log((slow?'Tunda 4 detik':'Normal')+' · D1 '+response.status);
+      return response;
+    };
+    const dialog=document.getElementById('qr-view');
+    const image=dialog.querySelector('img');
+    const change=document.getElementById('qr-switch');
+    function display(p){
+      phase=p;
+      const label=p==='pre'?'Pre-test':'Post-test';
+      image.src=grid.querySelector('a[download^="'+p+'-"] img').src;
+      image.alt='QR '+label;
+      document.getElementById('qr-heading').textContent='Pindai untuk '+label;
+      change.textContent=p==='pre'?'Tampilkan post-test':'Tampilkan pre-test';
+    }
+    display(phase);
+    change.onclick=()=>display(phase==='pre'?'post':'pre');
+    document.getElementById('qr-close').onclick=()=>dialog.close();
+    const root=document.documentElement;
+    const native=window.top===window && document.fullscreenEnabled && !document.fullscreenElement;
+    let busy=false;
+    async function checkSession(){
+      if(!dialog.open || busy || !grid.isConnected)return;
+      busy=true;
+      try{
+        const base=d1.isNative(sessionId)?d1.production:d1.simulation;
+        const res=await fetch(base+'?id='+encodeURIComponent(sessionId)+'&phase='+phase,
+          {credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(6000)});
+        if(res.status===410)retireQR();
+        else if(res.ok){
+          const payload=await res.json();
+          if(payload.ok && payload.session?.sessionId===sessionId && d1.closed(payload.session))retireQR();
+        }
+      }catch{/* A network failure does not confirm closure. */}
+      finally{busy=false}
+    }
+    const timer=setInterval(checkSession,5000);
+    dialog.onclose=()=>{
+      clearInterval(timer);
+      if(native && document.fullscreenElement===root) document.exitFullscreen().catch(()=>{});
+    };
+    dialog.showModal();
+    checkSession();
+    if(native && root.requestFullscreen) root.requestFullscreen().catch(()=>{});
+  }
+
+</script></html>
