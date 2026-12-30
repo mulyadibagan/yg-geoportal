@@ -137,6 +137,13 @@ async function primaryRoutes(){
   const sum=ctx.capacityAggregate(detail);
   assert.equal(sum.gainScore,1);assert(!JSON.stringify(sum).includes('PRIVATE'));
   detail.rows.pre[0].totalScore=null;assert.throws(()=>ctx.capacityAggregate(detail));
+  detail.rows.pre=[];
+  const archived=ctx.capacityAggregate(detail);
+  assert.equal(archived.preAvgScore,null);
+  assert.equal(archived.postAvgScore,1);
+  assert.equal(archived.gainScore,null);
+  assert.equal(archived.gainPercent,null);
+  assert.equal(archived.completionRate,null);
   console.log('PASS old bookmarks and D1 evidence routing, trial exclusion and aggregate privacy');
 }
 primaryRoutes().catch(err=>{console.error(err);process.exitCode=1});
