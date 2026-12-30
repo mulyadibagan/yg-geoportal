@@ -151,19 +151,19 @@
   function setupIdentity() {
     const mail = document.getElementById('participant-email');
     mail.required = true;
-    mail.placeholder = 'Email yang sama pada kedua tes';
+    mail.placeholder = 'Email yang sama untuk tes';
     if (!isProdD1 || mode) return;
     const label = mail.closest('label');
     label.insertAdjacentHTML('beforebegin',
       '<label>Identitas untuk memasangkan nilai<select id="identity-mode"><option value="email">Email pribadi</option><option value="code">Kode peserta tanpa email</option>' +
-      (phase === 'pre' ? '<option value="reuse">Gunakan kembali kode pre-test</option>' : '') +
+      (phase === 'pre' ? '<option value="reuse">Pakai kode pre-test lama</option>' : '') +
       '</select></label>');
     label.insertAdjacentHTML('afterend',
       '<label id="code-wrap" style="display:none">Kode peserta<input id="pair-code" autocomplete="off" autocapitalize="characters" maxlength="11" placeholder="Kode dari pre-test"><small id="code-help"></small></label>');
     mode = document.getElementById('identity-mode');
     codeField = document.getElementById('pair-code');
     document.getElementById('code-wrap').insertAdjacentHTML('afterend',
-        '<label id="confirm-wrap" style="display:none">Ketik ulang kode peserta<input id="confirm-code" autocomplete="off" autocapitalize="characters" maxlength="11" placeholder="Cocokkan dengan catatan pre-test"></label>');
+        '<label id="confirm-wrap" style="display:none">Ketik ulang kode peserta<input id="confirm-code" autocomplete="off" autocapitalize="characters" maxlength="11" placeholder="Ulangi kode pre-test"></label>');
     mode.onchange = () => {
       const reuse = mode.value === 'reuse';
       const useCode = reuse || mode.value === 'code';
