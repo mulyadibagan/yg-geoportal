@@ -703,7 +703,7 @@
       return !published;
     });
     if (!rows.length) {
-      container.innerHTML = '<div class="assignment-empty">Semua dokumen PS sudah disinkronkan. Tidak ada antrean yang perlu ditindaklanjuti.</div>';
+      container.innerHTML = '<div class="assignment-empty">Tidak ada dokumen tertunda dalam indeks tersimpan.</div>';
       return 0;
     }
     container.innerHTML = rows.map(function (row) {
@@ -727,12 +727,12 @@
     if (button.disabled) return;
     button.disabled = true;
     list.textContent = '';
-    feedback.textContent = 'Memeriksa dokumen PS di Drive…';
+    feedback.textContent = 'Membaca indeks dokumen PS…';
     var timer;
     try {
       var session = requireStaffSession();
       timer = setTimeout(function () {
-        feedback.textContent = 'Pemeriksaan Drive masih berlangsung. Anda dapat menggunakan filter laporan sambil menunggu.';
+        feedback.textContent = 'Pembacaan indeks masih berlangsung. Anda dapat menggunakan filter laporan sambil menunggu.';
       }, 30000);
       var data;
       if (onLanskap) {
@@ -740,7 +740,7 @@
           headers: { authorization: 'Bearer ' + session.token }, cache: 'no-store', signal: AbortSignal.timeout(115000)
         });
         if (response.status === 401) throw Error('Sesi staf perlu diperbarui.');
-        if (!response.ok) throw Error('Pemeriksaan Drive belum berhasil (HTTP ' + response.status + ').');
+        if (!response.ok) throw Error('Pembacaan indeks belum berhasil (HTTP ' + response.status + ').');
         data = await response.json();
       } else {
         data = await Promise.race([jsonp(API + '?page=ps-inbox&sessionToken=' + encodeURIComponent(session.token)), new Promise(function (_,reject) { setTimeout(function () {reject(Error('Drive belum merespons.'));},90000); })]);
@@ -748,9 +748,8 @@
       if (!data || data.ok === false || !Array.isArray(data.records)) throw Error('Daftar dokumen PS tidak dapat diverifikasi.');
       if (requireStaffSession().token !== session.token) return;
       var pendingCount = renderPsInbox(data && data.records);
-      feedback.textContent = data && data.scannedAtLabel
-        ? 'Drive diperiksa ' + data.scannedAtLabel + '. ' + (pendingCount ? pendingCount + ' dokumen belum disinkronkan.' : 'Semua dokumen sudah disinkronkan.')
-        : 'Drive diperiksa. Dokumen dalam antrean: ' + pendingCount + '.';
+      feedback.textContent = (data.scannedAtLabel ? 'Pemindaian Drive terakhir pada ' + data.scannedAtLabel + '.' :
+        'Waktu pemindaian Drive terakhir belum tercatat.') + ' Dokumen tertunda dalam indeks: ' + pendingCount + '.';
     } catch (error) {
       list.textContent = 'Status sinkronisasi belum diketahui.';
       feedback.textContent = error.message;
