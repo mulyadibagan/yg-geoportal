@@ -114,6 +114,22 @@ async function staffAuthResultApi(env, url) {
     return console.error({ event: "staff_auth_result_failed", message: error.message }), staffJson({ ok: false, error: "upstream_unavailable" }, 502, { "retry-after": "2" });
   }
 }
+async function psInboxRead(request, env) {
+  const token = request.headers.get("authorization")?.match(/^Bearer\s+(\S+)$/i)?.[1];
+  if (!token || !(await validStaffToken(token, env))) return staffJson({ok:false},401);
+  const upstream = new URL(env.APPS_SCRIPT_BASE);
+  upstream.searchParams.set("page","ps-inbox");
+  upstream.searchParams.set("sessionToken",token);
+  try {
+    const response = await fetch(upstream,{headers:{accept:"application/json"},signal:AbortSignal.timeout(100000)});
+    if (!response.ok) return staffJson({ok:false},502);
+    const data = normalizeJson(await response.json());
+    if (!data || data.ok === false || !Array.isArray(data.records)) return staffJson({ok:false},422);
+    return staffJson({records:data.records,scannedAtLabel:data.scannedAtLabel || ""});
+  } catch (e) {
+    return staffJson({ok:false},e.name === "TimeoutError" ? 504 : 502);
+  }
+}
 async function donorProgrammeApi(request, env) {
   const supplied = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "").trim() || "", upstream = new URL(env.APPS_SCRIPT_BASE);
   upstream.searchParams.set("page", "donor-programmes"), supplied && upstream.searchParams.set("sessionToken", supplied);
@@ -464,11 +480,13 @@ var index_default = { async fetch(request, env) {
     "/api/staff/phl-svlk-monthly-report",
   ].includes(url.pathname);
   const donorRead = url.pathname === "/api/donor/programmes" || url.pathname === "/api/donor/admin-result";
-  if (((privateDataApiRoute && lanskapRoute) || donorRead) &&
+  const psRead = url.pathname === "/api/staff/ps-inbox" && request.method !== "HEAD";
+  if (((privateDataApiRoute && lanskapRoute) || donorRead || psRead) &&
       request.headers.get("Origin") === "https://lanskap.yayasangambut.org" &&
       ["GET", "HEAD", "OPTIONS"].includes(request.method)) {
     const result = request.method === "OPTIONS"
       ? new Response(null, { status: 204, headers: STAFF_API_HEADERS })
+      : psRead ? await psInboxRead(request,env)
       : url.pathname === "/api/donor/programmes" ? await donorProgrammeApi(request, env)
       : url.pathname === "/api/donor/admin-result" ? await donorAdminResultApi(request, env, url)
       : await privateDataApi(request, env, url);

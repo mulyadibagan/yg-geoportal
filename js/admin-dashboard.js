@@ -281,6 +281,12 @@
     return [dateKey,info.activityType||'tanpa-kegiatan',info.crop||'tanpa-komoditas'].join(' · ');
   }
 
+  function isDayunVillage(report) {
+    if (report.targetLayerId === 'dayun_gawangan') return true;
+    var village = String(report.village || '').trim().replace(/^(desa|kampung|kelurahan)\s+/i, '');
+    return /^dayun$/i.test(village) && (!report.regency || /^(?:kab(?:upaten)?\.?\s+)?siak$/i.test(String(report.regency).trim()));
+  }
+
   function dayunReportInfo(report) {
     if (!report || report.targetLayerId !== 'dayun_gawangan') return null;
     var info = {};
@@ -478,8 +484,10 @@
     var reporter = document.getElementById('report-inbox-reporter').value;
     var scopedRows = STAFF_REPORT_DATA.filter(function (report) {
       var info = dayunReportInfo(report);
-      if (scope === 'dayun' && !info) return false;
-      if (scope === 'other' && info) return false;
+      var inDayun = isDayunVillage(report);
+      if (scope === 'dayun' && !inDayun) return false;
+      if (scope === 'gawangan' && !info) return false;
+      if (scope === 'other' && inDayun) return false;
       return activity === 'all' || Boolean(info && info.activityType === activity);
     });
     var rows = scopedRows.filter(function (report) {
@@ -504,7 +512,7 @@
       if (target.id) polygonIds[target.id] = true;
     });
     var reporterName = reporter === 'all' ? 'Semua pelapor' : ((rows[0] && rows[0].name) || document.getElementById('report-inbox-reporter').selectedOptions[0].text.split(' · ')[0]);
-    var scopeName = scope === 'dayun' ? 'Dayun' : (scope === 'other' ? 'Selain Dayun' : 'Semua lingkup');
+    var scopeName = scope === 'gawangan' ? 'Gawangan Dayun' : scope === 'dayun' ? 'Desa Dayun' : (scope === 'other' ? 'Selain Dayun' : 'Semua lingkup');
     var activityName = activity === 'all' ? 'Semua kegiatan' : activity;
     document.getElementById('report-inbox-selection-summary').textContent = scopeName + ' · ' + activityName + ' · ' + reporterName + ' · ' + rows.length.toLocaleString('id-ID') + ' laporan · ' + Object.keys(polygonIds).length.toLocaleString('id-ID') + ' polygon unik';
     renderPolygonPublicationAudit(rows);
@@ -723,18 +731,26 @@
     var timer;
     try {
       var session = requireStaffSession();
-      var data = await Promise.race([
-        jsonp(API + '?page=ps-inbox&sessionToken=' + encodeURIComponent(session.token)),
-        new Promise(function (_, reject) {
-          timer = setTimeout(function () { reject(Error('Drive belum merespons. Silakan periksa kembali.')); }, 90000);
-        })
-      ]);
+      timer = setTimeout(function () {
+        feedback.textContent = 'Pemeriksaan Drive masih berlangsung. Anda dapat menggunakan filter laporan sambil menunggu.';
+      }, 30000);
+      var data;
+      if (onLanskap) {
+        var response = await fetch('https://webgis-api.yayasangambut.org/api/staff/ps-inbox', {
+          headers: { authorization: 'Bearer ' + session.token }, cache: 'no-store', signal: AbortSignal.timeout(115000)
+        });
+        if (response.status === 401) throw Error('Sesi staf perlu diperbarui.');
+        if (!response.ok) throw Error('Pemeriksaan Drive belum berhasil (HTTP ' + response.status + ').');
+        data = await response.json();
+      } else {
+        data = await Promise.race([jsonp(API + '?page=ps-inbox&sessionToken=' + encodeURIComponent(session.token)), new Promise(function (_,reject) { setTimeout(function () {reject(Error('Drive belum merespons.'));},90000); })]);
+      }
       if (!data || data.ok === false || !Array.isArray(data.records)) throw Error('Daftar dokumen PS tidak dapat diverifikasi.');
       if (requireStaffSession().token !== session.token) return;
       var pendingCount = renderPsInbox(data && data.records);
       feedback.textContent = data && data.scannedAtLabel
         ? 'Drive diperiksa ' + data.scannedAtLabel + '. ' + (pendingCount ? pendingCount + ' dokumen belum disinkronkan.' : 'Semua dokumen sudah disinkronkan.')
-        : '';
+        : 'Drive diperiksa. Dokumen dalam antrean: ' + pendingCount + '.';
     } catch (error) {
       list.textContent = 'Status sinkronisasi belum diketahui.';
       feedback.textContent = error.message;
@@ -1413,7 +1429,12 @@
 
   function bind() {
     document.getElementById('refresh-report-inbox').addEventListener('click', refreshStaffReportInbox);
-    document.getElementById('report-inbox-scope').addEventListener('change', renderStaffReportInbox);
+    document.getElementById('report-inbox-scope').addEventListener('change', function () {
+      var activity = document.getElementById('report-inbox-activity');
+      activity.value = 'all';
+      activity.disabled = this.value === 'other';
+      renderStaffReportInbox();
+    });
     document.getElementById('report-inbox-activity').addEventListener('change', renderStaffReportInbox);
     document.getElementById('report-inbox-filter').addEventListener('change', renderStaffReportInbox);
     document.getElementById('report-inbox-reporter').addEventListener('change', renderStaffReportInbox);
