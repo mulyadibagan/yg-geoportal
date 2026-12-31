@@ -463,11 +463,14 @@ var index_default = { async fetch(request, env) {
     "/api/staff/phl-svlk-monthly-index",
     "/api/staff/phl-svlk-monthly-report",
   ].includes(url.pathname);
-  if (privateDataApiRoute && lanskapRoute &&
+  const donorRead = url.pathname === "/api/donor/programmes" || url.pathname === "/api/donor/admin-result";
+  if (((privateDataApiRoute && lanskapRoute) || donorRead) &&
       request.headers.get("Origin") === "https://lanskap.yayasangambut.org" &&
       ["GET", "HEAD", "OPTIONS"].includes(request.method)) {
     const result = request.method === "OPTIONS"
       ? new Response(null, { status: 204, headers: STAFF_API_HEADERS })
+      : url.pathname === "/api/donor/programmes" ? await donorProgrammeApi(request, env)
+      : url.pathname === "/api/donor/admin-result" ? await donorAdminResultApi(request, env, url)
       : await privateDataApi(request, env, url);
     const headers = new Headers(result.headers);
     headers.set("access-control-allow-origin", "https://lanskap.yayasangambut.org");
