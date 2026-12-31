@@ -6,6 +6,7 @@ const auth=session(), endpoint='https://staff.yayasangambut.org/api/webgis/ter-2
 const day=$('day'),tab=$('tab'),view=$('view'),status=$('status');
 let data,rows,task,inputs,before,timer,busy=false,dirty=false;
 async function api(body){
+ if(location.protocol!=='file:'&&location.origin!=='https://lanskap.yayasangambut.org')throw Error('Gunakan domain Lanskap YG.');
  if(!auth?.token||auth.expiresAt<=Date.now()||auth.token!==session()?.token)throw Error('Masuk kembali dengan akun Direktur.');
  const photo=body instanceof Blob;
  const r=await fetch(endpoint+(body?'?row='+task:''),{method:body?'POST':'GET',cache:'no-store',headers:{Authorization:'Bearer '+auth.token,...(body?{'Content-Type':photo?'image/jpeg':'application/json'}:{})},body:photo?body:JSON.stringify(body)});
@@ -31,7 +32,16 @@ function show(){
  const canvas=el(view,'canvas');canvas.width=720;canvas.height=440;canvas.style.width='100%';
  const c=canvas.getContext('2d'),x=points.map(r=>+r[2]),y=points.map(r=>+r[3]),left=Math.min(...x),top=Math.max(...y),s=Math.min(560/(Math.max(...x)-left||.001),340/(top-Math.min(...y)||.001));
  c.font='20px sans-serif';c.fillText('↑ U',655,38);
- points.forEach((r,i)=>{let a=28+(x[i]-left)*s,b=40+(top-y[i])*s;c.beginPath();c.arc(a,b,6,0,7);c.fill();c.fillText(r[0],a+9,b+6)});
+ el(view,'small','Nomor pada gambar mengikuti urutan daftar di bawah.');
+ const used=[];
+ points.forEach((r,i)=>{
+ const a=28+(x[i]-left)*s,b=40+(top-y[i])*s;
+ let yy=b;
+ while(used.some(([xx,y0])=>Math.abs(xx-a)<43&&Math.abs(y0-yy)<30))yy+=32;
+ if(yy>419){yy=b-32;while(used.some(([xx,y0])=>Math.abs(xx-a)<43&&Math.abs(y0-yy)<30))yy-=32}
+ used.push([a,yy]);c.beginPath();c.arc(a,b,5,0,7);c.fill();c.beginPath();c.moveTo(a,b);c.lineTo(a+19,yy);c.stroke();c.fillText(String(i+1),a+22,yy+6);
+ });
+ points.forEach((r,i)=>el(view,'small',(i+1)+'. '+r[0]+' · '+r[1]));
  el(view,'small','Sebaran relatif menurut koordinat cetak. Periksa GPS aktual pada rincian stasiun.');
  }}
  for(const row of list){
@@ -51,7 +61,7 @@ function select(){
  const label=el($('fields'),'label',i?rows[task+i-1][0]:'Selesai ');
  const e=el(label,i?'textarea':'input');
  if(i)e.value=rows[task+i-1][1]??'';else{e.type='checkbox';e.checked=rows[task-1][0]===true}
- e.oninput=edited;inputs.push(e);
+ e.oninput=edited;inputs.push(e);if(i===3)for(const url of e.value.split('\n'))link($('fields'),'Lihat foto',url);
  }
  before=values();status.textContent='';
 }
@@ -65,7 +75,7 @@ async function save(){
  before=v;dirty=JSON.stringify(values())!==JSON.stringify(v);count();status.textContent=dirty?'Perubahan baru…':'Tersimpan di Drive';if(dirty)edited();
  }catch(e){status.textContent=e.message+' Catatan masih di layar.'}finally{busy=false}
 }
-$('save').onclick=save;day.onchange=select;tab.onchange=show;$('search').oninput=show;
+$('save').onclick=save;day.onchange=select;tab.onchange=()=>{$('search').value='';show()};$('search').oninput=show;
 $('gps').onclick=()=>{
  const id=task;
  if(!navigator.geolocation){status.textContent='Isi GPS manual.';return}
@@ -91,7 +101,13 @@ addEventListener('online',save);
 addEventListener('beforeunload',e=>{if(dirty||busy){e.preventDefault();e.returnValue=''}});
 addEventListener('storage',e=>{if(e.key==='ygEditorSessionV1'&&!e.newValue)location.reload()});
 (async()=>{
- data=await api();rows=data.tables['Checklist Mulyadi'];
+ data=await api();
+ const survey=data.tables['Endline desa'];
+ if(survey?.[21]?.[1]==='KK 2023'){
+ data.tables['Baseline Riau']=survey.slice(21);
+ data.tables['Endline desa']=survey.slice(0,20);
+ }
+ rows=data.tables['Checklist Mulyadi'];
  const sheet='https://docs.google.com/spreadsheets/d/'+data.sheet,doc='https://docs.google.com/document/d/'+data.doc;
  for(const [name,url] of [['Drive kerja','https://drive.google.com/drive/folders/'+data.root],['Matriks',sheet+'/edit'],['Aide Memoire',doc+'/edit'],['Excel',sheet+'/export?format=xlsx'],['Word',doc+'/export?format=docx']])link($('links'),name,url);
  for(const name of [...new Set(['Kesenjangan TER','Misi','Profil desa','Endline desa','Stasiun TMA','Aide Memoire','Sumber','Drive',...Object.keys(data.tables)])])tab.add(new Option(name,name));
