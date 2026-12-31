@@ -21,7 +21,7 @@ function link(parent,name,url){
 function show(){
  view.replaceChildren();const q=$('search').value.trim().toLowerCase(),name=tab.value;
  const match=x=>String(x).toLowerCase().includes(q);
- if(separate(name,match)||draw(name,match))return;
+ if(reports(name,match)||separate(name,match)||draw(name,match))return;
  if(name==='Aide Memoire'){view.textContent=data.memo.split(/\r?\n/).filter(match).join('\n');return}
  if(name==='Drive'){for(const f of data.files)if(match(f.name)){link(view,f.name,f.webViewLink);el(view,'br')}return}
  const [header,...all]=data.tables[name]||[];
@@ -77,8 +77,8 @@ const groups=[
  ['Temuan pertemuan dan kunjungan','Catatan saya','Catatan lapangan','Rujukan Kuesioner','Dayun','Tanjung','Muara Merang'],
  ['Penilaian B.1–B.8','Delapan mandat','Kajian / Desk review','13 desa / Villages','Kesenjangan TER','Profil desa'],
  ['Matriks capaian dan rating','Usulan rating','Matriks','Endline desa','Baseline Riau'],
- ['Bukti dan dokumen','Sumber','Drive','Rujukan desa','Stasiun TMA'],
- ['Aide Memoire dan TER','Bahan laporan','Evaluasi akhir / Final evaluation','Aide Memoire']];
+ ['Bukti dan dokumen','Permintaan bukti / Evidence requests','Sumber','Drive','Rujukan desa','Stasiun TMA'],
+ ['Aide Memoire dan TER','Draf otomatis / Live draft','Laporan ringkas / Brief report','Bahan laporan','Evaluasi akhir / Final evaluation','Aide Memoire']];
 const nav=document.createElement('nav');
 nav.id='sections';$('grid').before(nav);
 el(document.head,'style','#sections{display:grid;grid-template-columns:repeat(3,1fr)}#sections button{text-align:left;font-weight:600}#view button{margin:4px 0;width:100%;text-align:left}#view article{padding:8px 0;border-bottom:1px solid #ccc}#links{font-size:15px;gap:16px}#task{border-left:3px solid #222}#fields textarea{min-height:74px}@media(max-width:940px){#sections{grid-template-columns:1fr 1fr}#sections button{font-size:15px}#view{max-height:30vh}}');
@@ -88,6 +88,92 @@ let lang='ID';
 const stages=['Belum diverifikasi / Not verified','Terkonfirmasi / Confirmed','Sebagian terkonfirmasi / Partly confirmed','Tidak terkonfirmasi / Not confirmed','Menunggu bukti / Awaiting evidence'];
 const phaseTitles=['Status verifikasi / Verification status','Kesimpulan akhir / Final conclusion','Rekomendasi akhir / Final action, owner and deadline','Rating akhir dan dasar / Final rating and rationale'];
 let phaseInputs=[];
+const levels=['HS','S','MS','MU','U','HU'];
+const severity=['Tanpa kelemahan / No shortcomings','Kecil / Minor','Sedang / Moderate','Cukup besar / Significant','Besar / Major','Sangat besar / Severe'];
+const axes=['Desain M&E / M&E design','Pelaksanaan M&E / M&E implementation'];
+phaseTitles.push(...axes);
+const brief='Laporan ringkas / Brief report',requests='Permintaan bukti / Evidence requests',memo='Draf otomatis / Live draft';
+const ids=()=>[...new Set([...data.tasks,21,23,25,27,29,31])].sort((a,b)=>a-b);
+function record(i){
+ const k=!data.tasks.includes(i),p=unpack(cell(i+(k?1:5))),v=k?[]:note(i),h=k?rows[i-1][0]:cell(i).split('\n')[0];
+ const codes=k?['B.1','B.3']:h.match(/B\.[1-8]/g)||[];
+ const state=stages.indexOf(p[1]),result=(k?p[0]:v[0]).trim(),proof=k?'':v[1].trim(),why=k?'':v[3].trim();
+ return {i,h,p,v,codes,state,result,proof,why,k,ready:state>=1&&state<=3&&result&&proof&&why};
+}
+function impact(f,r,kick){
+ const box=el(f,'fieldset');box.style.minWidth='0';f.insertBefore(box,f.querySelector('details:last-child'));
+ el(box,'legend','Dampak penilaian / Assessment impact');
+ el(box,'p',record(task).codes.join(' · ')+' → Matriks & Aide Memoire');
+ if(kick){f.oninput=null;return}
+ el(box,'small','Opsional. Pilih hanya bila relevan. Isi hasil, bukti dan alasan di Kesimpulan. / Optional. Select only if relevant. Record findings, evidence and reasoning in Conclusion.');
+ const selectors=axes.map((x,j)=>{
+ const s=el(el(box,'label',x),'select');s.style.width='100%';s.add(new Option('Tidak dinilai / Not assessed',''));
+ levels.forEach((l,n)=>s.add(new Option(severity[n],l)));s.value=r[5+j]||'';phaseInputs.push(s);return s});
+ const preview=el(box,'p');
+ const update=()=>{preview.textContent=selectors.map((s,j)=>s.value?axes[j]+' → '+([1,2,3].includes(phaseInputs[0].selectedIndex)&&[inputs[1],inputs[2],extra[1]].every(x=>x.value.trim())?s.value:'Lengkapi verifikasi / Incomplete'):'').filter(Boolean).join('\n')};
+ selectors.forEach(s=>s.onchange=()=>{update();edited()});f.oninput=update;update();
+}
+const line=(i,n,en)=>cell(i).split(en?'\nEN\n':'\nID\n')[1]?.split('\nEN\n')[0].split('\n')[n]?.replace(/^.*? — /,'')||'';
+function ratings(parent,all,en){
+ const t=(a,b)=>en?b:a;
+ el(parent,'small',t('Usulan kerja memakai kelemahan terberat yang didukung bukti per aspek. Bukan rata-rata atau rating resmi. Tinjau materialitas bersama ketua tim.','Working proposal uses the most severe evidenced shortcoming per dimension. Review materiality with the team leader. No averaging or official decision.'));
+ axes.forEach((axis,j)=>{
+ const selected=all.filter(x=>!x.k&&levels.includes(x.p[j+5])),valid=selected.filter(x=>x.ready);
+ const worst=Math.max(-1,...valid.map(x=>levels.indexOf(x.p[j+5])));
+ el(parent,'h3',axis+' · '+(levels[worst]||t('Belum cukup bukti','Insufficient evidence')));
+ if(worst>=0)el(parent,'p',t('Dasar usulan — ','Basis — ')+severity[worst]+' · '+valid.filter(x=>x.p[j+5]===levels[worst]).map(x=>x.h.split('•')[0]).join(', '));
+ for(const x of selected)el(parent,'article',x.h+' · '+(x.ready?x.p[j+5]:t('Tertunda, periksa status, hasil, bukti dan kesimpulan','Pending status, finding, evidence and rationale'))+'\n'+[x.why,x.proof].filter(Boolean).join(' · '));
+ });
+}
+function reports(name,match){
+ const all=ids().map(record),isBrief=name===brief;
+ if(name==='Usulan rating'){ratings(view,all,lang==='EN');return false}
+ if(![brief,requests,memo].includes(name))return false;
+ const filtered=all.filter(x=>match([x.h,cell(x.i),x.result,x.why,x.proof,x.p[0]].join(' ')));
+ if(name===requests){
+ el(view,'p','Cek arsip dahulu. Minta hanya bagian yang kurang melalui pihak pada agenda. / Check files first. Request only outstanding items from the scheduled counterpart.');
+ for(const x of filtered){
+ if(x.state===1&&x.result&&(x.k||x.proof))continue;
+ const d=el(view,'details');el(d,'summary',x.h+' · '+(x.k?'PMO':guide(x.i)?.header.split('\n')[1]||''));
+ for(const en of [false,true])el(d,'article',line(x.i,2,en));
+ reference(d,line(x.i,6,false));el(d,'button','Periksa / Review').onclick=()=>openTask(x.i)}
+ return true}
+ if($('search').value.trim())el(view,'strong','Filter aktif. Rating tetap seluruh misi. / Filtered text. Ratings cover the full mission.');
+ const copy=el(view,'button','Salin dua bahasa / Copy both languages'),body=el(view,'section');
+ copy.onclick=async()=>{try{await navigator.clipboard.writeText(body.innerText);copy.textContent='Tersalin / Copied'}catch{const a=el(view,'textarea');a.value=body.innerText;a.select()}};
+ for(const en of [false,true]){
+ const t=(a,b)=>en?b:a;
+ el(body,'h2',isBrief?t('TER IMPLI · Ringkasan pramisi','TER IMPLI · Pre-mission brief'):t('Aide Memoire · Draf untuk telaah','Aide Memoire · Draft for review'));
+ el(body,'p',t('Kajian dokumen B.1–B.8. Periksa cakupan dan satuan sebelum membandingkan capaian.','Desk review B.1–B.8. Check coverage and units before comparing results.'));
+ mandates.forEach((m,j)=>{
+ const code='B.'+(j+1),i=data.tasks.find(i=>guide(i)?.lines[7]?.startsWith(code+' — '));
+ if(!i||!match(code+' '+m+' '+cell(i))&&!filtered.some(x=>x.codes.includes(code)))return;
+ el(body,'h3',code+' · '+t(m,['M&E system and results framework','Performance','Stakeholders','Knowledge','MIS','Implementation','Handover','Reporting'][j]));
+ el(body,'p',line(i,7,en));el(body,'small',line(i,8,en));
+ if(isBrief)el(body,'article',t('Cần kiểm tra — ','Check — ')+line(i,2,en));
+ });
+ if(isBrief){
+ el(body,'h3',t('Prioritas pembukaan · PMO','Opening meeting · PMO'));
+ for(const x of filtered.filter(x=>x.k)){el(body,'p',x.h.split(' · ')[0]+' · '+line(x.i,2,en));el(body,'small',line(x.i,6,en))}
+ continue;
+ }
+ el(body,'h3',t('Hasil verifikasi misi','Mission findings'));
+ const saved=filtered.filter(x=>x.result||x.state>0||x.proof||x.why||x.p[0]||x.v[2]);
+ if(!saved.length)el(body,'p',t('Chưa có kết quả xác minh.','No mission findings recorded.'));
+ for(const x of saved){
+ const s=(stages[x.state]||stages[0]).split(' / ')[+en];
+ el(body,'h3',x.h+' · '+(x.k?x.codes.join(', ')+' · ':'')+s);
+ el(body,'p',t('Nội dung kiểm tra — ','Review question — ')+line(x.i,1,en));
+ el(body,'p',t('Ghi nhận nguyên văn — ','Original record — ')+(x.result||t('Chờ bổ sung','Pending')));
+ if(!x.k)for(const [a,b,v] of [['Bằng chứng','Evidence',x.proof],['Khoảng trống','Gap',x.v[2]],['Nhận định','Assessment',x.why],['Hành động','Action',x.p[0]]])if(v)el(body,'p',t(a,b)+' — '+v);
+ if(!x.k&&!x.p[0])el(body,'p',t('Rekomendasi awal — ','Preliminary recommendation — ')+line(x.i,5,en));
+ if(x.state!==1||!x.result||(!x.k&&!x.proof))el(body,'p',t('Cần đối chiếu thêm. ','Further checks required. ')+line(x.i,2,en));
+ el(body,'small',line(x.i,6,en))}
+ el(body,'h3',t('Usulan seluruh misi','Mission-wide proposals'));ratings(body,all,en);
+ }
+ return true;
+}
+
 function unpack(text){
  const result=[text,'','','',''];
  const marker='\n\n[TER · ';
@@ -112,7 +198,8 @@ function missionUI(kick){
  const box=el(f,'details');el(box,'summary','3 · Evaluasi akhir / Final evaluation');
  el(box,'small','Isi setelah menilai bukti misi dan tanggapan tim. / Complete after reviewing mission evidence and team feedback.');
  for(let i=1;i<4;i++){const field=el(el(box,'label',phaseTitles[i]),'textarea');field.value=r[i+1];field.oninput=edited;phaseInputs.push(field)}
- if(r.slice(2).some(Boolean))box.open=true;
+ if(r.slice(2,5).some(Boolean))box.open=true;
+ impact(f,r,kick);
 }
 function reference(p,s){
  el(p,'div',s);
@@ -155,9 +242,9 @@ function separate(name,match){
  const review=name.startsWith('Kajian');let total=0;
  for(const i of [...data.tasks,21,23,25,27,29,31]){
  const g=guide(i),parts=unpack(cell(i+(data.tasks.includes(i)?5:1)));
- if(!g||!match([cell(i),...parts].join(' '))||(!review&&!parts.slice(2).some(Boolean)))continue;
+ if(!g||!match([cell(i),...parts].join(' '))||(!review&&!parts.slice(2,5).some(Boolean)))continue;
  const d=el(view,'details');el(d,'summary',g.header);total++;
- if(review)desk(d,i,true);else parts.slice(1).forEach((x,k)=>{if(x){el(d,'strong',phaseTitles[k]);el(d,'article',x)}});
+ if(review)desk(d,i,true);else parts.slice(1,5).forEach((x,k)=>{if(x){el(d,'strong',phaseTitles[k]);el(d,'article',x)}});
  el(d,'button','Buka tugas / Open task').onclick=()=>openTask(i);
  }
  if(!total)el(view,'p','Belum ada hasil yang sesuai / No matching results yet.');
@@ -212,13 +299,13 @@ function draw(name,match){
  const agenda=name==='Hasil per tugas',rating=name==='Usulan rating',report=name==='Bahan laporan';
  if(report)el(view,'p','Bahan untuk ketua tim dari catatan tersimpan. Tinjau dan pindahkan bagian yang disepakati ke dokumen utama. Tenggat 5 Februari untuk Aide Memoire, 15 Februari untuk draf TER dan 28 Februari untuk TER final.');
  if(rating)el(view,'p','Nilai desain dan pelaksanaan M&E secara terpisah. Cantumkan dasar penilaian di Kesimpulan. Gunakan tugas 19-2 untuk usulan tim.');
- if(name==='Delapan mandat'){
+ if(name==='Delapan mandat'){el(view,'p','B.1 · Apakah angka yang dilaporkan dapat ditelusuri ke data asal? / Can reported results be traced to source data?');
  mandates.forEach((m,j)=>{
- const code='B.'+(j+1),ids=data.tasks.filter(i=>cell(i).split('\n')[0].includes(code));
- if(!match([code,m,...ids.map(i=>note(i).join(' '))].join(' ')))return;
+ const code='B.'+(j+1),ids=[...data.tasks,21,23,25,27,29,31].filter(i=>record(i).codes.includes(code));
+ if(!match([code,m,...ids.map(i=>record(i).result+' '+record(i).proof+' '+record(i).why)].join(' ')))return;
  const d=el(view,'details');el(d,'summary',code+' · '+(lang==='EN'?['M&E design','Performance','Stakeholders','Knowledge','MIS','Implementation','Handover','Evaluation reporting'][j]:m));
  const review=data.tasks.map(i=>guide(i)?.lines).find(l=>l?.[7]?.startsWith(code+' — '));if(review){el(d,'strong',lang==='EN'?'Desk review':'Kajian dokumen');el(d,'article',review[7].split(' — ')[1]);reference(d,review[8].split(' — ')[1]);}
- for(const i of ids){el(d,'button',cell(i).split('\n')[0]+' · '+goal(i)).onclick=()=>openTask(i);el(d,'article',guide(i)?.lines[4]||'');el(d,'small',unpack(cell(i+5))[1]||stages[0])}
+ for(const i of ids){el(d,'button',cell(i).split('\n')[0]+' · '+goal(i)).onclick=()=>openTask(i);el(d,'article',guide(i)?.lines[4]||'');const x=record(i);el(d,'small',x.p[1]||stages[0]);el(d,'article',[x.result,x.proof,x.v[2],x.why,x.k?'':x.p[0],...axes.map((a,j)=>x.ready&&x.p[j+5]?a+' · '+x.p[j+5]:'')].filter(Boolean).join('\n'))}
  });return true;
  }
  let count=0;
@@ -241,7 +328,7 @@ function menu(j){
  const [title,...names]=groups[j];
  [...nav.children].forEach((b,i)=>{b.className=i===j?'primary':'';b.setAttribute('aria-pressed',String(i===j))});
  $('grid').querySelector('h2').textContent=title;
- tab.replaceChildren();for(const n of names)if(data.tables[n]||['Kajian / Desk review','13 desa / Villages','Evaluasi akhir / Final evaluation','Drive','Aide Memoire','Hasil per tugas','Catatan saya','Delapan mandat','Usulan rating','Bahan laporan'].includes(n))tab.add(new Option(n,n));
+ tab.replaceChildren();for(const n of names)if([brief,requests,memo].includes(n)||data.tables[n]||['Kajian / Desk review','13 desa / Villages','Evaluasi akhir / Final evaluation','Drive','Aide Memoire','Hasil per tugas','Catatan saya','Delapan mandat','Usulan rating','Bahan laporan'].includes(n))tab.add(new Option(n,n));
  $('search').value='';show();
 }
 function values(){
