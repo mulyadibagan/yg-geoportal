@@ -1108,7 +1108,21 @@ var LEGACY_OBJECT_ALIASES={
         if(Array.isArray(candidate)){features=candidate;break;}
       }
     }
-    var nextRecords=features.map(normalize).filter(Boolean);
+    var compiler=window.YG_MONITORING_COMPILER;
+    if(compiler) compiler.index(features);
+    var nextRecords=features.map(function(feature,index){
+      var row=normalize(feature,index);
+      if(!row || !compiler || row.type!=='Penanaman Mangrove')return row;
+      var canonical=compiler.normalize(feature,index);
+      if(!canonical)return row;
+      row.masterObjectId=canonical.masterObjectId;
+      row.objectId=canonical.objectId;
+      row.sourceObjectId=canonical.sourceObjectId;
+      row.metrics=canonical.metrics;
+      row.date=canonical.date;
+      row.status=statusOf(feature.properties||{},row.metrics,row.type);
+      return row;
+    }).filter(Boolean);
     if(records.length&&nextRecords.length){
       var currentLatest=Math.max.apply(null,records.map(function(r){return dateValue(r.date).getTime();}));
       var nextLatest=Math.max.apply(null,nextRecords.map(function(r){return dateValue(r.date).getTime();}));
