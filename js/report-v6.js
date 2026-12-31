@@ -2125,6 +2125,10 @@
   }
 
   imageInput.addEventListener('change',async function(){
+    if(imagesProcessing || submissionStarted){
+      this.value = '';
+      return;
+    }
     var selectedFiles = Array.from(this.files || []);
     var availableSlots = Math.max(0,5 - compressedImages.length);
     var files = selectedFiles.slice(0,availableSlots);
@@ -2143,6 +2147,7 @@
 
     /* Sembunyikan hasil pengiriman sebelumnya ketika laporan baru diedit. */
     success.hidden = true;
+    imageInput.disabled = true;
     imagesProcessing = true;
     updateProcessingStatus();
 
@@ -2151,6 +2156,10 @@
       var failedPhotos = [];
       var compressionPromises = files.map(function(file) {
         return compressImage(file, 1280, 0.7).then(function(dataUrl) {
+          if(compressedImages.some(function(photo){ return photo.dataUrl === dataUrl; })){
+            failedPhotos.push(file.name + ' sudah dipilih. Foto yang sama dilewati.');
+            return;
+          }
           compressedImages.push({
             name: file.name,
             type: 'image/jpeg',
@@ -2178,9 +2187,8 @@
 
     }finally{
       imagesProcessing = false;
+      imageInput.disabled = false;
       updateProcessingStatus();
-      /* Pastikan status kembali normal jika tidak ada proses lain */
-      if (!capacityDocumentsProcessing) submitButton.textContent = 'Kirim Laporan';
     }
 
     /*
@@ -2192,8 +2200,7 @@
 
     if(selectedFiles.length > availableSlots){
       statusText.textContent =
-        'Hanya ' + availableSlots +
-        ' foto yang ditambahkan karena batas maksimal 5 foto.';
+        compressedImages.length + ' foto siap. Maksimal 5 foto. Periksa pratinjau sebelum mengirim.';
     }
   });
 
@@ -3557,6 +3564,7 @@
     statusText.setAttribute('role','alert');
   },true);
 
+  var checkingMonitoring = false;
   form.addEventListener('submit',async function(event){
     event.preventDefault();
 
@@ -3871,7 +3879,23 @@
         if(!monitorDataValidation.treeRecords.length){alert('Tambahkan minimal satu data pohon PUP.');return;}
         if(updatePupTreeSummary().length){alert('ID pohon PUP harus unik dalam satu laporan. Periksa ID duplikat.');return;}
       }
-      if(!(await confirmSameDayMonitoring())) return;
+      if(checkingMonitoring) return;
+      checkingMonitoring = true;
+      var checkedFeature = selectedCorrectionFeature;
+      var checkedDate = value('activity-date');
+      submitButton.disabled = true;
+      try{
+        if(!(await confirmSameDayMonitoring())) return;
+        if(submissionStarted || imagesProcessing || capacityDocumentsProcessing) return;
+        if(selectedType !== 'Monitoring' || selectedCorrectionFeature !== checkedFeature ||
+           value('activity-date') !== checkedDate){
+          alert('Objek, tanggal atau jenis laporan berubah. Periksa kembali sebelum mengirim.');
+          return;
+        }
+      }finally{
+        checkingMonitoring = false;
+        updateProcessingStatus();
+      }
     }
 
     if(selectedType === 'Replanting/Penyulaman Mangrove'){
