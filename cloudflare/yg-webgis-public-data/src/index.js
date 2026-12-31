@@ -444,9 +444,10 @@ async function refresh(env, event) {
 }
 var index_default = { async fetch(request, env) {
   const url = new URL(request.url), privateDataApiRoute = Boolean(PRIVATE_DATA_ROUTES[url.pathname]) || isRiauGeoportalApiPath(url.pathname) || "/api/staff/fire-monthly-report" === url.pathname || "/api/staff/phl-svlk-monthly-report" === url.pathname, staffApi = "/api/prepost/sessions" === url.pathname || "/api/prepost/session-detail" === url.pathname || "/api/staff/auth-result" === url.pathname || "/api/donor/programmes" === url.pathname || "/api/donor/admin-result" === url.pathname || "/api/staff/rspo-groups" === url.pathname || privateDataApiRoute;
-  // Only the existing private Kampar routes may opt into the Lanskap origin.
+  // Only the existing private Kampar and RDTR routes may opt into the Lanskap origin.
   if (Object.hasOwn(PRIVATE_DATA_ROUTES, url.pathname) &&
-      url.pathname.startsWith("/api/staff/kampar/") &&
+      (url.pathname.startsWith("/api/staff/kampar/") ||
+       url.pathname === "/api/staff/rdtr-bagansiapiapi-analysis") &&
       request.headers.get("Origin") === "https://lanskap.yayasangambut.org" &&
       ["GET", "HEAD", "OPTIONS"].includes(request.method)) {
     const result = request.method === "OPTIONS"
