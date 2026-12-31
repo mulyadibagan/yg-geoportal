@@ -448,6 +448,8 @@ var index_default = { async fetch(request, env) {
   const lanskapRoute = (Object.hasOwn(PRIVATE_DATA_ROUTES, url.pathname) &&
       url.pathname.startsWith("/api/staff/kampar/")) || [
     "/api/staff/rdtr-bagansiapiapi-analysis",
+    "/api/staff/rspo-companies",
+    "/api/staff/social-forestry-riau",
     "/api/staff/pbph-riau",
     "/api/staff/pbph-documents",
     "/api/staff/pbph-tree-cover-monitoring",
