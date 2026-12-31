@@ -84,7 +84,29 @@ nav.id='sections';$('grid').before(nav);
 el(document.head,'style','#sections{display:grid;grid-template-columns:repeat(3,1fr)}#sections button{text-align:left;font-weight:600}#view button{margin:4px 0;width:100%;text-align:left}#view article{padding:8px 0;border-bottom:1px solid #ccc}#links{font-size:15px;gap:16px}#task{border-left:3px solid #222}#fields textarea{min-height:74px}@media(max-width:940px){#sections{grid-template-columns:1fr 1fr}#sections button{font-size:15px}#view{max-height:30vh}}');
 const captions=['Temuan','Bukti','Kesenjangan','Kesimpulan','Rekomendasi','Rating desain M&E','Rating pelaksanaan M&E','Foto','Status'];
 const cell=i=>String(rows[i-1]?.[1]??'');
-const goal=i=>goals[data.tasks.indexOf(i)]||'Hasil klarifikasi, rujukan dokumen dan tindak lanjut';
+let lang='ID';
+function guide(i){
+ const [header,body]=cell(i).split('\nID\n');
+ if(!body)return null;
+ const [id,en]=body.split('\nEN\n');
+ if(!en)return null;
+ return {header,lines:(lang==='EN'?en:id).split('\n')};
+}
+const goal=i=>guide(i)?.lines[3]?.replace(/^Output — /,'')||goals[data.tasks.indexOf(i)]||'Hasil klarifikasi';
+function renderGuide(){
+ const box=$('task'),g=guide(task);box.replaceChildren();
+ if(!g){el(box,'div',cell(task));return}
+ const bar=el(box,'div');bar.className='row';
+ for(const [key,label] of [['ID','Indonesia'],['EN','English']]){
+ const b=el(bar,'button',label);b.className=lang===key?'primary':'';b.setAttribute('aria-pressed',String(key===lang));
+ b.onclick=()=>{lang=key;renderGuide();show()};
+ }
+ el(box,'h2',g.header);
+ for(const line of g.lines){
+ const cut=line.indexOf(' — ');el(box,'strong',line.slice(0,cut));el(box,'article',line.slice(cut+3));
+ }
+ el(box,'small',lang==='ID'?'Isi hasil verifikasi saja. Gunakan bukti yang ada dan tandai informasi yang belum dikonfirmasi.':'Record verification results only. Use existing evidence and flag unconfirmed information.');
+}
 function splitNote(s){
  const titles=['Kesenjangan','Kesimpulan','Rating desain M&E','Rating pelaksanaan M&E'];
  const first=s.indexOf('\n\n[');
@@ -127,7 +149,7 @@ function draw(name,match){
  if(!match([cell(i),goal(i),...v].join(' ')))continue;
  count++;const a=el(view,'article');
  el(a,'button',title+(kick?'':rows[i-1][0]?' · Selesai':'')).onclick=()=>openTask(i);
- if(agenda)el(a,'div',kick?cell(i):goal(i));
+ if(agenda){if(!kick)el(a,'small',guide(i)?.header.split('\n')[1]||'');el(a,'div',goal(i))}
  else v.forEach((x,k)=>{if(x){el(a,'small',kick?'Hasil klarifikasi':captions[k]);el(a,'div',x)}});
  }
  if(!count)el(view,'p','Belum ada catatan yang sesuai. Pilih tugas dan isi hasil pertemuan.');
@@ -156,21 +178,21 @@ function select(){
  if(busy||dirty){day.value=task;status.textContent='Simpan catatan sebelum berpindah.';return}
  task=Number(day.value);const kick=!data.tasks.includes(task);
  extra=[];
- $('task').replaceChildren();el($('task'),'strong','Hasil yang perlu diperoleh');el($('task'),'div',goal(task));el($('task'),'hr');el($('task'),'div',cell(task));$('media').hidden=kick;$('fields').replaceChildren();inputs=[];
+ renderGuide();$('media').hidden=kick;$('fields').replaceChildren();inputs=[];
  for(let i=kick?1:0;i<=(kick?1:5);i++){
- const label=el($('fields'),'label',kick?rows[task+i-1][0]:['Selesai ','1. Temuan','2. Bukti · kode atau tautan','Tautan foto','','5. Rekomendasi · PIC dan tenggat'][i]);
+ const label=el($('fields'),'label',kick?rows[task+i-1][0]+' / Verification · status, reference, PIC, deadline':['Selesai / Completed ','1. Hasil verifikasi / Verification results','2. Bukti / Evidence · ID, link','Tautan foto / Photo links','','5. Rekomendasi / Recommendations · PIC, deadline'][i]);
  const e=el(label,i?'textarea':'input');
  if(i)e.value=rows[task+i-1][1]??'';else{e.type='checkbox';e.checked=rows[task-1][0]===true}
- if(!kick&&i===1){e.value=splitNote(e.value)[0];e.placeholder='Apa yang terjadi dan siapa yang mengonfirmasi?'}
+ if(!kick&&i===1){e.value=splitNote(e.value)[0];e.placeholder='Apa yang dikonfirmasi? / What was confirmed?'}
  if(!kick&&i===4)label.remove();
  if(!kick&&i===2){
  const parts=splitNote(cell(task+1));
  const add=(p,title,k,hint)=>{const l=el(p,'label',title),a=el(l,'textarea');a.value=parts[k];a.placeholder=hint;a.oninput=edited;extra.push(a)};
- add($('fields'),'3. Kesenjangan',1,'Apa yang berbeda dari laporan atau belum terbukti?');
- add($('fields'),'4. Kesimpulan',2,'Apa penilaian Anda dan apa dasarnya?');
+ add($('fields'),'3. Kesenjangan / Gaps',1,'Selisih atau bukti tertunda / Differences or missing evidence');
+ add($('fields'),'4. Kesimpulan / Conclusion',2,'Penilaian dan dasar / Assessment and rationale');
  }
  if(!kick&&i===5){
- const box=el($('fields'),'details');el(box,'summary','Usulan rating M&E · bila relevan');
+ const box=el($('fields'),'details');el(box,'summary','Rating M&E / Proposed M&E ratings');
  const parts=splitNote(cell(task+1));
  for(const j of [3,4]){const l=el(box,'label',captions[j+2]),a=el(l,'textarea');a.value=parts[j];a.oninput=edited;extra.push(a);if(a.value)box.open=true}
  }
@@ -221,7 +243,7 @@ addEventListener('storage',e=>{if(e.key==='ygEditorSessionV1'&&!e.newValue)locat
  for(const [name,url] of [['Drive kerja','https://drive.google.com/drive/folders/'+data.root],['Matriks',sheet+'/edit'],['Aide Memoire',doc+'/edit'],['Excel',sheet+'/export?format=xlsx'],['Word',doc+'/export?format=docx']])link($('links'),name,url);
  groups.forEach(([name],j)=>{el(nav,'button',(j+1)+' · '+name).onclick=()=>menu(j)});
  for(const i of [...data.tasks,21,23,25,27,29,31])day.add(new Option(data.tasks.includes(i)?rows[i-1][1].split('\n')[0]:'Kick-off · '+rows[i-1][0],i));
- day.value=data.tasks.find(i=>!rows[i-1][0])||8;select();menu(0);count();$('workspace').hidden=false;
+ $('task').style.whiteSpace='pre-wrap';day.value=data.tasks.find(i=>!rows[i-1][0])||8;select();menu(0);count();$('workspace').hidden=false;
  setTimeout(()=>location.replace('staff-login.html?return=ter-2027.html'),Math.max(0,Math.min(2147483647,data.expires-Date.now())));
 })().catch(e=>{$('notice').textContent=e.message;$('login').hidden=false});
 })();
