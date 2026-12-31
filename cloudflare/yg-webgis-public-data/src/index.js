@@ -444,6 +444,19 @@ async function refresh(env, event) {
 }
 var index_default = { async fetch(request, env) {
   const url = new URL(request.url), privateDataApiRoute = Boolean(PRIVATE_DATA_ROUTES[url.pathname]) || isRiauGeoportalApiPath(url.pathname) || "/api/staff/fire-monthly-report" === url.pathname || "/api/staff/phl-svlk-monthly-report" === url.pathname, staffApi = "/api/prepost/sessions" === url.pathname || "/api/prepost/session-detail" === url.pathname || "/api/staff/auth-result" === url.pathname || "/api/donor/programmes" === url.pathname || "/api/donor/admin-result" === url.pathname || "/api/staff/rspo-groups" === url.pathname || privateDataApiRoute;
+  // Only the existing private Kampar routes may opt into the Lanskap origin.
+  if (Object.hasOwn(PRIVATE_DATA_ROUTES, url.pathname) &&
+      url.pathname.startsWith("/api/staff/kampar/") &&
+      request.headers.get("Origin") === "https://lanskap.yayasangambut.org" &&
+      ["GET", "HEAD", "OPTIONS"].includes(request.method)) {
+    const result = request.method === "OPTIONS"
+      ? new Response(null, { status: 204, headers: STAFF_API_HEADERS })
+      : await privateDataApi(request, env, url);
+    const headers = new Headers(result.headers);
+    headers.set("access-control-allow-origin", "https://lanskap.yayasangambut.org");
+    headers.set("vary", "Origin");
+    return new Response(result.body, { status: result.status, headers });
+  }
   if ("OPTIONS" === request.method) return new Response(null, { status: 204, headers: staffApi ? STAFF_API_HEADERS : PUBLIC_HEADERS });
   if ("/internal/refresh" === url.pathname) {
     if ("POST" !== request.method) return json({ ok: false, error: "method_not_allowed" }, 405, { allow: "POST, OPTIONS" });
