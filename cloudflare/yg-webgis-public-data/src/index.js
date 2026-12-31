@@ -461,7 +461,8 @@ async function refresh(env, event) {
 var index_default = { async fetch(request, env) {
   const url = new URL(request.url), privateDataApiRoute = Boolean(PRIVATE_DATA_ROUTES[url.pathname]) || isRiauGeoportalApiPath(url.pathname) || "/api/staff/fire-monthly-report" === url.pathname || "/api/staff/phl-svlk-monthly-report" === url.pathname, staffApi = "/api/prepost/sessions" === url.pathname || "/api/prepost/session-detail" === url.pathname || "/api/staff/auth-result" === url.pathname || "/api/donor/programmes" === url.pathname || "/api/donor/admin-result" === url.pathname || "/api/staff/rspo-groups" === url.pathname || privateDataApiRoute;
   // Restrict Lanskap to explicitly migrated private data routes.
-  const lanskapRoute = (Object.hasOwn(PRIVATE_DATA_ROUTES, url.pathname) &&
+  const lanskapRoute = ["catalog", "manifest", "display", "source"].includes(riauGeoportalRoute(url)?.kind) ||
+    (Object.hasOwn(PRIVATE_DATA_ROUTES, url.pathname) &&
       url.pathname.startsWith("/api/staff/kampar/")) || [
     "/api/staff/rdtr-bagansiapiapi-analysis",
     "/api/staff/rspo-companies",
