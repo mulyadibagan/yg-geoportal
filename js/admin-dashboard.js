@@ -4,7 +4,11 @@
   var API = 'https://script.google.com/macros/s/AKfycbxUe4QyBvSiL9UJsL-nsJ5XrohDabwqhYYR9q5CTgLYiW1ZCfVy429iMlpU-lCDUSvvRg/exec';
   var DONOR_DATA_API = 'https://yg-webgis-public-data-staging.yg-webgis-public-data-worker.workers.dev/api/donor/programmes';
   var DONOR_ADMIN_RESULT_API = 'https://yg-webgis-public-data-staging.yg-webgis-public-data-worker.workers.dev/api/donor/admin-result';
-  var PS_INBOX_KEY = 'ygIpemsPsInbox_v1';
+  var onLanskap = location.origin === 'https://lanskap.yayasangambut.org';
+  if (onLanskap) {
+    DONOR_DATA_API = 'https://webgis-api.yayasangambut.org/api/donor/programmes';
+    DONOR_ADMIN_RESULT_API = 'https://webgis-api.yayasangambut.org/api/donor/admin-result';
+  }
   var ASSIGNMENT_KEY = 'ygIpemsEvidenceAssignments_v1';
   var NONSPATIAL_EVIDENCE_KEY = 'ygIpemsNonspatialEvidence_v1';
   var PROGRAMME_CONFIG_KEY = 'ygIpemsProgrammeConfig_v1';
@@ -604,6 +608,7 @@
     });
     var status = document.getElementById('admin-auth-status');
     var form = document.getElementById('admin-auth-form');
+    if (REMOTE_AVAILABLE) document.getElementById('assignment-mode').textContent = 'DATABASE PUSAT';
     if (!REMOTE_AVAILABLE) {
       status.textContent = 'Backend pusat belum aktif; perubahan sementara tetap disimpan pada browser ini.';
       form.querySelectorAll('label, button, a').forEach(function (element) { element.hidden = true; });
@@ -709,16 +714,33 @@
 
   async function loadPsInbox() {
     var feedback = document.getElementById('ps-inbox-feedback');
+    var button = document.getElementById('refresh-ps-inbox');
+    var list = document.getElementById('ps-inbox-list');
+    if (button.disabled) return;
+    button.disabled = true;
+    list.textContent = '';
+    feedback.textContent = 'Memeriksa dokumen PS di Drive…';
+    var timer;
     try {
       var session = requireStaffSession();
-      var data = await jsonp(API + '?page=ps-inbox&sessionToken=' + encodeURIComponent(session.token));
+      var data = await Promise.race([
+        jsonp(API + '?page=ps-inbox&sessionToken=' + encodeURIComponent(session.token)),
+        new Promise(function (_, reject) {
+          timer = setTimeout(function () { reject(Error('Drive belum merespons. Silakan periksa kembali.')); }, 90000);
+        })
+      ]);
+      if (!data || data.ok === false || !Array.isArray(data.records)) throw Error('Daftar dokumen PS tidak dapat diverifikasi.');
+      if (requireStaffSession().token !== session.token) return;
       var pendingCount = renderPsInbox(data && data.records);
       feedback.textContent = data && data.scannedAtLabel
         ? 'Drive diperiksa ' + data.scannedAtLabel + '. ' + (pendingCount ? pendingCount + ' dokumen belum disinkronkan.' : 'Semua dokumen sudah disinkronkan.')
         : '';
     } catch (error) {
-      renderPsInbox(localRows(PS_INBOX_KEY));
+      list.textContent = 'Status sinkronisasi belum diketahui.';
       feedback.textContent = error.message;
+    } finally {
+      clearTimeout(timer);
+      button.disabled = false;
     }
   }
 
@@ -1547,6 +1569,7 @@
 
   function init() {
     bind();
+    loadPsInbox();
     Promise.all([
       fetch('data/donors.json?v=20260825-penabulu-maintenance2', { cache: 'no-store' }).then(function (response) { return response.json(); }),
       jsonp(API + '?page=public-reports').catch(function () { return { features: [] }; }),
@@ -1555,7 +1578,12 @@
         .then(function (response) { return response.ok ? response.json() : []; })
         .catch(function () { return []; }),
       loadLayerEvidence(),
-      fetch('data/PERHUTANAN_SOSIAL_RIAU.geojson?v=20260824-kth-alam-hijau-pelalawan1', { cache: 'no-store' })
+      (async function () {
+        var session = requireStaffSession();
+        return fetch('https://webgis-api.yayasangambut.org/api/staff/social-forestry-riau', {
+          cache: 'no-store', headers: { authorization: 'Bearer ' + session.token }
+        });
+      })()
         .then(function (response) { return response.ok ? response.json() : { features: [] }; })
         .catch(function () { return { features: [] }; }),
       loadStaffReportInbox().catch(function (error) { return { loadError: error.message, stats: {}, reports: [] }; })
@@ -1587,7 +1615,6 @@
       populateLogframe(null);
       renderNonspatialEvidence();
       renderHistory();
-      loadPsInbox();
       if (!EVIDENCE_DATA.length) {
         document.getElementById('assignment-feedback').textContent =
           'API evidence tidak tersedia; status donor tetap dapat diuji.';
