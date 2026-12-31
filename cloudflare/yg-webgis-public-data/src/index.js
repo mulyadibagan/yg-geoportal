@@ -444,10 +444,19 @@ async function refresh(env, event) {
 }
 var index_default = { async fetch(request, env) {
   const url = new URL(request.url), privateDataApiRoute = Boolean(PRIVATE_DATA_ROUTES[url.pathname]) || isRiauGeoportalApiPath(url.pathname) || "/api/staff/fire-monthly-report" === url.pathname || "/api/staff/phl-svlk-monthly-report" === url.pathname, staffApi = "/api/prepost/sessions" === url.pathname || "/api/prepost/session-detail" === url.pathname || "/api/staff/auth-result" === url.pathname || "/api/donor/programmes" === url.pathname || "/api/donor/admin-result" === url.pathname || "/api/staff/rspo-groups" === url.pathname || privateDataApiRoute;
-  // Only the existing private Kampar and RDTR routes may opt into the Lanskap origin.
-  if (Object.hasOwn(PRIVATE_DATA_ROUTES, url.pathname) &&
-      (url.pathname.startsWith("/api/staff/kampar/") ||
-       url.pathname === "/api/staff/rdtr-bagansiapiapi-analysis") &&
+  // Restrict Lanskap to explicitly migrated private data routes.
+  const lanskapRoute = (Object.hasOwn(PRIVATE_DATA_ROUTES, url.pathname) &&
+      url.pathname.startsWith("/api/staff/kampar/")) || [
+    "/api/staff/rdtr-bagansiapiapi-analysis",
+    "/api/staff/pbph-riau",
+    "/api/staff/pbph-documents",
+    "/api/staff/pbph-tree-cover-monitoring",
+    "/api/staff/fire-monthly-index",
+    "/api/staff/fire-monthly-report",
+    "/api/staff/phl-svlk-monthly-index",
+    "/api/staff/phl-svlk-monthly-report",
+  ].includes(url.pathname);
+  if (privateDataApiRoute && lanskapRoute &&
       request.headers.get("Origin") === "https://lanskap.yayasangambut.org" &&
       ["GET", "HEAD", "OPTIONS"].includes(request.method)) {
     const result = request.method === "OPTIONS"
