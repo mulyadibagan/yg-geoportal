@@ -21,7 +21,7 @@ function link(parent,name,url){
 function show(){
  view.replaceChildren();const q=$('search').value.trim().toLowerCase(),name=tab.value;
  const match=x=>String(x).toLowerCase().includes(q);
- if(draw(name,match))return;
+ if(separate(name,match)||draw(name,match))return;
  if(name==='Aide Memoire'){view.textContent=data.memo.split(/\r?\n/).filter(match).join('\n');return}
  if(name==='Drive'){for(const f of data.files)if(match(f.name)){link(view,f.name,f.webViewLink);el(view,'br')}return}
  const [header,...all]=data.tables[name]||[];
@@ -75,16 +75,94 @@ const mandates=['Keandalan sistem M&E dan kesenjangan data','Capaian indikator d
 const groups=[
  ['Agenda dan target harian','Hasil per tugas','Misi','Panduan misi'],
  ['Temuan pertemuan dan kunjungan','Catatan saya','Catatan lapangan','Rujukan Kuesioner','Dayun','Tanjung','Muara Merang'],
- ['Penilaian B.1–B.8','Delapan mandat','Kesenjangan TER','Profil desa'],
+ ['Penilaian B.1–B.8','Delapan mandat','Kajian / Desk review','13 desa / Villages','Kesenjangan TER','Profil desa'],
  ['Matriks capaian dan rating','Usulan rating','Matriks','Endline desa','Baseline Riau'],
  ['Bukti dan dokumen','Sumber','Drive','Rujukan desa','Stasiun TMA'],
- ['Aide Memoire dan TER','Bahan laporan','Aide Memoire']];
+ ['Aide Memoire dan TER','Bahan laporan','Evaluasi akhir / Final evaluation','Aide Memoire']];
 const nav=document.createElement('nav');
 nav.id='sections';$('grid').before(nav);
 el(document.head,'style','#sections{display:grid;grid-template-columns:repeat(3,1fr)}#sections button{text-align:left;font-weight:600}#view button{margin:4px 0;width:100%;text-align:left}#view article{padding:8px 0;border-bottom:1px solid #ccc}#links{font-size:15px;gap:16px}#task{border-left:3px solid #222}#fields textarea{min-height:74px}@media(max-width:940px){#sections{grid-template-columns:1fr 1fr}#sections button{font-size:15px}#view{max-height:30vh}}');
 const captions=['Temuan','Bukti','Kesenjangan','Kesimpulan','Rekomendasi','Rating desain M&E','Rating pelaksanaan M&E','Foto','Status'];
 const cell=i=>String(rows[i-1]?.[1]??'');
 let lang='ID';
+const stages=['Belum diverifikasi / Not verified','Terkonfirmasi / Confirmed','Sebagian terkonfirmasi / Partly confirmed','Tidak terkonfirmasi / Not confirmed','Menunggu bukti / Awaiting evidence'];
+const phaseTitles=['Status verifikasi / Verification status','Kesimpulan akhir / Final conclusion','Rekomendasi akhir / Final action, owner and deadline','Rating akhir dan dasar / Final rating and rationale'];
+let phaseInputs=[];
+function unpack(text){
+ const result=[text,'','','',''];
+ const marker='\n\n[TER · ';
+ const start=text.indexOf(marker);
+ if(start<0)return result;
+ const chunks=text.slice(start).split(marker).slice(1);
+ for(const part of chunks){
+ const j=phaseTitles.findIndex(k=>part.startsWith(k+']\n'));
+ if(j<0)return [text,'','','',''];
+ result[j+1]=part.slice(phaseTitles[j].length+2);
+ }
+ result[0]=text.slice(0,start);return result;
+}
+function missionUI(kick){
+ const f=$('fields'),r=unpack(cell(task+(kick?1:5)));
+ inputs[kick?0:5].value=r[0];
+ const header=document.createElement('h2');header.textContent='2 · Verifikasi misi / Mission verification';f.prepend(header);
+ const l=document.createElement('label');l.textContent=phaseTitles[0];header.after(l);
+ const state=el(l,'select');state.style.width='100%';
+ stages.forEach((x,k)=>state.add(new Option(x,k?x:'')));
+ state.value=r[1];state.onchange=edited;phaseInputs=[state];
+ const box=el(f,'details');el(box,'summary','3 · Evaluasi akhir / Final evaluation');
+ el(box,'small','Isi setelah menilai bukti misi dan tanggapan tim. / Complete after reviewing mission evidence and team feedback.');
+ for(let i=1;i<4;i++){const field=el(el(box,'label',phaseTitles[i]),'textarea');field.value=r[i+1];field.oninput=edited;phaseInputs.push(field)}
+ if(r.slice(2).some(Boolean))box.open=true;
+}
+function reference(p,s){
+ el(p,'div',s);
+ const sources=data.tables.Sumber||[];
+ for(const code of new Set(s.match(/A\d{3}\b|P4–5|\bL(?= PDF)/g)||[])){
+ const row=sources.find(r=>r[0]===code);
+ if(!row?.[2])continue;
+ const page=s.split(code)[1]?.match(/^ PDF (\d+)/)?.[1];
+ link(p,code+' ↗',row[2].split('#')[0]+(page?'#page='+page:''));el(p,'span','   ');
+ }
+ const tabs={'Endline desa':6301,'Kesenjangan TER':6302,'Matriks':0,'Stasiun TMA':31};
+ for(const [title,gid] of Object.entries(tabs))if(s.includes(title)){
+ const range=s.split(title)[1].trim().match(/^[A-Z]+\d+:[A-Z]+\d+/)?.[0];
+ link(p,title+' ↗','https://docs.google.com/spreadsheets/d/'+data.sheet+'/edit#gid='+gid+(range?'&range='+range:''));el(p,'span','   ');
+ }
+}
+function desk(p,i,compact=false){
+ const g=guide(i);if(!g)return;
+ for(const k of [0,4,5,6]){
+ const line=g.lines[k];if(!line)continue;
+ const pos=line.indexOf(' — ');el(p,'strong',line.slice(0,pos));
+ const a=el(p,'article');if(k===6)reference(a,line.slice(pos+3));else a.textContent=line.slice(pos+3);
+ }
+ if(!compact)el(p,'small',lang==='EN'?'PDF page numbers count from the cover. Spreadsheet references use tab names and cells. Survey figures are aggregates.':'Nomor halaman PDF dihitung sejak sampul. Spreadsheet dirujuk menurut tab dan sel. Hasil survei disajikan secara agregat.');
+}
+function separate(name,match){
+ if(name==='13 desa / Villages'){
+ const rows=data.tables['Endline desa']||[];
+ for(const [j,r] of rows.slice(1,14).entries()){
+ if(!match(r.join(' ')))continue;
+ const d=el(view,'details');el(d,'summary',r[0]);
+ const labels=lang==='EN'?['Respondents','Direct recipients','Still active','Stopped, still using results','No longer using results','Reported improved buyer or price','Support required','Used materials','Unaware of complaint channels']:['Responden','Penerima langsung','Masih aktif','Berhenti, hasil dipakai','Tidak memakai hasil','Pembeli atau harga membaik','Masih butuh pendampingan','Menggunakan materi','Tidak tahu kanal pengaduan'];
+ [[5],[6],[11,6],[12,6],[13,6],[14,15],[16,17],[18,6],[19,5]].forEach(([k,b],t)=>el(d,'div',labels[t]+' · '+(r[k]??'–')+(b?'/'+(r[b]??'–'):'')));
+ el(d,'small',lang==='EN'?'Descriptive counts only. Items use different response bases.':'Angka deskriptif. Jumlah jawaban berbeda antarbutir.');
+ reference(d,'Endline desa F'+(j+2)+':T'+(j+2));
+ }
+ return true;
+ }
+ if(!['Kajian / Desk review','Evaluasi akhir / Final evaluation'].includes(name))return false;
+ const review=name.startsWith('Kajian');let total=0;
+ for(const i of [...data.tasks,21,23,25,27,29,31]){
+ const g=guide(i),parts=unpack(cell(i+(data.tasks.includes(i)?5:1)));
+ if(!g||!match([cell(i),...parts].join(' '))||(!review&&!parts.slice(2).some(Boolean)))continue;
+ const d=el(view,'details');el(d,'summary',g.header);total++;
+ if(review)desk(d,i,true);else parts.slice(1).forEach((x,k)=>{if(x){el(d,'strong',phaseTitles[k]);el(d,'article',x)}});
+ el(d,'button','Buka tugas / Open task').onclick=()=>openTask(i);
+ }
+ if(!total)el(view,'p','Belum ada hasil yang sesuai / No matching results yet.');
+ return true;
+}
 function guide(i){
  const [header,body]=cell(i).split('\nID\n');
  if(!body)return null;
@@ -102,7 +180,9 @@ function renderGuide(){
  b.onclick=()=>{lang=key;renderGuide();show()};
  }
  el(box,'h2',g.header);
- for(const line of g.lines){
+ el(box,'h2','1 · Kajian dokumen / Desk review');desk(box,task);
+ el(box,'h2',lang==='ID'?'Panduan verifikasi':'Verification guide');
+ for(const line of g.lines.slice(1,4)){
  const cut=line.indexOf(' — ');el(box,'strong',line.slice(0,cut));el(box,'article',line.slice(cut+3));
  }
  el(box,'small',lang==='ID'?'Isi hasil verifikasi saja. Gunakan bukti yang ada dan tandai informasi yang belum dikonfirmasi.':'Record verification results only. Use existing evidence and flag unconfirmed information.');
@@ -136,21 +216,23 @@ function draw(name,match){
  mandates.forEach((m,j)=>{
  const code='B.'+(j+1),ids=data.tasks.filter(i=>cell(i).split('\n')[0].includes(code));
  if(!match([code,m,...ids.map(i=>note(i).join(' '))].join(' ')))return;
- const d=el(view,'details');el(d,'summary',code+' · '+m);
- for(const i of ids){el(d,'button',cell(i).split('\n')[0]+' · '+goal(i)).onclick=()=>openTask(i);el(d,'article',note(i)[3]||note(i)[0]||'Belum ada kesimpulan')}
+ const d=el(view,'details');el(d,'summary',code+' · '+(lang==='EN'?['M&E design','Performance','Stakeholders','Knowledge','MIS','Implementation','Handover','Evaluation reporting'][j]:m));
+ const review=data.tasks.map(i=>guide(i)?.lines).find(l=>l?.[7]?.startsWith(code+' — '));if(review){el(d,'strong',lang==='EN'?'Desk review':'Kajian dokumen');el(d,'article',review[7].split(' — ')[1]);reference(d,review[8].split(' — ')[1]);}
+ for(const i of ids){el(d,'button',cell(i).split('\n')[0]+' · '+goal(i)).onclick=()=>openTask(i);el(d,'article',guide(i)?.lines[4]||'');el(d,'small',unpack(cell(i+5))[1]||stages[0])}
  });return true;
  }
  let count=0;
  for(const i of [...data.tasks,21,23,25,27,29,31]){
  const kick=!data.tasks.includes(i),title=kick?'Kick-off · '+rows[i-1][0]:cell(i).split('\n')[0];
- const v=kick?[cell(i+1)]:note(i);
- if(rating&&(kick||(!v[5]&&!v[6]&&!title.includes('19-2'))))continue;
- if(!agenda&&!rating&&!(kick?v:v.slice(0,-1)).some(Boolean))continue;
+ const parts=unpack(cell(i+(kick?1:5)));const v=kick?[parts[0]]:note(i);if(!kick)v[4]=parts[0];
+ if(rating&&(kick||(!v[5]&&!v[6]&&!title.includes('19-2')&&!title.includes('19-1'))))continue;
+ if(!agenda&&!rating&&!parts[1]&&!(kick?v:v.slice(0,-1)).some(Boolean))continue;
  if(!match([cell(i),goal(i),...v].join(' ')))continue;
  count++;const a=el(view,'article');
  el(a,'button',title+(kick?'':rows[i-1][0]?' · Selesai':'')).onclick=()=>openTask(i);
+ if(rating&&/^19-[12]/.test(title))el(a,'article',guide(i)?.lines[4]||'');
  if(agenda){if(!kick)el(a,'small',guide(i)?.header.split('\n')[1]||'');el(a,'div',goal(i))}
- else v.forEach((x,k)=>{if(x){el(a,'small',kick?'Hasil klarifikasi':captions[k]);el(a,'div',x)}});
+ else {if(parts[1])el(a,'strong',parts[1]);v.forEach((x,k)=>{if(x){el(a,'small',kick?'Hasil klarifikasi':captions[k]);el(a,'div',x)}})}
  }
  if(!count)el(view,'p','Belum ada catatan yang sesuai. Pilih tugas dan isi hasil pertemuan.');
  return true;
@@ -159,7 +241,7 @@ function menu(j){
  const [title,...names]=groups[j];
  [...nav.children].forEach((b,i)=>{b.className=i===j?'primary':'';b.setAttribute('aria-pressed',String(i===j))});
  $('grid').querySelector('h2').textContent=title;
- tab.replaceChildren();for(const n of names)if(data.tables[n]||['Drive','Aide Memoire','Hasil per tugas','Catatan saya','Delapan mandat','Usulan rating','Bahan laporan'].includes(n))tab.add(new Option(n,n));
+ tab.replaceChildren();for(const n of names)if(data.tables[n]||['Kajian / Desk review','13 desa / Villages','Evaluasi akhir / Final evaluation','Drive','Aide Memoire','Hasil per tugas','Catatan saya','Delapan mandat','Usulan rating','Bahan laporan'].includes(n))tab.add(new Option(n,n));
  $('search').value='';show();
 }
 function values(){
@@ -169,6 +251,7 @@ function values(){
  const [a,b,c,d]=extra.map(e=>e.value);
  [a,b,c,d].forEach((x,i)=>{if(x)v[1]+='\n\n['+captions[[2,3,5,6][i]]+']\n'+x});
  }
+ phaseInputs.forEach((e,k)=>{if(e.value)v[v.length-1]+='\n\n[TER · '+phaseTitles[k]+']\n'+e.value});
  return v;
 }
 function edited(){
@@ -180,7 +263,7 @@ function select(){
  extra=[];
  renderGuide();$('media').hidden=kick;$('fields').replaceChildren();inputs=[];
  for(let i=kick?1:0;i<=(kick?1:5);i++){
- const label=el($('fields'),'label',kick?rows[task+i-1][0]+' / Verification · status, reference, PIC, deadline':['Selesai / Completed ','1. Hasil verifikasi / Verification results','2. Bukti / Evidence · ID, link','Tautan foto / Photo links','','5. Rekomendasi / Recommendations · PIC, deadline'][i]);
+ const label=el($('fields'),'label',kick?rows[task+i-1][0]+' / Verification · status, reference, PIC, deadline':['Tugas misi selesai / Mission task completed ','1. Hasil verifikasi / Verification results','2. Bukti / Evidence · ID, link','Tautan foto / Photo links','','5. Rekomendasi / Recommendations · PIC, deadline'][i]);
  const e=el(label,i?'textarea':'input');
  if(i)e.value=rows[task+i-1][1]??'';else{e.type='checkbox';e.checked=rows[task-1][0]===true}
  if(!kick&&i===1){e.value=splitNote(e.value)[0];e.placeholder='Apa yang dikonfirmasi? / What was confirmed?'}
@@ -192,13 +275,14 @@ function select(){
  add($('fields'),'4. Kesimpulan / Conclusion',2,'Penilaian dan dasar / Assessment and rationale');
  }
  if(!kick&&i===5){
- const box=el($('fields'),'details');el(box,'summary','Rating M&E / Proposed M&E ratings');
+ const box=el($('fields'),'details');el(box,'summary','Usulan saat misi / Proposed M&E ratings');
  const parts=splitNote(cell(task+1));
  for(const j of [3,4]){const l=el(box,'label',captions[j+2]),a=el(l,'textarea');a.value=parts[j];a.oninput=edited;extra.push(a);if(a.value)box.open=true}
  }
  e.oninput=edited;inputs.push(e);if(i===3)for(const url of e.value.split('\n'))link($('fields'),'Lihat foto',url);
  }
  if(!kick){const photoLabel=inputs[3].parentElement;$('fields').append(photoLabel)}
+ missionUI(kick);
  before=kick?[cell(task+1)]:[rows[task-1][0],...[1,2,3,4,5].map(n=>rows[task+n-1][1]??'')];status.textContent=data.queued?.includes(task)?'Menunggu sinkronisasi':'';
 }
 function count(){$('notice').textContent=(data.fallback?'Mode ekspor Drive. Catatan baru disimpan sementara di Lanskap. '+data.fallback+' gagal. ':'')+(data.queued?.length?'Belum masuk Sheets · '+data.queued.map(i=>data.tasks.includes(i)?rows[i-1][1].split('•')[0]:rows[i-1][0]).join(', ')+'. Buka tugas dan simpan lagi saat Sheets tersedia. ':'')+data.tasks.filter(i=>rows[i-1][0]===true).length+' / '+data.tasks.length+' tugas selesai · Gunakan bukti yang tersedia sebelum meminta klarifikasi.'}
