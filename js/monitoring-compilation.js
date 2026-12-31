@@ -236,6 +236,10 @@
       phase:phase,phaseKey:keyText(phase),plantedCount:plantedCount,metrics:m,status:status,geometry:feature&&feature.geometry||null
     };
   }
+  if (!kpis && document.getElementById('summary-status-chart')) {
+    window.YG_MONITORING_COMPILER = {index:indexPublishedReports, normalize:normalizePublished};
+    return;
+  }
   function compilePublished(records,type){
     records=records.filter(function(record){return !type||record.type===type;});
     var map={};
