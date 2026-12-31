@@ -1,6 +1,6 @@
 {
   "type": "FeatureCollection",
-  "generatedAt": "2026-12-31T02:44:16.801Z",
+  "generatedAt": "2026-12-31T10:57:26.328Z",
   "periodDays": 30,
   "confidenceFilter": "high",
   "excludedSourceTypes": [
@@ -3700,7 +3700,7 @@
         "land_cover_class": 10,
         "land_cover_label": "tree cover",
         "land_cover_source": "ESA WorldCover 2021 v200 COG",
-        "land_cover_checked_at": "2026-12-31T02:44:19.585668+00:00",
+        "land_cover_checked_at": "2026-12-31T10:57:29.096809+00:00",
         "persistent_thermal_candidate": false,
         "thermal_detection_days_30d": 1
       }
@@ -3726,7 +3726,7 @@
         "land_cover_class": 10,
         "land_cover_label": "tree cover",
         "land_cover_source": "ESA WorldCover 2021 v200 COG",
-        "land_cover_checked_at": "2026-12-31T02:44:19.564732+00:00",
+        "land_cover_checked_at": "2026-12-31T10:57:29.085409+00:00",
         "persistent_thermal_candidate": false,
         "thermal_detection_days_30d": 1
       }
@@ -7213,7 +7213,7 @@
     }
   ],
   "landCoverScreening": {
-    "generatedAt": "2026-12-31T02:44:19.585951+00:00",
+    "generatedAt": "2026-12-31T10:57:29.097037+00:00",
     "product": "ESA WorldCover 2021 v200",
     "access": "Direct public Cloud-Optimized GeoTIFF",
     "maxAgeHours": 36,
