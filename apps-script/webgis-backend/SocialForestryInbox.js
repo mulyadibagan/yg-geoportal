@@ -6,14 +6,13 @@ const YG_PS_NOTIFICATION_EMAILS_ = [ADMIN_EMAIL, 'zamharier@yayasangambut.org'];
 
 function getSocialForestryInbox_(sessionToken) {
   assertEditorCredential_(clean_(sessionToken));
-  const scan = scanSocialForestryDrive_({ notify: false });
-  const sync = syncApprovedSocialForestryInboxDocuments_(scan.records, { includeUnapproved: true });
+  const records = readDonorAdminProperty_(YG_PS_INBOX_PROPERTY_KEY_, null);
+  if (!Array.isArray(records)) return { ok: false, error: 'index_unavailable' };
+  const scannedAt = PropertiesService.getScriptProperties().getProperty('YG_PS_INDEX_SCAN_ISO');
   return {
-    records: sync.records,
-    scannedAt: scan.scannedAt,
-    scannedAtLabel: Utilities.formatDate(new Date(scan.scannedAt), Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm'),
-    synchronized: sync.synchronized,
-    unmatched: sync.unmatched
+    records: records,
+    scannedAt: scannedAt || null,
+    scannedAtLabel: scannedAt ? Utilities.formatDate(new Date(scannedAt), Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm') : ''
   };
 }
 
@@ -115,6 +114,7 @@ function scanSocialForestryDrive_(options) {
     .slice(0, 3000);
   writeDonorAdminProperty_(YG_PS_INBOX_PROPERTY_KEY_, records);
   writeDonorAdminProperty_(YG_PS_SEEN_PROPERTY_KEY_, discovered.map(function(row) { return row.fileId; }).slice(-5000));
+  PropertiesService.getScriptProperties().setProperty('YG_PS_INDEX_SCAN_ISO', new Date().toISOString());
   if (settings.notify && newRows.length) emailNewSocialForestryFiles_(newRows);
   return { records: records, newRecords: newRows, scannedAt: new Date().toISOString() };
 }
