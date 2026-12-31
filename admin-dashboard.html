@@ -20,6 +20,13 @@
       </a>
       <nav class="nav yg-page-nav">
         <a href="index.html">Beranda</a>
+        <a id="ter-entry" href="ter-2027.html" style="display:none">TER IMPLI 2027</a>
+        <script>
+        try {
+          const terUser=JSON.parse(sessionStorage.getItem('ygEditorSessionV1')||localStorage.getItem('ygEditorSessionV1'));
+          if(location.origin==='https://lanskap.yayasangambut.org' && terUser?.email==='mulyadi@yayasangambut.org' && terUser.scope==='webgis-staff' && terUser.expiresAt>Date.now()) document.getElementById('ter-entry').style.display='';
+        } catch {}
+        </script>
         <a href="monitoring.html">Monitoring</a>
         <a href="object-manager.html">Object Manager</a>
         <a class="primary" href="report.html">Kirim Laporan</a>
