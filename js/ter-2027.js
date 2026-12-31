@@ -91,7 +91,36 @@ let phaseInputs=[];
 const levels=['HS','S','MS','MU','U','HU'];
 const severity=['Tanpa kelemahan / No shortcomings','Kecil / Minor','Sedang / Moderate','Cukup besar / Significant','Besar / Major','Sangat besar / Severe'];
 const axes=['Desain M&E / M&E design','Pelaksanaan M&E / M&E implementation'];
-phaseTitles.push(...axes);
+phaseTitles.push(...axes,'Kuesioner / Questionnaire');
+const choices=[['Belum diperiksa','Not reviewed'],['Bukti dokumen cukup','Document sufficient'],['Dikonfirmasi saat misi','Confirmed on mission'],['Sebagian sesuai','Partly supported'],['Berbeda','Contradicted'],['Menunggu bukti','Awaiting evidence'],['Tidak berlaku','Not applicable']];
+function questions(i,en){
+ const answers=cell(i).split('\nJawaban awal / Preliminary answers\n')[1]?.split('\n')||[];
+ return (line(i,1,en).match(/[^?]+\?/g)||[]).map((q,j)=>[q.trim(),answers[j]?.replace(/^\d+\. /,'').split(' / ')[+en]||'']);
+}
+function answers(i,raw,en){
+ if(!raw)return '';
+ try{return questions(i,en).map(([q,a],j)=>{
+ const [k,n]=JSON.parse(raw)[j]||[0,''];
+ return k||n?q+' — '+choices[k][+en]+' · '+a+(n?' → '+n:''):'';
+ }).filter(Boolean).join('\n')}catch{return raw}
+}
+function questionnaire(label,r){
+ const box=document.createElement('section');box.id='questions';label.before(box);
+ el(box,'h3','Kuesioner / Questionnaire');
+ el(box,'small','Pilih per butir. Gunakan dokumen yang cukup tanpa wawancara ulang. Isi status keseluruhan di bawah. / Review each item, then set overall status below.');
+ let saved=[];try{saved=JSON.parse(r[7]||'[]')}catch{el(box,'p','Periksa format data / Check data format');phaseInputs[6]={value:r[7]};return}
+ const packed=phaseInputs[6]={value:r[7]||''};
+ const update=()=>{const a=fields.map(([s,n])=>[s.selectedIndex,n.value]);packed.value=a.some(([k,n])=>k||n)?JSON.stringify(a):'';edited()};
+ const fields=questions(task,false).map(([q,a],j)=>{
+ const b=el(box,'div'),l=el(b,'label'),title=el(l,'strong'),start=el(l,'p'),s=el(l,'select'),n=el(b,'input');
+ const translate=()=>{const en=lang==='EN',[question,answer]=questions(task,en)[j];title.textContent=(j+1)+'. '+question;start.textContent=(en?'Desk review · ':'Jawaban awal · ')+answer;
+ const current=s.options.length?s.selectedIndex:saved[j]?.[0]||0;s.replaceChildren();choices.forEach((pair,k)=>s.add(new Option(pair[+en],String(k))));s.selectedIndex=current;
+ n.placeholder=en?'Value, correction or evidence ID':'Angka, koreksi atau nomor bukti';n.setAttribute('aria-label',n.placeholder+' '+(j+1))};
+ b.translateQuestion=translate;translate();s.onchange=update;n.type='text';n.value=saved[j]?.[1]||'';n.maxLength=600;n.oninput=update;
+ for(const c of [s,n])c.style.cssText='display:block;width:100%;min-height:44px;margin-bottom:10px;font-size:16px';
+ return [s,n]});
+}
+
 const brief='Laporan ringkas / Brief report',requests='Permintaan bukti / Evidence requests',memo='Draf otomatis / Live draft';
 const ids=()=>[...new Set([...data.tasks,21,23,25,27,29,31])].sort((a,b)=>a-b);
 function record(i){
@@ -133,7 +162,8 @@ function reports(name,match){
  if(name===requests){
  el(view,'p','Cek arsip dahulu. Minta hanya bagian yang kurang melalui pihak pada agenda. / Check files first. Request only outstanding items from the scheduled counterpart.');
  for(const x of filtered){
- if(x.state===1&&x.result&&(x.k||x.proof))continue;
+ let closed=true;if(x.p[7]){try{closed=JSON.parse(x.p[7]).every(([k])=>[1,2,6].includes(k))}catch{closed=false}}
+ if(closed&&x.state===1&&x.result&&(x.k||x.proof))continue;
  const d=el(view,'details');el(d,'summary',x.h+' · '+(x.k?'PMO':guide(x.i)?.header.split('\n')[1]||''));
  for(const en of [false,true])el(d,'article',line(x.i,2,en));
  reference(d,line(x.i,6,false));el(d,'button','Periksa / Review').onclick=()=>openTask(x.i)}
@@ -150,7 +180,7 @@ function reports(name,match){
  if(!i||!match(code+' '+m+' '+cell(i))&&!filtered.some(x=>x.codes.includes(code)))return;
  el(body,'h3',code+' · '+t(m,['M&E system and results framework','Performance','Stakeholders','Knowledge','MIS','Implementation','Handover','Reporting'][j]));
  el(body,'p',line(i,7,en));el(body,'small',line(i,8,en));
- if(isBrief)el(body,'article',t('Cần kiểm tra — ','Check — ')+line(i,2,en));
+ if(isBrief)el(body,'article',t('Perlu diperiksa — ','Check — ')+line(i,2,en));
  });
  if(isBrief){
  el(body,'h3',t('Prioritas pembukaan · PMO','Opening meeting · PMO'));
@@ -158,16 +188,17 @@ function reports(name,match){
  continue;
  }
  el(body,'h3',t('Hasil verifikasi misi','Mission findings'));
- const saved=filtered.filter(x=>x.result||x.state>0||x.proof||x.why||x.p[0]||x.v[2]);
+ const saved=filtered.filter(x=>x.p[7]||x.result||x.state>0||x.proof||x.why||x.p[0]||x.v[2]);
  if(!saved.length)el(body,'p',t('Chưa có kết quả xác minh.','No mission findings recorded.'));
  for(const x of saved){
  const s=(stages[x.state]||stages[0]).split(' / ')[+en];
  el(body,'h3',x.h+' · '+(x.k?x.codes.join(', ')+' · ':'')+s);
  el(body,'p',t('Nội dung kiểm tra — ','Review question — ')+line(x.i,1,en));
- el(body,'p',t('Ghi nhận nguyên văn — ','Original record — ')+(x.result||t('Chờ bổ sung','Pending')));
+ el(body,'p',t('Catatan asli — ','Original record — ')+(x.result||t('Menunggu data','Pending')));
+ if(x.p[7])el(body,'p',answers(x.i,x.p[7],en));
  if(!x.k)for(const [a,b,v] of [['Bằng chứng','Evidence',x.proof],['Khoảng trống','Gap',x.v[2]],['Nhận định','Assessment',x.why],['Hành động','Action',x.p[0]]])if(v)el(body,'p',t(a,b)+' — '+v);
  if(!x.k&&!x.p[0])el(body,'p',t('Rekomendasi awal — ','Preliminary recommendation — ')+line(x.i,5,en));
- if(x.state!==1||!x.result||(!x.k&&!x.proof))el(body,'p',t('Cần đối chiếu thêm. ','Further checks required. ')+line(x.i,2,en));
+ if(x.state!==1||!x.result||(!x.k&&!x.proof))el(body,'p',t('Perlu diperiksa kembali. ','Further checks required. ')+line(x.i,2,en));
  el(body,'small',line(x.i,6,en))}
  el(body,'h3',t('Usulan seluruh misi','Mission-wide proposals'));ratings(body,all,en);
  }
@@ -199,7 +230,7 @@ function missionUI(kick){
  el(box,'small','Isi setelah menilai bukti misi dan tanggapan tim. / Complete after reviewing mission evidence and team feedback.');
  for(let i=1;i<4;i++){const field=el(el(box,'label',phaseTitles[i]),'textarea');field.value=r[i+1];field.oninput=edited;phaseInputs.push(field)}
  if(r.slice(2,5).some(Boolean))box.open=true;
- impact(f,r,kick);
+ impact(f,r,kick);questionnaire(l,r);
 }
 function reference(p,s){
  el(p,'div',s);
@@ -264,7 +295,7 @@ function renderGuide(){
  const bar=el(box,'div');bar.className='row';
  for(const [key,label] of [['ID','Indonesia'],['EN','English']]){
  const b=el(bar,'button',label);b.className=lang===key?'primary':'';b.setAttribute('aria-pressed',String(key===lang));
- b.onclick=()=>{lang=key;renderGuide();show()};
+ b.onclick=()=>{lang=key;renderGuide();for(const b of $('questions')?.children||[])b.translateQuestion?.();show()};
  }
  el(box,'h2',g.header);
  el(box,'h2','1 · Kajian dokumen / Desk review');desk(box,task);
@@ -305,13 +336,13 @@ function draw(name,match){
  if(!match([code,m,...ids.map(i=>record(i).result+' '+record(i).proof+' '+record(i).why)].join(' ')))return;
  const d=el(view,'details');el(d,'summary',code+' · '+(lang==='EN'?['M&E design','Performance','Stakeholders','Knowledge','MIS','Implementation','Handover','Evaluation reporting'][j]:m));
  const review=data.tasks.map(i=>guide(i)?.lines).find(l=>l?.[7]?.startsWith(code+' — '));if(review){el(d,'strong',lang==='EN'?'Desk review':'Kajian dokumen');el(d,'article',review[7].split(' — ')[1]);reference(d,review[8].split(' — ')[1]);}
- for(const i of ids){el(d,'button',cell(i).split('\n')[0]+' · '+goal(i)).onclick=()=>openTask(i);el(d,'article',guide(i)?.lines[4]||'');const x=record(i);el(d,'small',x.p[1]||stages[0]);el(d,'article',[x.result,x.proof,x.v[2],x.why,x.k?'':x.p[0],...axes.map((a,j)=>x.ready&&x.p[j+5]?a+' · '+x.p[j+5]:'')].filter(Boolean).join('\n'))}
+ for(const i of ids){el(d,'button',cell(i).split('\n')[0]+' · '+goal(i)).onclick=()=>openTask(i);el(d,'article',guide(i)?.lines[4]||'');const x=record(i);el(d,'small',x.p[1]||stages[0]);el(d,'article',[answers(i,x.p[7],lang==='EN'),x.result,x.proof,x.v[2],x.why,x.k?'':x.p[0],...axes.map((a,j)=>x.ready&&x.p[j+5]?a+' · '+x.p[j+5]:'')].filter(Boolean).join('\n'))}
  });return true;
  }
  let count=0;
  for(const i of [...data.tasks,21,23,25,27,29,31]){
  const kick=!data.tasks.includes(i),title=kick?'Kick-off · '+rows[i-1][0]:cell(i).split('\n')[0];
- const parts=unpack(cell(i+(kick?1:5)));const v=kick?[parts[0]]:note(i);if(!kick)v[4]=parts[0];
+ const parts=unpack(cell(i+(kick?1:5)));const v=kick?[parts[0]]:note(i);if(!kick)v[4]=parts[0];if(parts[7])v[0]=[v[0],answers(i,parts[7],lang==='EN')].filter(Boolean).join('\n');
  if(rating&&(kick||(!v[5]&&!v[6]&&!title.includes('19-2')&&!title.includes('19-1'))))continue;
  if(!agenda&&!rating&&!parts[1]&&!(kick?v:v.slice(0,-1)).some(Boolean))continue;
  if(!match([cell(i),goal(i),...v].join(' ')))continue;
