@@ -165,7 +165,7 @@
   }
   function updateFertilizerStatus(){
     if(!isNanasFertilizing())return;var snapshot=fertilizerSnapshot();
-    snapshot.materials.forEach(function(m,i){var el=document.querySelectorAll('.dm-fert-status')[i];if(el){el.textContent=m.status+' · kebutuhan acuan '+fmt(m.sopTotal,3)+' '+m.unit;el.className='dm-fert-status '+(m.status==='Sesuai acuan'?'is-ok':'is-warning');}});
+    snapshot.materials.forEach(function(m,i){var el=document.querySelectorAll('.dm-fert-status')[i];if(el){el.textContent=!$('dm-fert-population').matches(':valid')||!$('dm-fert-population').value?'Isi jumlah tanaman aktif dengan bilangan bulat positif untuk melihat kebutuhan acuan.':m.status+' · kebutuhan acuan '+fmt(m.sopTotal,3)+' '+m.unit;el.className='dm-fert-status '+(m.status==='Sesuai acuan'?'is-ok':'is-warning');}});
     $('dm-fert-deviation-wrap').hidden=!snapshot.deviation;$('dm-fert-deviation').required=snapshot.deviation;
     $('dm-fert-summary').textContent='Catat realisasi sesuai satuan setiap bahan. Terusi dalam SDM belum dikonversi ke kg; data menunggu pemeriksaan admin.';
   }
@@ -198,7 +198,15 @@ var record=detailsById[select.value],c=(record&&record.crops||[]).find(function(
 var n=g?g.plantedCount:c?(c.populationCensus&&c.populationCensus.livingPlantCount!=null?c.populationCensus.livingPlantCount:c.vegetationCount):null;
 var host=$('dm-auto-reference');if(!host)return;
 host.textContent=(selectedTree?'Pohon '+selectedTree.pointId+' · '+selectedTree.species+' · kondisi sebelumnya: '+selectedTree.condition+'. ':'')+(n!=null?'Populasi acuan '+fmt(n)+' tanaman'+(g?' · kelompok '+g.period:' · periksa tanggal sensus/sumber')+'. ':'Populasi acuan belum tersedia. ')+'Hasil pemeriksaan dan realisasi bahan diisi sesuai kegiatan terbaru.';
-if(isNanasFertilizing()&&$('dm-fert-population').value===''&&n!=null){$('dm-fert-population').value=n;updateFertilizerStatus();}
+if(isNanasFertilizing()){
+  var field=$('dm-fert-population');
+  if(Number.isSafeInteger(Number(n))&&Number(n)>0){
+    if(field.value==='')field.value=Number(n);
+  }else{
+    host.textContent+=' Masukkan jumlah aktual tanaman nanas aktif dalam bilangan bulat.';
+  }
+  updateFertilizerStatus();
+}
 }
 function syncActivityForm() {
     var name = activity.value;
