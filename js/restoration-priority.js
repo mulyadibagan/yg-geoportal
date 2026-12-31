@@ -286,7 +286,7 @@
     if (window.top !== window.self) return;
     // Use the origin already authorized by the staff API and SSO callback.
     // A stored token alone never unlocks the workspace.
-    if (location.hostname !== 'webgisyg.id' || location.protocol !== 'https:') return status('Origin belum diizinkan untuk akses staf. Modul ini ditujukan untuk WebGIS HTTPS dengan verifikasi backend.');
+    if (!['https://lanskap.yayasangambut.org', 'https://webgisyg.id'].includes(location.origin)) return status('Origin belum diizinkan untuk akses staf. Modul ini ditujukan untuk WebGIS HTTPS dengan verifikasi backend.');
     state.session = window.YG_AUTH?.readStoredSession();
     if (!state.session) {
       status('Akses ditolak. Login staf diperlukan.');
