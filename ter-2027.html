@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><title>TER IMPLI 2027 | Lanskap</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1500px;font:17px/1.5 system-ui;color:#191919;background:#fafafa}header,nav,.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}header{padding:16px 3%;background:#191919;color:white}header a{color:inherit}strong{margin-right:auto}main{padding:2%}section{background:white;border:1px solid #ccc;border-radius:10px;padding:18px;min-width:0}h1,h2{font-size:1.23rem;margin:0 0 10px}button,a,select,input,textarea{font:inherit;color:inherit;min-height:48px;max-width:100%}a,button{display:inline-flex;align-items:center}button,select,textarea,input{padding:9px;border:1px solid #888;border-radius:6px;background:white}button{cursor:pointer}button:active,.primary{background:#222;color:white}button:disabled{opacity:.5}textarea,input[type=search]{width:100%}textarea{min-height:90px}input[type=checkbox]{width:26px;vertical-align:middle}label{display:block;margin:10px 0;font-weight:600}textarea{font-weight:400}#grid{display:grid;grid-template-columns:1fr 1.1fr;gap:14px;margin:14px 0}#view,#task,article{white-space:pre-wrap;overflow-wrap:anywhere}#view{max-height:73vh;overflow:auto}summary{cursor:pointer;padding:14px 0;font-weight:600}details{border-bottom:1px solid #ddd}article{margin-bottom:15px}small{display:block;color:#555}#notice{font-weight:bold}nav{margin:10px auto}#task{padding:12px;background:#eee}svg{width:100%;border:1px solid #aaa}footer{position:sticky;bottom:0;background:white;padding:8px;border-top:1px solid #bbb} [hidden]{display:none!important}@media(max-width:940px){#grid{grid-template-columns:1fr}#view{max-height:36vh}section{padding:12px}}
+</style>
+<header><strong>TER IMPLI 2027</strong><a href="admin-dashboard.html">Dasbor</a></header>
+<main>
+<p id="notice" role="status">Memeriksa akses…</p>
+<a id="login" hidden href="staff-login.html?return=ter-2027.html">Masuk dengan Google YG</a>
+<div id="workspace" hidden>
+<nav id="links"></nav>
+<div id="grid">
+<section><h2>Rujukan evaluasi</h2>
+<div class="row"><select id="tab" aria-label="Rujukan"></select><input type="search" id="search" placeholder="Cari desa, indikator, dokumen…" aria-label="Cari"></div>
+<div id="view"></div></section>
+<section><h1>Catatan misi · Januari 2027</h1>
+<select id="day" aria-label="Tugas harian"></select>
+<p id="task"></p><div id="fields"></div>
+<div id="media"><button id="gps">Ambil GPS</button><label>Foto bukti · dengan izin<input type="file" id="photo" capture="environment" accept="image/*"></label></div>
+<footer class="row"><button class="primary" id="save">Simpan ke Drive</button><span id="status" role="status"></span></footer>
+</section></div></div></main><script src="js/ter-2027.js"></script></html>
