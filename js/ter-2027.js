@@ -63,16 +63,18 @@ function select(){
  if(i)e.value=rows[task+i-1][1]??'';else{e.type='checkbox';e.checked=rows[task-1][0]===true}
  e.oninput=edited;inputs.push(e);if(i===3)for(const url of e.value.split('\n'))link($('fields'),'Lihat foto',url);
  }
- before=values();status.textContent='';
+ before=values();status.textContent=data.queued?.includes(task)?'Menunggu sinkronisasi':'';
 }
-function count(){$('notice').textContent=data.tasks.filter(i=>rows[i-1][0]===true).length+' / '+data.tasks.length+' tugas selesai · Gunakan bukti yang tersedia sebelum meminta klarifikasi.'}
+function count(){$('notice').textContent=(data.fallback?'Mode ekspor Drive. Catatan baru disimpan sementara di Lanskap. '+data.fallback+' gagal. ':'')+(data.queued?.length?'Belum masuk Sheets · '+data.queued.map(i=>data.tasks.includes(i)?rows[i-1][1].split('•')[0]:rows[i-1][0]).join(', ')+'. Buka tugas dan simpan lagi saat Sheets tersedia. ':'')+data.tasks.filter(i=>rows[i-1][0]===true).length+' / '+data.tasks.length+' tugas selesai · Gunakan bukti yang tersedia sebelum meminta klarifikasi.'}
 async function save(){
- if(busy||!dirty)return;
+ if(busy||(!dirty&&!data.queued?.includes(task)))return;
  clearTimeout(timer);busy=true;const v=values();status.textContent='Menyimpan…';
  try{
- await api({title:rows[task-1][1],before,values:v});
+ const result=await api({title:rows[task-1][1],before,values:v});
  v.forEach((value,i)=>{if(typeof value==='boolean')rows[task-1][0]=value;else rows[task+i-(v.length===1?0:1)][1]=value});
- before=v;dirty=JSON.stringify(values())!==JSON.stringify(v);count();status.textContent=dirty?'Perubahan baru…':'Tersimpan di Drive';if(dirty)edited();
+ data.queued=(data.queued||[]).filter(i=>i!==task);
+ if(result.pending)data.queued.push(task);
+ before=v;dirty=JSON.stringify(values())!==JSON.stringify(v);count();status.textContent=dirty?'Perubahan baru…':result.pending?'Tersimpan internal · belum masuk Sheets':'Tersimpan di Drive';if(dirty)edited();
  }catch(e){status.textContent=e.message+' Catatan masih di layar.'}finally{busy=false}
 }
 $('save').onclick=save;day.onchange=select;tab.onchange=()=>{$('search').value='';show()};$('search').oninput=show;
@@ -107,7 +109,7 @@ addEventListener('storage',e=>{if(e.key==='ygEditorSessionV1'&&!e.newValue)locat
  data.tables['Baseline Riau']=survey.slice(21);
  data.tables['Endline desa']=survey.slice(0,20);
  }
- rows=data.tables['Checklist Mulyadi'];
+ $('save').textContent=data.fallback?'Simpan sementara':'Simpan ke Drive';rows=data.tables['Checklist Mulyadi'];
  const sheet='https://docs.google.com/spreadsheets/d/'+data.sheet,doc='https://docs.google.com/document/d/'+data.doc;
  for(const [name,url] of [['Drive kerja','https://drive.google.com/drive/folders/'+data.root],['Matriks',sheet+'/edit'],['Aide Memoire',doc+'/edit'],['Excel',sheet+'/export?format=xlsx'],['Word',doc+'/export?format=docx']])link($('links'),name,url);
  for(const name of [...new Set(['Kesenjangan TER','Misi','Profil desa','Endline desa','Stasiun TMA','Aide Memoire','Sumber','Drive',...Object.keys(data.tables)])])tab.add(new Option(name,name));
