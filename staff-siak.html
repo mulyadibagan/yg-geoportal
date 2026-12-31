@@ -26,8 +26,23 @@ function area84(feature){
 }
 function show(){guard();$('results').textContent=[['Kode','Kecamatan','Nama',...labels.map(l=>l+' ha')],...rows].map(r=>r.join('\t')).join('\n')}
 let rows=[];
+async function ensureTurf(){
+  const ready=()=>['intersect','difference','union','featureCollection','flatten','bbox','bboxClip'].every(k=>typeof window.turf?.[k]==='function');
+  if(ready())return;
+  $('status').textContent='Memuat pustaka analisis spasial…';
+  for(const src of ['https://unpkg.com/@turf/turf@7.2.0/turf.min.js','https://cdn.jsdelivr.net/npm/@turf/turf@7/turf.min.js']){
+    await new Promise(resolve=>{
+      const script=document.createElement('script');
+      script.src=src;
+      script.onload=script.onerror=resolve;
+      document.head.appendChild(script);
+    });
+    if(ready()){$('status').textContent='Staf terverifikasi';return}
+  }
+  throw Error('Pustaka analisis spasial gagal dimuat. Periksa koneksi dan klik Hitung lagi.');
+}
 async function calc(){
-await verify();$('detail').textContent='';let khg=[];$('audit').textContent='';$('log').textContent='';labels[1]='Tutupan hutan';labels[4]='Anggota RSPO';labels[0]='KHG via FEG';
+await verify();await ensureTurf();guard();$('detail').textContent='';let khg=[];$('audit').textContent='';$('log').textContent='';labels[1]='Tutupan hutan';labels[4]='Anggota RSPO';labels[0]='KHG via FEG';
 rows=ids.map(r=>[...r.slice(0,3),...Array(6).fill('BD')]);show();
 const geo=(await read('batas_administrasi_desa_riau')).features.filter(f=>f.properties.WADMKK==='Siak');
 const clipped=$('clip').checked;
