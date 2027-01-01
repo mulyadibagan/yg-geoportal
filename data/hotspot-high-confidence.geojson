@@ -1,6 +1,6 @@
 {
   "type": "FeatureCollection",
-  "generatedAt": "2027-01-01T17:26:54.704Z",
+  "generatedAt": "2027-01-01T23:39:51.740Z",
   "periodDays": 30,
   "confidenceFilter": "high",
   "excludedSourceTypes": [
@@ -6998,15 +6998,41 @@
         "daynight": "D",
         "type": null
       }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          121.38239,
+          -2.57388
+        ]
+      },
+      "properties": {
+        "acq_date": "2027-01-01",
+        "acq_time": "1641",
+        "satellite": "N21",
+        "confidence": "high",
+        "brightness": 367,
+        "frp": 10.94,
+        "daynight": "N",
+        "type": null,
+        "land_cover_class": 10,
+        "land_cover_label": "tree cover",
+        "land_cover_source": "ESA WorldCover 2021 v200 COG",
+        "land_cover_checked_at": "2027-01-01T23:39:53.758389+00:00",
+        "persistent_thermal_candidate": true,
+        "thermal_detection_days_30d": 7
+      }
     }
   ],
   "landCoverScreening": {
-    "generatedAt": "2027-01-01T17:26:55.063074+00:00",
+    "generatedAt": "2027-01-01T23:39:53.758606+00:00",
     "product": "ESA WorldCover 2021 v200",
     "access": "Direct public Cloud-Optimized GeoTIFF",
     "maxAgeHours": 36,
-    "enrichedFeatures": 0,
-    "queriedTiles": 0,
+    "enrichedFeatures": 1,
+    "queriedTiles": 1,
     "failedTiles": [],
     "method": "Native categorical class sampled at each FIRMS point from the public 10 m COG.",
     "limitation": "WorldCover describes 2021 land cover and is a screening covariate, not fire verification.",
