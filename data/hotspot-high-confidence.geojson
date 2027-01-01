@@ -1,6 +1,6 @@
 {
   "type": "FeatureCollection",
-  "generatedAt": "2026-12-31T18:47:39.898Z",
+  "generatedAt": "2027-01-01T00:37:25.358Z",
   "periodDays": 30,
   "confidenceFilter": "high",
   "excludedSourceTypes": [
@@ -16,149 +16,9 @@
     "VIIRS_NOAA20_NRT",
     "VIIRS_NOAA21_NRT"
   ],
-  "coverageStart": "2026-12-02",
-  "coverageEnd": "2026-12-31",
+  "coverageStart": "2026-12-03",
+  "coverageEnd": "2027-01-01",
   "features": [
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          126.45545,
-          -3.53926
-        ]
-      },
-      "properties": {
-        "acq_date": "2026-12-02",
-        "acq_time": "0728",
-        "satellite": "Aqua",
-        "confidence": "high",
-        "brightness": 327.13,
-        "frp": 21.18,
-        "daynight": "D",
-        "type": null
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          127.92722,
-          -3.46108
-        ]
-      },
-      "properties": {
-        "acq_date": "2026-12-02",
-        "acq_time": "0728",
-        "satellite": "Aqua",
-        "confidence": "high",
-        "brightness": 343.78,
-        "frp": 50.78,
-        "daynight": "D",
-        "type": null
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          124.62312,
-          -1.92479
-        ]
-      },
-      "properties": {
-        "acq_date": "2026-12-02",
-        "acq_time": "0728",
-        "satellite": "Aqua",
-        "confidence": "high",
-        "brightness": 324.75,
-        "frp": 19.29,
-        "daynight": "D",
-        "type": null
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          117.67767,
-          0.92328
-        ]
-      },
-      "properties": {
-        "acq_date": "2026-12-02",
-        "acq_time": "0730",
-        "satellite": "Aqua",
-        "confidence": "high",
-        "brightness": 325.01,
-        "frp": 87.46,
-        "daynight": "D",
-        "type": null
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          140.66364,
-          -7.80734
-        ]
-      },
-      "properties": {
-        "acq_date": "2026-12-02",
-        "acq_time": "1813",
-        "satellite": "Aqua",
-        "confidence": "high",
-        "brightness": 335.38,
-        "frp": 51.11,
-        "daynight": "N",
-        "type": null
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          121.39039,
-          -2.57878
-        ]
-      },
-      "properties": {
-        "acq_date": "2026-12-02",
-        "acq_time": "1949",
-        "satellite": "Aqua",
-        "confidence": "high",
-        "brightness": 315.61,
-        "frp": 13.43,
-        "daynight": "N",
-        "type": null
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          121.38129,
-          -2.5774
-        ]
-      },
-      "properties": {
-        "acq_date": "2026-12-02",
-        "acq_time": "1949",
-        "satellite": "Aqua",
-        "confidence": "high",
-        "brightness": 326.55,
-        "frp": 24.99,
-        "daynight": "N",
-        "type": null
-      }
-    },
     {
       "type": "Feature",
       "geometry": {
@@ -3696,13 +3556,7 @@
         "brightness": 328.03,
         "frp": 37.83,
         "daynight": "D",
-        "type": null,
-        "land_cover_class": 10,
-        "land_cover_label": "tree cover",
-        "land_cover_source": "ESA WorldCover 2021 v200 COG",
-        "land_cover_checked_at": "2026-12-31T18:47:44.268760+00:00",
-        "persistent_thermal_candidate": false,
-        "thermal_detection_days_30d": 1
+        "type": null
       }
     },
     {
@@ -3726,49 +3580,9 @@
         "land_cover_class": 10,
         "land_cover_label": "tree cover",
         "land_cover_source": "ESA WorldCover 2021 v200 COG",
-        "land_cover_checked_at": "2026-12-31T18:47:44.249338+00:00",
+        "land_cover_checked_at": "2027-01-01T00:37:27.117527+00:00",
         "persistent_thermal_candidate": false,
         "thermal_detection_days_30d": 1
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          121.53593,
-          -1.02312
-        ]
-      },
-      "properties": {
-        "acq_date": "2026-12-02",
-        "acq_time": "0559",
-        "satellite": "N20",
-        "confidence": "high",
-        "brightness": 367,
-        "frp": 14.7,
-        "daynight": "D",
-        "type": null
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          121.38044,
-          -2.57619
-        ]
-      },
-      "properties": {
-        "acq_date": "2026-12-02",
-        "acq_time": "1702",
-        "satellite": "N20",
-        "confidence": "high",
-        "brightness": 367,
-        "frp": 6.31,
-        "daynight": "N",
-        "type": null
       }
     },
     {
@@ -5347,26 +5161,6 @@
         "confidence": "high",
         "brightness": 367,
         "frp": 13.57,
-        "daynight": "D",
-        "type": null
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          115.74006,
-          -0.90053
-        ]
-      },
-      "properties": {
-        "acq_date": "2026-12-02",
-        "acq_time": "0501",
-        "satellite": "N21",
-        "confidence": "high",
-        "brightness": 367,
-        "frp": 33.03,
         "daynight": "D",
         "type": null
       }
@@ -7213,12 +7007,12 @@
     }
   ],
   "landCoverScreening": {
-    "generatedAt": "2026-12-31T18:47:44.269122+00:00",
+    "generatedAt": "2027-01-01T00:37:27.117758+00:00",
     "product": "ESA WorldCover 2021 v200",
     "access": "Direct public Cloud-Optimized GeoTIFF",
     "maxAgeHours": 36,
-    "enrichedFeatures": 2,
-    "queriedTiles": 2,
+    "enrichedFeatures": 1,
+    "queriedTiles": 1,
     "failedTiles": [],
     "method": "Native categorical class sampled at each FIRMS point from the public 10 m COG.",
     "limitation": "WorldCover describes 2021 land cover and is a screening covariate, not fire verification.",
