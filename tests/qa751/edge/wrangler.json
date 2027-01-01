@@ -1,0 +1,24 @@
+{
+  "name": "yg-lanskap-qa751",
+  "main": "worker.mjs",
+  "compatibility_date": "2025-06-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [],
+  "vars": {
+    "MODE": "qa751"
+  },
+  "d1_databases": [
+    {
+      "binding": "QA_DB",
+      "database_name": "yg-lanskap-qa751",
+      "database_id": "3bec2150-f865-4593-8299-337cf8b41c3e"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "QA_BUCKET",
+      "bucket_name": "yg-lanskap-qa751"
+    }
+  ]
+}
