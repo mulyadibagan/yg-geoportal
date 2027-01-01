@@ -22,6 +22,44 @@
   var activeData=null;
   var publishedReportIndex={};
   var SNAPSHOT_URL='https://yg-webgis-public-data-staging.yg-webgis-public-data-worker.workers.dev/snapshots/current/dashboard.json';
+  // Render a valid snapshot immediately. Only newer data may replace it.
+  window.loadMonitoringSnapshots=function(consume,failed,localFirst){
+    var local='data/dashboard-summary-snapshot.json';
+    var latest=-1,started=false,completed=0,timer;
+    function startSecond(){
+      if(started)return;
+      started=true;
+      request(localFirst?SNAPSHOT_URL:local);
+    }
+    async function request(url){
+      var controller=new AbortController();
+      var timeout=setTimeout(function(){controller.abort();},6500);
+      try{
+        var response=await fetch(url,{cache:'no-cache',signal:controller.signal});
+        if(!response.ok)throw Error('HTTP '+response.status);
+        var data=await response.json();
+        var reports=data&&data.capacitySources&&data.capacitySources.reports;
+        if(!reports||!Array.isArray(reports.features)||!reports.features.some(function(f){
+          return f&&f.properties&&f.properties.reportType==='Monitoring';
+        }))throw Error('Missing monitoring records');
+        var stamp=Date.parse(data.snapshotGeneratedAt||data.generatedAt||reports.generatedAt)||0;
+        if(stamp>latest){
+          consume(data);
+          latest=stamp;
+        }
+        if(latest>=0&&!started)clearTimeout(timer);
+      }catch(error){
+        console.warn('Monitoring snapshot unavailable',error);
+        startSecond();
+      }finally{
+        clearTimeout(timeout);
+        completed++;
+        if(completed===2&&latest<0)failed();
+      }
+    }
+    timer=setTimeout(startSecond,500);
+    request(localFirst?local:SNAPSHOT_URL);
+  };
   var OBJECT_ALIASES={
     'area_mangrove:auto:1281388060':'MANGROVE-KELAPA-PATI-PHASE-III-001',
     'area_mangrove:auto:1674337344':'MANGROVE-KELAPA-PATI-PHASE-III-001',
@@ -288,42 +326,14 @@
     try{localStorage.setItem('monitoring-detail-public-data-v1',JSON.stringify({savedAt:Date.now(),data:payload,officialData:null}));}catch(e){}
     render(data);refreshClusterValues();
   }
-  function loadPublishedJsonp(type,storageKey){
-    var callback='ygMonitoringCompilationCallback'+Date.now();
-    var script=document.createElement('script');
-    var settled=false;
-    function cleanup(){if(script.parentNode)script.parentNode.removeChild(script);try{delete window[callback];}catch(e){window[callback]=undefined;}}
-    window[callback]=function(payload){
-      settled=true;
-      try{compilePayload(payload,type,storageKey);}catch(e){}
-      cleanup();
-    };
-    script.src='https://script.google.com/macros/s/AKfycbxUe4QyBvSiL9UJsL-nsJ5XrohDabwqhYYR9q5CTgLYiW1ZCfVy429iMlpU-lCDUSvvRg/exec?page=public-reports&callback='+encodeURIComponent(callback)+'&t='+Date.now();
-    script.async=true;
-    script.onerror=function(){
-      cleanup();
-      if(!activeData){
-        objects.innerHTML='<div class="empty">Data publik belum dapat dimuat. Silakan coba beberapa saat lagi.</div>';
-        reporters.innerHTML='<span class="muted">Koneksi sumber data gagal.</span>';
-        if(villageChart)villageChart.innerHTML='<div class="village-chart-empty">Ringkasan desa belum dapat dimuat karena sumber data tidak terhubung.</div>';
-      }
-    };
-    document.head.appendChild(script);
-    window.setTimeout(function(){if(!settled&&script.parentNode)script.onerror();},15000);
-  }
   function loadPublished(type,storageKey){
-    if(typeof fetch!=='function'){
-      loadPublishedJsonp(type,storageKey);
-      return;
-    }
-    fetch(SNAPSHOT_URL,{cache:'default'}).then(function(response){
-      if(!response.ok)throw new Error('HTTP '+response.status);
-      return response.json();
-    }).then(function(snapshot){
-      var payload=snapshot&&snapshot.capacitySources&&snapshot.capacitySources.reports;
-      compilePayload(payload||snapshot,type,storageKey);
-    }).catch(function(){
-      loadPublishedJsonp(type,storageKey);
+    window.loadMonitoringSnapshots(function(snapshot){
+      compilePayload(snapshot.capacitySources.reports,type,storageKey);
+    },function(){
+      if(activeData)return;
+      objects.innerHTML='<div class="empty">Data monitoring belum tersedia. Muat ulang halaman.</div>';
+      reporters.textContent='Koneksi sumber data gagal.';
+      if(villageChart)villageChart.textContent='Ringkasan desa belum tersedia.';
     });
   }
 

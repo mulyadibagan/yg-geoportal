@@ -1,13 +1,7 @@
 (function(){
   'use strict';
 
-  var BASE='https://script.google.com/macros/s/AKfycbxUe4QyBvSiL9UJsL-nsJ5XrohDabwqhYYR9q5CTgLYiW1ZCfVy429iMlpU-lCDUSvvRg/exec';
-  var API=BASE+'?page=public-reports';
-  var OBJECTS_API=BASE+'?page=objects';
-  var SNAPSHOT_URL='https://yg-webgis-public-data-staging.yg-webgis-public-data-worker.workers.dev/snapshots/current/dashboard.json';
-  var CALLBACK='ygMonitoringDashboardCallback';
-  var OBJECTS_CALLBACK='ygMonitoringObjectsCallback';
-var LEGACY_OBJECT_ALIASES={
+  var LEGACY_OBJECT_ALIASES={
   'area_mangrove:auto:1281388060':'MANGROVE-KELAPA-PATI-PHASE-III-001',
   'area_mangrove:auto:1674337344':'MANGROVE-KELAPA-PATI-PHASE-III-001',
   'MANGROVE-KELAPA-PATI-PHASE-III-2026-001':'MANGROVE-KELAPA-PATI-PHASE-III-001',
@@ -1126,7 +1120,7 @@ var LEGACY_OBJECT_ALIASES={
     if(records.length&&nextRecords.length){
       var currentLatest=Math.max.apply(null,records.map(function(r){return dateValue(r.date).getTime();}));
       var nextLatest=Math.max.apply(null,nextRecords.map(function(r){return dateValue(r.date).getTime();}));
-      // A slower Apps Script response must not replace a newer hourly snapshot.
+      // A slower response must not replace a newer hourly snapshot.
       if(nextRecords.length<=records.length&&nextLatest<currentLatest)return;
     }
     records=nextRecords;
@@ -1135,12 +1129,6 @@ var LEGACY_OBJECT_ALIASES={
     if(!aramcoEvidenceOpened){var requestedReport=new URLSearchParams(location.search).get('report'),matchedReport=records.find(r=>String(r.id)===requestedReport&&r.donor==='Aramco Asia Singapore');if(matchedReport){var matchedGroup=groups.find(g=>g.history.some(r=>String(r.id)===requestedReport));if(matchedGroup){aramcoEvidenceOpened=true;openDetail(matchedGroup.key);}}}
 
   }
-
-  window[CALLBACK]=applyData;
-  window[OBJECTS_CALLBACK]=function(data){
-    masterObjects=(data&&Array.isArray(data.features)?data.features:[]).map(normalizeMaster).filter(Boolean);
-    loadReportsScript();
-  };
 
   ['monitor-search','monitor-type','monitor-status','monitor-reporter','monitor-submit-date','monitor-sort','monitor-year'].forEach(function(id){
     document.getElementById(id).addEventListener(id==='monitor-search'?'input':'change',render);
@@ -1194,33 +1182,28 @@ var LEGACY_OBJECT_ALIASES={
     if(e.key==='Escape'){var close=document.querySelector('[data-close-modal]');if(close)close.click();}
   });
 
-  function loadReportsScript(){
-    var script=document.createElement('script');
-    script.src=API+'&callback='+CALLBACK+'&t='+Date.now();
-    script.async=true;
-    script.onerror=function(){list.innerHTML='<div class="empty">Data monitoring belum dapat dimuat. Periksa koneksi atau endpoint Apps Script.</div>';};
-    document.head.appendChild(script);
-  }
-
   function loadSnapshotImmediately(){
     var query=new URLSearchParams(location.search),scope=(query.get('search')||'').toLowerCase(),requested=query.get('report');
     var cacheKey='yg-monitoring-snapshot-v1:'+scope.slice(0,80)+':'+String(requested||'').slice(0,120);
-    var primaryLoaded=false;
+    var lastStamp=-1;
     var status=document.createElement('p');status.id='monitor-loading-status';status.setAttribute('role','status');
     document.getElementById('summary-status-chart').after(status);
     function note(text){status.textContent=text;}
     function consume(data,kind){
       var reports=data&&data.capacitySources&&data.capacitySources.reports||data;
       if(!reports||!Array.isArray(reports.features)||!reports.features.length)throw Error('Snapshot laporan kosong.');
+      var dateStamp=Date.parse(data.snapshotGeneratedAt||data.generatedAt||reports.generatedAt)||0;
+      if(dateStamp<lastStamp){note('Data tersimpan lebih baru daripada pembaruan yang diterima.');return;}
       var objectFeatures=Array.isArray(data.features)?data.features:[];
       masterObjects=objectFeatures.map(normalizeMaster).filter(Boolean);
       applyData(reports);
       if(!records.length)throw Error('Snapshot laporan tidak valid.');
       var stamp=data.snapshotGeneratedAt||data.generatedAt||reports.generatedAt;
       var label=stamp&&!isNaN(new Date(stamp).getTime())?' · snapshot '+new Date(stamp).toLocaleString('id-ID'):'';
-      note(kind==='live'?'Data monitoring dimuat'+label:kind==='cache'?'Menampilkan data tersimpan sambil memeriksa pembaruan'+label:'Menampilkan snapshot cadangan'+label+'; memeriksa data terbaru.');
+      note(kind==='live'?'Data monitoring dimuat'+label:'Menampilkan data tersimpan sambil memeriksa pembaruan'+label);
+      lastStamp=dateStamp;
       if(kind==='live'){
-        primaryLoaded=true;
+
         try{var text=JSON.stringify({savedAt:Date.now(),data:data});if(text.length<1500000)sessionStorage.setItem(cacheKey,text);}catch(e){}
       }
     }
@@ -1228,31 +1211,11 @@ var LEGACY_OBJECT_ALIASES={
       var cached=JSON.parse(sessionStorage.getItem(cacheKey)||'null');
       if(cached&&Date.now()-cached.savedAt<15*60*1000)consume(cached.data,'cache');
     }catch(e){}
-    function request(url){
-      var controller=new AbortController(),timer=setTimeout(function(){controller.abort();},8000);
-      return fetch(url,{cache:'no-store',signal:controller.signal}).then(function(response){
-        if(!response.ok)throw Error('HTTP '+response.status);return response.json();
-      }).finally(function(){clearTimeout(timer);});
-    }
-    var source=(scope==='aramco'||requested)&&window.YG_ARAMCO_PHASE3?window.YG_ARAMCO_PHASE3.ready.then(d=>{var aramco=scope==='aramco'||(d.monitoring.verifiedRecords||[]).some(r=>r.id.replace('MONITORING-','')===requested);return aramco?'data/dashboard-summary-snapshot.json?v=20261104-final1':SNAPSHOT_URL;}):Promise.resolve(SNAPSHOT_URL);
-    var backup=new Promise(function(resolve){setTimeout(resolve,1200);}).then(function(){
-      if(primaryLoaded||records.length)return;
-      return request('data/dashboard-summary-snapshot.json?v=20261105-fast1').then(function(data){if(!primaryLoaded&&!records.length)consume(data,'backup');});
-    }).catch(function(error){console.warn('Snapshot cadangan belum tersedia:',error);});
-    return source.then(request).then(function(data){consume(data,'live');}).catch(function(error){
-      console.warn('Snapshot monitoring tidak dapat dimuat:',error);
-      return backup.then(function(){
-        if(records.length){note('Pembaruan langsung belum tersedia. Data snapshot terakhir tetap ditampilkan.');return;}
-        note('Mencoba sumber data monitoring cadangan…');throw error;
-      });
-    });
+    window.loadMonitoringSnapshots(function(data){consume(data,'live');},function(){
+      if(records.length){note('Pembaruan belum tersedia. Data tersimpan tetap ditampilkan.');return;}
+      note('Data monitoring belum tersedia. Muat ulang halaman.');
+      list.textContent='Koneksi sumber data gagal.';
+    },scope==='aramco'||!!requested);
   }
-
-  loadSnapshotImmediately().catch(function(){
-    var objectsScript=document.createElement('script');
-    objectsScript.src=OBJECTS_API+'&callback='+OBJECTS_CALLBACK+'&t='+Date.now();
-    objectsScript.async=true;
-    objectsScript.onerror=function(){masterObjects=[];loadReportsScript();};
-    document.head.appendChild(objectsScript);
-  });
+  loadSnapshotImmediately();
 })();
