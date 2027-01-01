@@ -464,6 +464,8 @@ var index_default = { async fetch(request, env) {
   const lanskapRoute = ["catalog", "manifest", "display", "source"].includes(riauGeoportalRoute(url)?.kind) ||
     (Object.hasOwn(PRIVATE_DATA_ROUTES, url.pathname) &&
       url.pathname.startsWith("/api/staff/kampar/")) || [
+    "/api/staff/feg-sk130-riau",
+    "/api/staff/brg-pir-khg-riau",
     "/api/staff/rdtr-bagansiapiapi-analysis",
     "/api/staff/rspo-companies",
     "/api/staff/social-forestry-riau",
