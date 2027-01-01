@@ -1,6 +1,6 @@
 {
   "type": "FeatureCollection",
-  "generatedAt": "2027-01-01T00:37:25.358Z",
+  "generatedAt": "2027-01-01T08:21:37.140Z",
   "periodDays": 30,
   "confidenceFilter": "high",
   "excludedSourceTypes": [
@@ -3576,13 +3576,7 @@
         "brightness": 313.6,
         "frp": 11.92,
         "daynight": "N",
-        "type": null,
-        "land_cover_class": 10,
-        "land_cover_label": "tree cover",
-        "land_cover_source": "ESA WorldCover 2021 v200 COG",
-        "land_cover_checked_at": "2027-01-01T00:37:27.117527+00:00",
-        "persistent_thermal_candidate": false,
-        "thermal_detection_days_30d": 1
+        "type": null
       }
     },
     {
@@ -7007,12 +7001,12 @@
     }
   ],
   "landCoverScreening": {
-    "generatedAt": "2027-01-01T00:37:27.117758+00:00",
+    "generatedAt": "2027-01-01T08:21:37.334245+00:00",
     "product": "ESA WorldCover 2021 v200",
     "access": "Direct public Cloud-Optimized GeoTIFF",
     "maxAgeHours": 36,
-    "enrichedFeatures": 1,
-    "queriedTiles": 1,
+    "enrichedFeatures": 0,
+    "queriedTiles": 0,
     "failedTiles": [],
     "method": "Native categorical class sampled at each FIRMS point from the public 10 m COG.",
     "limitation": "WorldCover describes 2021 land cover and is a screening covariate, not fire verification.",
