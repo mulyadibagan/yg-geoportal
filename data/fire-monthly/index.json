@@ -1,12 +1,28 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-08T09:06:11.587Z",
-  "latest": "2026-11",
+  "updatedAt": "2027-01-02T10:39:51.956Z",
+  "latest": "2026-12",
   "retention": {
     "rawArchiveMonths": 60,
     "finalReports": "permanent"
   },
   "reports": [
+    {
+      "month": "2026-12",
+      "status": "final",
+      "period": {
+        "start": "2026-12-01",
+        "end": "2026-12-31"
+      },
+      "generatedAt": "2027-01-02T10:39:51.040Z",
+      "summary": {
+        "hotspots": 0,
+        "villages": 0,
+        "regencies": 0
+      },
+      "href": "fire-monthly-report.html?month=2026-12",
+      "data": "data/fire-monthly/2026-12.json"
+    },
     {
       "month": "2026-11",
       "status": "final",
